@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { TClip, TClipFields } from "~/lib/clips/model";
+  import type { TClipPatch } from "~/lib/clips/repository";
 
   import { onMount } from "svelte";
   import { browser } from "wxt/browser";
@@ -64,11 +65,11 @@
    * Saves changes to a clip.
    *
    * @param id The clip ID.
-   * @param fields The clip's fields.
+   * @param patch The fields changed.
    * @returns Once saved.
    */
-  async function onUpdate(id: string, fields: TClipFields): Promise<void> {
-    await store.update(id, fields);
+  async function onUpdate(id: string, patch: TClipPatch): Promise<void> {
+    await store.update(id, patch);
     announcement = i18n.t("announce.updated");
   }
 

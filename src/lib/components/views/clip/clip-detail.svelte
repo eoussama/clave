@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { TClipKind } from "../../../clips/detect";
   import type { TClip, TClipFields } from "../../../clips/model";
+  import type { TClipPatch } from "../../../clips/repository";
   import type { TFlip } from "../../flip";
   import type { TInteraction } from "../../types";
 
@@ -35,7 +36,7 @@
     /** The incoming half of the crossfade with the clip's row, or the "new clip" action. */
     receive?: TFlip;
     /** Called with the fields to save. */
-    onsave?: (fields: TClipFields) => Promise<void>;
+    onsave?: (fields: TClipFields, changed: TClipPatch) => Promise<void>;
     onclose?: () => void;
     ondelete?: () => void;
     /** Asks for the PIN before sensitive content is shown. @returns whether it may be. */
@@ -270,7 +271,15 @@
 
     try {
       loading = true;
-      await onsave?.({ title, content, tags: saved, sensitive });
+      // What changed, apart: an update sends only that, so what another device changed meanwhile stays.
+      const changed: TClipPatch = {
+        ...(title === initial.title ? {} : { title }),
+        ...(content === initial.content ? {} : { content }),
+        ...(saved.join(",") === initial.tags.join(",") ? {} : { tags: saved }),
+        ...(sensitive === initial.sensitive ? {} : { sensitive }),
+      };
+
+      await onsave?.({ title, content, tags: saved, sensitive }, changed);
       onclose?.();
     }
     finally {

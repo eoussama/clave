@@ -326,3 +326,22 @@ test("detects a pasted password again after a reset", async ({ context, popup })
   await expect(detail.getByRole("button", { name: "Remove the password tag" })).toBeVisible();
   await expect(detail.getByRole("switch", { name: "Sensitive" })).toHaveAttribute("aria-checked", "true");
 });
+
+test("keeps a change made on another device to the fields an edit didn't touch", async ({ seed, openPopup }) => {
+  await seed({ sync: { "c:aaaaaaaaaa": record("Body", 1, { t: "Old title" }) } });
+
+  const popup = await openPopup();
+
+  await clipRows(popup).first().locator(".clip__open").click();
+  await popup.getByRole("dialog", { name: "Clip Detail" }).getByRole("button", { name: "Edit" }).click();
+
+  const detail = popup.getByRole("dialog", { name: "Update Clip" });
+
+  // Another device tags it while it's open here.
+  await seed({ sync: { "c:aaaaaaaaaa": record("Body", 1, { t: "Old title", g: ["remote"], u: 5_000 }) } });
+  await detail.getByPlaceholder("Optional title...").fill("New title");
+  await detail.getByRole("button", { name: "Update" }).click();
+
+  await expect(clipRows(popup).first()).toContainText("New title");
+  await expect(clipRows(popup).first()).toContainText("remote");
+});

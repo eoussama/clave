@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { TClip, TClipFields } from "../../clips/model";
-  import type { TStorageStatus } from "../../clips/repository";
+  import type { TClipPatch, TStorageStatus } from "../../clips/repository";
   import type { TTheme } from "../../clips/settings";
   import type { TInteraction } from "../types";
 
@@ -26,7 +26,7 @@
     /** Saves a new clip. @returns the clip. */
     oncreate: (fields: TClipFields) => Promise<TClip>;
     /** Saves changes to a clip. */
-    onupdate: (id: string, fields: TClipFields) => Promise<void>;
+    onupdate: (id: string, patch: TClipPatch) => Promise<void>;
     /** Deletes a clip. */
     ondelete: (id: string) => Promise<void>;
     /** Copies a clip's content. */
@@ -321,11 +321,12 @@
    * Saves the open clip: a new one, brought into view and flashed, or changes to the selected one.
    *
    * @param fields The clip's fields.
+   * @param changed The fields changed, all an update sends.
    * @returns Once saved.
    */
-  async function onSave(fields: TClipFields): Promise<void> {
+  async function onSave(fields: TClipFields, changed: TClipPatch): Promise<void> {
     if (selectedClip !== null) {
-      await onupdate(selectedClip.id, fields);
+      await onupdate(selectedClip.id, changed);
 
       return;
     }
