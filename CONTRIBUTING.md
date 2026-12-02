@@ -31,6 +31,8 @@ We have a [Code of Conduct](CODE_OF_CONDUCT.md) that we expect all contributors 
    pnpm check
    ```
 
+   When you change the logic in `src/lib`, also run the mutation tests (`pnpm test:mutation`). They take a few minutes, and fail below a 95% score.
+
 5. Commit with a [Conventional Commit](https://www.conventionalcommits.org) message (`feat:`, `fix:`, `chore:`), and reference the issue it works on (`, #12`) or closes (`, resolves #12`).
 
 6. Open a pull request against `main`.
