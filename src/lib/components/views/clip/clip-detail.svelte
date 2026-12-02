@@ -35,6 +35,8 @@
     ondelete?: () => void;
     /** Asks for the PIN before sensitive content is shown. @returns whether it may be. */
     onreveal?: () => Promise<boolean>;
+    /** Keeps the clip on this device, or syncs it. @returns why it couldn't be, if it couldn't. */
+    onsynced?: (synced: boolean) => Promise<"sync-full" | "sync-unavailable" | null>;
   };
 
   let {
@@ -46,6 +48,7 @@
     onclose,
     ondelete,
     onreveal,
+    onsynced,
   }: TProps = $props();
 
   /**
@@ -81,6 +84,8 @@
   let loading = $state(false);
   let validated = $state(false);
   let confirmingDelete = $state(false);
+  let syncProblem = $state<"sync-full" | "sync-unavailable" | null>(null);
+  let movingSync = $state(false);
   let revealed = $state(initiallyRevealed());
   let confirmTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -123,6 +128,18 @@
     else {
       revealed = (await onreveal?.()) ?? true;
     }
+  }
+
+  /**
+   * Keeps the clip on this device, or syncs it again.
+   *
+   * @param synced Whether it should be synced.
+   * @returns Once moved, or once it is clear it can't be.
+   */
+  async function onSynced(synced: boolean): Promise<void> {
+    movingSync = true;
+    syncProblem = (await onsynced?.(synced)) ?? null;
+    movingSync = false;
   }
 
   /**
@@ -314,6 +331,24 @@
     </div>
 
     {#if readonly && clip !== null}
+      <div class="detail__sync">
+        <span class="detail__sync-state">
+          {i18n.t(clip.location === "sync" ? "detail.synced" : clip.keepOnDevice ? "detail.kept" : "detail.waiting")}
+        </span>
+        <Button
+          size="small"
+          variant="text"
+          color="primary"
+          loading={movingSync}
+          label={i18n.t(clip.location === "sync" ? "detail.keepOnDevice" : "detail.syncIt")}
+          onclick={() => void onSynced(clip.location !== "sync")}
+        />
+      </div>
+
+      {#if syncProblem !== null}
+        <p class="detail__problem" role="alert">{i18n.t(syncProblem === "sync-full" ? "detail.syncFull" : "detail.syncOff")}</p>
+      {/if}
+
       <p class="detail__meta">
         <span>{i18n.t("detail.saved", [formatMoment(clip.createdAt)])}</span>
         {#if wasEdited(clip.createdAt, clip.updatedAt)}
@@ -341,6 +376,27 @@
       &--content {
         margin-bottom: $spacing * 0.5;
       }
+    }
+
+    &__sync {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+
+      margin: -8px 0 6px 0;
+
+      &-state {
+        font-size: 11px;
+        color: var(--color-primary-text);
+      }
+    }
+
+    &__problem {
+      margin: -2px 0 8px 0;
+
+      font-size: 11px;
+      color: var(--color-failure-strong);
     }
 
     &__meta {

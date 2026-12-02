@@ -6,7 +6,9 @@ import type { TSettings, TTheme } from "./settings";
 import { toError, tryCatch } from "@eoussama/core";
 
 import { hashPin, PIN_ITERATIONS, verifyPin } from "../pin";
+
 import { isUnlocked, lock, unlock } from "../unlock";
+import { ClipError } from "./errors";
 import { DEFAULT_SYNC_LIMITS } from "./limits";
 import { DEFAULT_SETTINGS } from "./settings";
 
@@ -154,6 +156,29 @@ export class ClipStore {
     await this.refresh();
 
     return removed;
+  }
+
+  /**
+   * Keeps a clip on this device, or syncs it again.
+   *
+   * @param id The clip ID.
+   * @param synced Whether it should be synced.
+   * @returns `null` once done, or why it couldn't be: no room in sync, or sync off in this browser.
+   */
+  async setSynced(id: string, synced: boolean): Promise<"sync-full" | "sync-unavailable" | null> {
+    const [error] = await tryCatch(async () => this.repository.setSynced(id, synced));
+
+    await this.refresh();
+
+    if (error instanceof ClipError && (error.code === "sync-full" || error.code === "sync-unavailable")) {
+      return error.code;
+    }
+
+    if (error !== null) {
+      throw error;
+    }
+
+    return null;
   }
 
   /**

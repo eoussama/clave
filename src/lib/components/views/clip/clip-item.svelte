@@ -8,6 +8,7 @@
   import { ripple } from "../../../actions/ripple";
   import Button from "../../controls/button.svelte";
   import { NO_FLIP } from "../../flip";
+  import Icon from "../../icons/icon.svelte";
   import Tip from "../../layout/tip.svelte";
 
 
@@ -107,8 +108,15 @@
     onclick={() => onview?.(clip)}
   >
     <span class="clip__info">
-      {#if clip.title.length > 0 || clip.tags.length > 0}
+      {#if clip.title.length > 0 || clip.tags.length > 0 || clip.location === "device"}
         <span class="clip__head">
+          {#if clip.location === "device"}
+            <span class="clip__device" title={i18n.t("item.deviceOnly")}>
+              <Icon name="smartphone" />
+              <span class="sr-only">{i18n.t("item.deviceOnly")}</span>
+            </span>
+          {/if}
+
           {#if clip.title.length > 0}
             <span class="clip__title">{clip.title}</span>
           {/if}
@@ -231,6 +239,16 @@
       font-size: 12px;
       font-weight: var(--font-weight-bold);
       font-family: var(--font-family-primary);
+    }
+
+    &__device {
+      display: inline-flex;
+      flex-shrink: 0;
+
+      width: 12px;
+      height: 12px;
+
+      color: var(--color-primary-text);
     }
 
     &__tag {

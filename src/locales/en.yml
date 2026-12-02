@@ -35,6 +35,7 @@ item:
   copy: Copy
   copied: Copied
   visibility: Toggle visibility
+  deviceOnly: On this device only
   hiddenContent: Content hidden
 
 detail:
@@ -53,6 +54,13 @@ detail:
   sensitive: Sensitive
   tags: Tags
   reset: Reset
+  synced: Synced across your devices.
+  kept: Kept on this device only.
+  waiting: On this device until there is room in sync.
+  keepOnDevice: Keep on this device
+  syncIt: Sync it
+  syncFull: Sync is full. Keep another clip on this device to make room.
+  syncOff: Sync is off in this browser.
   saved: Saved $1
   edited: Edited $1
 
@@ -85,6 +93,10 @@ pin:
 
 settings:
   title: Settings
+  sync: Sync
+  syncOn: Clips sync through your browser account, to your devices with the same browser. To move them to another browser, export and import them.
+  syncUsage: $1% of the sync space used
+  syncCounts: $1 synced, $2 on this device only.
   theme: Appearance
   themeHint: Light, dark, or as the system is.
   themeSystem: System

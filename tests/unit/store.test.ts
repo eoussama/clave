@@ -101,6 +101,33 @@ describe("clip store", () => {
     expect(store.status.pending).toBe(0);
   });
 
+  it("keeps a clip on this device or syncs it, and says why it couldn't", async () => {
+    const device = createDevice();
+    const store = new ClipStore(device.repository);
+
+    await store.start();
+
+    const clip = await store.add(fields("Here"));
+
+    expect(await store.setSynced(clip.id, false)).toBeNull();
+    expect(store.clips[0]).toMatchObject({ location: "device", keepOnDevice: true });
+    expect(await store.setSynced(clip.id, true)).toBeNull();
+    expect(store.clips[0]!.location).toBe("sync");
+
+    const big = await store.add(fields("x".repeat(9_000)));
+
+    expect(await store.setSynced(big.id, true)).toBe("sync-full");
+    await expect(store.setSynced("missing", true)).rejects.toMatchObject({ code: "not-found" });
+
+    const local = new ClipStore(createDevice({ noSync: true }).repository);
+
+    await local.start();
+
+    const kept = await local.add(fields("Local"));
+
+    expect(await local.setSynced(kept.id, true)).toBe("sync-unavailable");
+  });
+
   it("reports a failed flush even though the list reloads fine", async () => {
     const device = createDevice();
     const store = new ClipStore(device.repository);

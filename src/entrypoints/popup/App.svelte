@@ -138,6 +138,8 @@
         onsetpin={async (pin, current) => store.setPin(pin, current)}
         onremovepin={async current => store.removePin(current)}
         onresetpin={async () => store.resetPin()}
+        status={store.status}
+        onsynced={async (id, synced) => store.setSynced(id, synced)}
         theme={store.settings.theme}
         ontheme={theme => void store.setTheme(theme)}
       />

@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { TClip, TClipFields } from "../../clips/model";
+  import type { TStorageStatus } from "../../clips/repository";
   import type { TTheme } from "../../clips/settings";
   import type { TInteraction } from "../types";
 
@@ -45,6 +46,10 @@
     onremovepin?: (current: string) => Promise<boolean>;
     /** Removes a forgotten PIN with the sensitive clips. */
     onresetpin?: () => Promise<void>;
+    /** Keeps a clip on this device, or syncs it. @returns why it couldn't be, if it couldn't. */
+    onsynced?: (id: string, synced: boolean) => Promise<"sync-full" | "sync-unavailable" | null>;
+    /** Where the clips stand with sync. */
+    status?: TStorageStatus | null;
     /** The color scheme. */
     theme?: TTheme;
     /** Picks the color scheme. */
@@ -65,6 +70,8 @@
     onsetpin = async () => true,
     onremovepin = async () => true,
     onresetpin = async () => {},
+    onsynced = async () => null,
+    status = null,
     theme = "system",
     ontheme,
   }: TProps = $props();
@@ -313,18 +320,19 @@
         {receive}
         {send}
         bind:mode={modalMode}
-        clip={selectedClip}
+        clip={clips.find(clip => clip.id === selectedClip?.id) ?? selectedClip}
         onsave={onSave}
         onclose={onClose}
         ondelete={() => void onDelete()}
         onreveal={requestReveal}
+        onsynced={async synced => (selectedClip === null ? null : onsynced(selectedClip.id, synced))}
       />
     </Overlay>
   {/if}
 
   {#if settingsOpen}
     <Overlay block>
-      <Settings {pinSet} {onsetpin} {onremovepin} {onresetpin} {theme} {ontheme} onclose={() => (settingsOpen = false)} />
+      <Settings {pinSet} {onsetpin} {onremovepin} {onresetpin} {theme} {ontheme} {status} onclose={() => (settingsOpen = false)} />
     </Overlay>
   {/if}
 

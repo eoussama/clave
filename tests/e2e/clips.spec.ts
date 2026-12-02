@@ -160,3 +160,39 @@ test("keeps the list's search and scroll while a clip is open", async ({ seed, o
   await popup.getByRole("button", { name: "Close" }).click();
   await expect(popup.getByPlaceholder("Search...")).toHaveValue("Clip 1");
 });
+
+test("keeps a clip on this device, marks it, and syncs it again", async ({ seed, openPopup, storage }) => {
+  await seed({ sync: { "c:aaaaaaaaaa": record("Movable", 1, { t: "Move me" }) } });
+
+  const popup = await openPopup();
+
+  await clipRows(popup).first().locator(".clip__open").click();
+
+  const detail = popup.getByRole("dialog", { name: "Clip Detail" });
+
+  await expect(detail.getByText("Synced across your devices.")).toBeVisible();
+  await detail.getByRole("button", { name: "Keep on this device" }).click();
+  await expect(detail.getByText("Kept on this device only.")).toBeVisible();
+  await expect.poll(async () => Object.keys(await storage("sync")).includes("c:aaaaaaaaaa")).toBe(false);
+
+  await popup.keyboard.press("Escape");
+  await expect(clipRows(popup).first().getByText("On this device only")).toBeAttached();
+
+  await clipRows(popup).first().locator(".clip__open").click();
+  await detail.getByRole("button", { name: "Sync it" }).click();
+  await expect(detail.getByText("Synced across your devices.")).toBeVisible();
+  await expect.poll(async () => Object.keys(await storage("sync")).includes("c:aaaaaaaaaa")).toBe(true);
+});
+
+test("shows how much of the sync space is used", async ({ seed, openPopup }) => {
+  await seed({ sync: { "c:aaaaaaaaaa": record("x".repeat(5_000), 1) } });
+
+  const popup = await openPopup();
+
+  await popup.getByRole("button", { name: "Settings" }).click();
+
+  const settings = popup.getByRole("dialog", { name: "Settings" });
+
+  await expect(settings.getByRole("progressbar")).toHaveAttribute("value", "5");
+  await expect(settings.getByText("1 synced, 0 on this device only.")).toBeVisible();
+});

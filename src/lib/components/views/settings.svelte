@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import type { TStorageStatus } from "../../clips/repository";
   import type { TTheme } from "../../clips/settings";
 
   import { i18n } from "#i18n";
@@ -21,6 +22,8 @@
     onremovepin: (current: string) => Promise<boolean>;
     /** Removes a forgotten PIN along with the sensitive clips it guarded. */
     onresetpin: () => Promise<void>;
+    /** Where the clips stand with sync. */
+    status?: TStorageStatus | null;
     /** The color scheme. */
     theme?: TTheme;
     /** Picks the color scheme. */
@@ -30,7 +33,9 @@
     children?: Snippet;
   };
 
-  const { pinSet, onsetpin, onremovepin, onresetpin, theme = "system", ontheme, onclose, children }: TProps = $props();
+  const { pinSet, onsetpin, onremovepin, onresetpin, status = null, theme = "system", ontheme, onclose, children }: TProps = $props();
+
+  const usedPercent = $derived(status === null ? 0 : Math.round(status.usage.ratio * 100));
 
   const THEME_OPTIONS = [
     { value: "system", label: i18n.t("settings.themeSystem") },
@@ -146,6 +151,27 @@
     </div>
   </section>
 
+  {#if status !== null}
+    <section class="settings__section" aria-labelledby="settings-sync">
+      <h3 class="settings__heading" id="settings-sync">{i18n.t("settings.sync")}</h3>
+
+      {#if status.mode === "local"}
+        <p class="settings__hint">{i18n.t("sync.off")}</p>
+      {:else}
+        <p class="settings__hint">{i18n.t("settings.syncOn")}</p>
+
+        <div class="settings__meter">
+          <progress max="100" value={usedPercent} aria-label={i18n.t("settings.syncUsage", [usedPercent])}></progress>
+          <span>{i18n.t("settings.syncUsage", [usedPercent])}</span>
+        </div>
+
+        <p class="settings__hint">
+          {i18n.t("settings.syncCounts", [status.synced, status.deviceOnly])}
+        </p>
+      {/if}
+    </section>
+  {/if}
+
   <section class="settings__section" aria-labelledby="settings-pin">
     <h3 class="settings__heading" id="settings-pin">{i18n.t("settings.pin")}</h3>
     <p class="settings__hint">{i18n.t(pinSet ? "settings.pinOn" : "settings.pinOff")}</p>
@@ -248,6 +274,43 @@
 
       :global(.input) {
         display: block;
+      }
+    }
+
+    &__meter {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+
+      margin-bottom: 4px;
+
+      progress {
+        flex: 1;
+        height: 6px;
+
+        appearance: none;
+        border: none;
+        border-radius: 3px;
+        overflow: hidden;
+
+        background-color: hsl(var(--color-primary-hsl), var(--l92));
+
+        &::-webkit-progress-bar {
+          background-color: hsl(var(--color-primary-hsl), var(--l92));
+        }
+
+        &::-webkit-progress-value {
+          background-color: var(--color-primary);
+        }
+
+        &::-moz-progress-bar {
+          background-color: var(--color-primary);
+        }
+      }
+
+      span {
+        font-size: 11px;
+        color: var(--color-primary-text);
       }
     }
 
