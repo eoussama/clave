@@ -57,6 +57,10 @@
     position: relative;
     border-radius: 5px;
 
+    // Keeps the shine inside the bar: let out, it widens the page, and Firefox
+    // grows its popup to fit. (The hover outline is drawn outside and stays visible.)
+    overflow: hidden;
+
     outline-offset: 0;
     outline: 1px solid transparent;
 

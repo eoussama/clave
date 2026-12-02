@@ -7,6 +7,13 @@ test("opens on an empty list with a way to save the first clip", async ({ popup 
   await expect(popup.getByRole("contentinfo")).toContainText(/Clave • v\d+\.\d+\.\d+/);
 });
 
+test("fits the popup frame without widening it, even while the shine sweeps", async ({ popup }) => {
+  for (let i = 0; i < 6; i++) {
+    expect(await popup.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight])).toEqual([380, 520]);
+    await popup.waitForTimeout(170);
+  }
+});
+
 test("saves a new clip and syncs it", async ({ popup, storage }) => {
   await popup.getByRole("button", { name: /save a new clip/i }).click();
   await expect(popup.getByRole("heading", { name: "Create Clip" })).toBeVisible();
