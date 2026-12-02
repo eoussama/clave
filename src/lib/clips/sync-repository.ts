@@ -525,6 +525,7 @@ export class SyncClipRepository implements TClipRepository {
 
       if (entry.op === "delete") {
         bytes -= existing;
+        // Stryker disable next-line ConditionalExpression,EqualityOperator: a delete is only queued for a clip in sync.
         items -= existing > 0 ? 1 : 0;
       }
       else {

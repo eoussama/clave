@@ -869,3 +869,60 @@ describe("quota boundaries with settings and moves back to sync", () => {
     expect([where(c!.id), where(b!.id), where(a!.id)]).toEqual(["sync", "sync", "device"]);
   });
 });
+
+describe("where a new clip goes at once", () => {
+  it("goes to sync while the item budget allows, counting the ones not written yet", async () => {
+    const device = createDevice({ limits: { ...DEFAULT_SYNC_LIMITS, maxItems: SAFETY.reservedItems + 2 } });
+    const added = await addAll(device, ["one", "two", "three"]);
+
+    expect(added.map(clip => clip.location)).toEqual(["sync", "sync", "device"]);
+  });
+
+  it("goes to sync right up to the byte budget", async () => {
+    const limits = { ...DEFAULT_SYNC_LIMITS, quotaBytes: 2_000 };
+    const probe = createDevice();
+    const [probed] = await addAll(probe, ["x"]);
+
+    await probe.repository.flush();
+
+    const key = `c:${probed!.id}`;
+    const letters = limits.quotaBytes * SAFETY.quotaRatio - itemBytes(key, probe.sync.data.get(key)) + 1;
+    const [fits] = await addAll(createDevice({ limits }), ["x".repeat(letters)]);
+    const [over] = await addAll(createDevice({ limits }), ["x".repeat(letters + 1)]);
+
+    expect([fits!.location, over!.location]).toEqual(["sync", "device"]);
+  });
+
+  it("goes to sync exactly as large as one sync item", async () => {
+    const probe = createDevice();
+    const [probed] = await addAll(probe, ["x"]);
+
+    await probe.repository.flush();
+
+    const key = `c:${probed!.id}`;
+    const device = createDevice({ limits: { ...DEFAULT_SYNC_LIMITS, quotaBytesPerItem: itemBytes(key, probe.sync.data.get(key)) } });
+    const added = await addAll(device, ["y", "zz"]);
+
+    expect(added.map(clip => clip.location)).toEqual(["sync", "device"]);
+  });
+
+  it("stays on the device without sync", async () => {
+    const [clip] = await addAll(createDevice({ noSync: true }), ["here"]);
+
+    expect(clip!.location).toBe("device");
+  });
+});
+
+describe("status counts", () => {
+  it("counts synced clips, device-only clips and the ones kept on the device", async () => {
+    const device = createDevice({ limits: { ...DEFAULT_SYNC_LIMITS, maxItems: SAFETY.reservedItems + 3 } });
+    const [kept] = await addAll(device, ["kept", "overflow", "second", "first"]);
+
+    await device.repository.setSynced(kept!.id, false);
+    await device.repository.flush();
+
+    const { status } = await device.repository.load();
+
+    expect([status.synced, status.deviceOnly, status.keptOnDevice]).toEqual([2, 2, 1]);
+  });
+});
