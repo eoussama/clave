@@ -158,12 +158,13 @@ describe("importing", () => {
     expect((await local.repository.load()).clips[0]!.location).toBe("device");
   });
 
-  it("imports through the store", async () => {
+  it("shows clips imported elsewhere, such as from the import page, in a running store", async () => {
     const device = createDevice();
     const store = new ClipStore(device.repository);
 
     await store.start();
-    expect(await store.importClips([{ ...fields("Imported"), id: "a", createdAt: 1, updatedAt: 1, keepOnDevice: false }], "merge")).toEqual({ added: 1, skipped: 0, removed: 0 });
+    expect(await device.repository.importClips([{ ...fields("Imported"), id: "a", createdAt: 1, updatedAt: 1, keepOnDevice: false }], "merge")).toEqual({ added: 1, skipped: 0, removed: 0 });
+    await vi.runAllTimersAsync();
     expect(store.clips.map(item => item.content)).toEqual(["Imported"]);
   });
 });

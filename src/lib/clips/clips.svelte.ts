@@ -1,7 +1,6 @@
 import type { TSessionArea } from "../unlock";
-import type { TImportClip } from "./backup";
 import type { TClip, TClipFields } from "./model";
-import type { TClipPatch, TClipRepository, TImportMode, TImportResult, TStorageStatus } from "./repository";
+import type { TClipPatch, TClipRepository, TStorageStatus } from "./repository";
 import type { TSettings, TTheme } from "./settings";
 
 import { toError, tryCatch } from "@eoussama/core";
@@ -42,9 +41,10 @@ const INITIAL_STATUS: TStorageStatus = {
  * the background or another device.
  */
 export class ClipStore {
-  clips = $state<Array<TClip>>([]);
-  status = $state<TStorageStatus>(INITIAL_STATUS);
-  settings = $state<TSettings>({ ...DEFAULT_SETTINGS });
+  // Replaced whole on every reload, never changed in place, so they needn't be deeply reactive.
+  clips = $state.raw<Array<TClip>>([]);
+  status = $state.raw<TStorageStatus>(INITIAL_STATUS);
+  settings = $state.raw<TSettings>({ ...DEFAULT_SETTINGS });
   /** The PIN was entered recently enough that sensitive clips are open. */
   unlocked = $state(false);
   /** A sync asked for is under way. */
@@ -75,18 +75,20 @@ export class ClipStore {
    * @returns A function that stops following them.
    */
   async start(): Promise<() => void> {
-    if (this.options.session !== undefined) {
-      this.unlocked = await isUnlocked(this.options.session, this.now());
-    }
+    const session = this.options.session;
+    const [unlocked] = await Promise.all([
+      session === undefined ? false : isUnlocked(session, this.now()),
+      this.refresh(),
+    ]);
 
-    await this.refresh();
+    this.unlocked = unlocked;
     this.ready = true;
 
     const unsubscribe = this.repository.subscribe((area) => {
       this.queueRefresh();
 
-      // Another device may have freed sync space for device-only clips.
-      if (area === "sync" && this.status.deviceOnly > 0) {
+      // Another device may have freed sync space for clips waiting on this device (not the ones kept here).
+      if (area === "sync" && this.status.deviceOnly - this.status.keptOnDevice > 0) {
         void this.flush();
       }
     });
@@ -105,6 +107,9 @@ export class ClipStore {
    * @returns Once reloaded.
    */
   async refresh(): Promise<void> {
+    // A reload queued for a change already made is answered by this one.
+    clearTimeout(this.refreshTimer);
+
     const [error, snapshot] = await tryCatch(async () => this.repository.load());
 
     if (error !== null) {
@@ -157,21 +162,6 @@ export class ClipStore {
     await this.refresh();
 
     return removed;
-  }
-
-  /**
-   * Imports clips from a backup.
-   *
-   * @param clips The clips, read from a backup.
-   * @param mode Merge with or replace the current clips.
-   * @returns What was added, skipped and removed.
-   */
-  async importClips(clips: ReadonlyArray<TImportClip>, mode: TImportMode): Promise<TImportResult> {
-    const result = await this.repository.importClips(clips, mode);
-
-    await this.refresh();
-
-    return result;
   }
 
   /**

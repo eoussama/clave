@@ -29,10 +29,12 @@
   let helpOpen = $state(false);
   let settingsOpen = $state(false);
 
-  // The picked scheme, on this page and remembered for the next opening.
+  // The picked scheme, on this page and remembered for the next opening (only when it changes, not on every reload).
+  const theme = $derived(store.settings.theme);
+
   $effect(() => {
     if (store.ready) {
-      applyTheme(document.documentElement, store.settings.theme, globalThis.localStorage);
+      applyTheme(document.documentElement, theme, globalThis.localStorage);
     }
   });
 
@@ -156,7 +158,7 @@
         onexport={onExport}
         onimport={() => void browser.tabs.create({ url: browser.runtime.getURL("/import.html") })}
         onsynced={async (id, synced) => store.setSynced(id, synced)}
-        theme={store.settings.theme}
+        {theme}
         ontheme={theme => void store.setTheme(theme)}
       />
     </main>

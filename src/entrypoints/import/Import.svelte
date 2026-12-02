@@ -2,19 +2,17 @@
   import type { TBackupPreview } from "~/lib/clips/backup";
   import type { TImportMode } from "~/lib/clips/repository";
 
-  import { browser } from "wxt/browser";
-
   import { parseBackup } from "~/lib/clips/backup";
-  import { ClipStore } from "~/lib/clips/clips.svelte";
   import { createClipRepository } from "~/lib/clips/sync-repository";
   import ImportView from "~/lib/components/views/import-view.svelte";
 
 
 
-  const store = new ClipStore(createClipRepository(), { session: browser.storage.session });
+  // The popup, if open, picks the imported clips up from the storage change.
+  const repository = createClipRepository();
 </script>
 
 <ImportView
   parse={text => parseBackup(text)}
-  onimport={async (preview: TBackupPreview, mode: TImportMode) => store.importClips(preview.clips, mode)}
+  onimport={async (preview: TBackupPreview, mode: TImportMode) => repository.importClips(preview.clips, mode)}
 />

@@ -181,7 +181,11 @@ describe("clip store details", () => {
     changed("sync");
     expect(flush).not.toHaveBeenCalled();
 
-    store.status = { ...store.status, deviceOnly: 1 };
+    store.status = { ...store.status, deviceOnly: 1, keptOnDevice: 1 };
+    changed("sync");
+    expect(flush).not.toHaveBeenCalled();
+
+    store.status = { ...store.status, deviceOnly: 1, keptOnDevice: 0 };
     changed("local");
     expect(flush).not.toHaveBeenCalled();
 
