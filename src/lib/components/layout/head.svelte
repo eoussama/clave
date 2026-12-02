@@ -37,13 +37,11 @@
 <style lang="scss">
   .head {
     width: 100%;
-    padding: 6px var(--spacing-padding);
+    padding: 8px var(--spacing-padding) 4px;
 
     display: flex;
     flex-direction: row;
     align-items: center;
-
-    background-color: hsl(var(--color-primary-hsl), var(--l95));
 
     .right {
       display: flex;
@@ -62,8 +60,8 @@
       &__logo {
         display: flex;
 
-        width: 30px;
-        margin-right: 6px;
+        width: 32px;
+        margin-right: 8px;
 
         img {
           width: 100%;
@@ -83,14 +81,15 @@
 
         color: var(--color-text);
 
-        font-size: 12px;
+        font-size: 14px;
+        letter-spacing: 0.06em;
         text-transform: uppercase;
         font-weight: var(--font-weight-bold);
       }
 
       &__tagline {
-        font-size: 12px;
-        font-weight: var(--font-weight-light);
+        font-size: 11px;
+        font-weight: var(--font-weight-regular);
 
         color: var(--color-text-muted);
       }

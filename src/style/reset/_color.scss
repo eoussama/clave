@@ -42,6 +42,14 @@ $dark-steps: (
   --color-primary-hsl: #{color.$color-primary-hsl-light};
   --color-on-accent: #{color.$color-secondary-light};
 
+  // What each kind of clip is drawn in, as hue and saturation (lightness comes from the steps):
+  // links in the teal, emails in the navy, numbers in green, passwords and locked clips in amber.
+  --kind-link-hsl: var(--color-primary-hsl);
+  --kind-email-hsl: 231, 38%;
+  --kind-number-hsl: 152, 38%;
+  --kind-password-hsl: 38, 80%;
+  --kind-text-hsl: 200, 14%;
+
   @if $scheme == light {
     --color-secondary: #{color.$color-secondary-light};
     --color-secondary-rgb: #{color.$color-secondary-rgb-light};
@@ -78,7 +86,12 @@ $dark-steps: (
     --color-failure-strong: hsl(var(--color-failure-hsl), 40%);
     --color-warning-strong: hsl(var(--color-warning-hsl), 28%);
 
+    // The page is a pale teal; cards (the list, dialogs) are white on it, lifted by a soft shadow.
+    --canvas: hsl(var(--color-primary-hsl), 96%);
     --surface: #ffffff;
+    --card-border: hsl(var(--color-primary-hsl), 90%);
+    --card-shadow: 0 1px 2px rgba(45, 50, 80, 0.06), 0 8px 22px -10px rgba(45, 50, 80, 0.22);
+    --glow: 0 10px 20px -12px rgba(var(--color-primary-rgb), 0.95);
     --disabled-text: #b9b9b9;
     --disabled-bg: #eeeeee;
     --shadow-color: rgba(0, 0, 0, 0.2);
@@ -121,7 +134,11 @@ $dark-steps: (
     --color-failure-strong: hsl(var(--color-failure-hsl), 74%);
     --color-warning-strong: hsl(var(--color-warning-hsl), 66%);
 
+    --canvas: hsl(var(--color-primary-hsl), 4%);
     --surface: hsl(var(--color-primary-hsl), 7%);
+    --card-border: hsl(var(--color-primary-hsl), 13%);
+    --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 10px 26px -12px rgba(0, 0, 0, 0.8);
+    --glow: 0 10px 22px -12px rgba(var(--color-primary-rgb), 0.6);
     --disabled-text: #66737a;
     --disabled-bg: #1d2629;
     --shadow-color: rgba(0, 0, 0, 0.55);
@@ -146,5 +163,5 @@ $dark-steps: (
 }
 
 body {
-  background-color: var(--surface);
+  background-color: var(--canvas);
 }

@@ -11,4 +11,9 @@
 
 :root {
   --spacing-padding: #{spacing.$spacing-padding};
+
+  // Corners: small for chips and fields, medium for buttons and tiles, large for cards and dialogs.
+  --radius-s: 6px;
+  --radius-m: 10px;
+  --radius-l: 14px;
 }

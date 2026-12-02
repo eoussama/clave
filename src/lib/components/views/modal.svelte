@@ -155,9 +155,10 @@
     &__element {
       $spacing: 16px;
 
-      border-radius: 6px;
+      border-radius: var(--radius-l);
       background-color: var(--surface);
-      box-shadow: 0 0 20px 0 var(--shadow-color);
+      border: 1px solid var(--card-border);
+      box-shadow: var(--card-shadow), 0 0 24px 0 var(--shadow-color);
 
       display: flex;
       flex-direction: column;

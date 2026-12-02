@@ -55,7 +55,8 @@
     cursor: pointer;
 
     position: relative;
-    border-radius: 5px;
+    border-radius: var(--radius-m);
+    box-shadow: var(--glow);
 
     // Keeps the shine inside the bar: let out, it widens the page, and Firefox
     // grows its popup to fit. (The hover outline is drawn outside and stays visible.)
@@ -79,7 +80,7 @@
       display: block;
       user-select: none;
 
-      border-radius: 5px;
+      border-radius: var(--radius-m);
       background: linear-gradient(
         to right,
         hsl(var(--add-bg-color-hsl), 32%),

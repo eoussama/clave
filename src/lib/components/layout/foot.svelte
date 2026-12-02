@@ -38,7 +38,7 @@
     font-size: 11px;
     text-align: center;
 
-    background-color: hsl(var(--color-primary-hsl), var(--l98));
+    background-color: transparent;
 
     transition-duration: 0.2s;
     transition-property: background-color;
@@ -52,7 +52,7 @@
     }
 
     &:hover {
-      background-color: hsl(var(--color-primary-hsl), var(--l95));
+      background-color: hsl(var(--color-primary-hsl), var(--l93));
     }
   }
 </style>

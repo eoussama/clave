@@ -49,6 +49,9 @@
   </div>
 
   <div class="search__box">
+    <div class="search__icon">
+      <Icon name="search" />
+    </div>
     <input
       class="search__input"
       type="search"
@@ -57,9 +60,6 @@
       bind:value
       oninput={() => onsearch?.(value)}
     />
-    <div class="search__icon">
-      <Icon name="search" />
-    </div>
   </div>
 
   <div class="search__controls search__controls--right">
@@ -83,13 +83,14 @@
     align-items: stretch;
     justify-content: center;
 
-    border: 2px solid transparent;
-    background-color: transparent;
+    // A rounded field inside the list's card, lighting up while typed in.
+    margin: 8px;
+    border-radius: var(--radius-m);
+    border: 1px solid transparent;
+    background-color: hsl(var(--color-primary-hsl), var(--l96));
 
     transition-duration: 0.2s;
-    transition-property: border-color;
-
-    background-color: hsl(var(--color-primary-hsl), var(--l95));
+    transition-property: border-color, background-color;
 
     &__box {
       flex: 1;
@@ -103,7 +104,7 @@
         appearance: textfield;
 
         flex: 1;
-        padding: 10px 8px;
+        padding: 8px 8px 8px 6px;
 
         border: none;
         outline: none;
@@ -145,14 +146,18 @@
     }
 
     &__icon {
-      width: 22px;
-      height: 22px;
+      flex-shrink: 0;
 
-      color: rgba(var(--color-primary-rgb), 0.4);
+      width: 18px;
+      height: 18px;
+      margin-left: 10px;
+
+      color: var(--color-primary-text);
     }
 
     &:focus-within {
-      border-color: rgba(var(--color-primary-rgb), 0.2);
+      border-color: hsl(var(--color-primary-hsl), var(--l75));
+      background-color: var(--surface);
     }
   }
 </style>

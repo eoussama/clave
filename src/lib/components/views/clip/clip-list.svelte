@@ -57,8 +57,8 @@
         </div>
 
         <div class="clips-empty__message">
-          <p>{i18n.t("list.emptyTitle")}</p>
-          <p>{i18n.t("list.emptyHint")} <kbd>Ctrl</kbd> + <kbd>V</kbd></p>
+          <p class="clips-empty__title">{i18n.t("list.emptyTitle")}</p>
+          <p class="clips-empty__hint">{i18n.t("list.emptyHint")} <kbd>Ctrl</kbd> + <kbd>V</kbd></p>
         </div>
       </div>
     {/snippet}
@@ -93,16 +93,38 @@
     width: 100%;
     height: 100%;
 
+    // On the same card as the list, so the popup keeps its shape before the first clip.
     &-empty {
       display: flex;
       align-items: center;
       flex-direction: column;
       justify-content: center;
 
-      padding: 40px;
+      height: calc(100% - 12px);
+      padding: 32px;
+
+      text-align: center;
+      border-radius: var(--radius-l);
+      border: 1px solid var(--card-border);
+      background-color: var(--surface);
+      box-shadow: var(--card-shadow);
 
       &__message {
         margin-top: 20px;
+      }
+
+      &__title {
+        font-size: 15px;
+        color: var(--color-text);
+        font-weight: var(--font-weight-bold);
+      }
+
+      &__hint {
+        margin-top: 4px;
+
+        font-size: 13px;
+        color: var(--color-text-muted);
+        font-weight: var(--font-weight-regular);
       }
 
       &__icon {
@@ -123,15 +145,16 @@
       max-height: calc(100% - 12px);
 
       overflow: hidden;
-      border-radius: 5px;
-      border: 1px solid $border-color;
+      border-radius: var(--radius-l);
+      border: 1px solid var(--card-border);
+      background-color: var(--surface);
+      box-shadow: var(--card-shadow);
     }
 
     &-search {
       flex-shrink: 0;
 
-      border-bottom: 1px solid $border-color;
-      background-color: hsl(var(--color-primary-hsl), var(--l97));
+      background-color: var(--surface);
     }
 
     &-items {

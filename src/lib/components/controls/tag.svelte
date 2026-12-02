@@ -54,9 +54,10 @@
   .tag {
     $root: &;
 
-    --tag-bg-color: transparent;
-    --tag-text-color: var(--color-primary-text);
-    --tag-border-color: hsl(var(--color-primary-hsl), var(--l80));
+    // Filled, like the tags on the list's rows.
+    --tag-bg-color: hsl(var(--color-primary-hsl), var(--l93));
+    --tag-text-color: var(--color-primary-strong);
+    --tag-border-color: transparent;
 
     cursor: pointer;
 
@@ -67,8 +68,8 @@
     align-items: center;
     justify-content: center;
 
-    padding: 2px 6px;
-    border-radius: 10px;
+    padding: 2px 8px;
+    border-radius: 999px;
 
     color: var(--tag-text-color);
     background-color: var(--tag-bg-color);
@@ -84,8 +85,9 @@
       text-overflow: ellipsis;
 
       font-size: 10px;
+      letter-spacing: 0.04em;
       text-transform: uppercase;
-      font-weight: var(--font-weight-light);
+      font-weight: var(--font-weight-regular);
     }
 
     &__remove {
