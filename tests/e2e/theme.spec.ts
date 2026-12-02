@@ -1,25 +1,6 @@
-import type { Page } from "@playwright/test";
-
-import { AxeBuilder } from "@axe-core/playwright";
-
-import { clipRows, expect, record, test } from "./fixtures";
+import { clipRows, expect, record, test, violations } from "./fixtures";
 
 
-
-/**
- * Runs axe once transitions have settled, color contrast included.
- *
- * @param page The popup.
- * @returns The violations, by rule.
- */
-async function violations(page: Page): Promise<Array<string>> {
-  await page.evaluate(async () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  await page.waitForFunction(() => document.getAnimations().every(animation => animation.effect?.getTiming().iterations === Number.POSITIVE_INFINITY || animation.playState !== "running"));
-
-  const results = await new AxeBuilder({ page }).analyze();
-
-  return results.violations.map(violation => `${violation.id}: ${violation.nodes.map(node => node.target.join(" ")).join(", ")}`);
-}
 
 test.use({ colorScheme: "dark" });
 

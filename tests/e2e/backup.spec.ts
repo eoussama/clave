@@ -6,9 +6,6 @@ import { expect, record, test } from "./fixtures";
 
 
 
-// The part of the extension API used inside `worker.evaluate`.
-declare const chrome: { storage: { session: { remove: (key: string) => Promise<void> } } };
-
 /**
  * Exports from the settings and reads the file saved.
  *
@@ -54,7 +51,7 @@ test("exports every clip to a backup file", async ({ seed, openPopup }) => {
   await expect(popup.getByRole("status")).toHaveText("2 clips exported");
 });
 
-test("asks for the PIN before exporting sensitive clips, and leaves them out without it", async ({ seed, openPopup, worker }) => {
+test("asks for the PIN before exporting sensitive clips, and leaves them out without it", async ({ seed, openPopup, relock }) => {
   await seed({ sync: { "c:aaaaaaaaaa": record("hunter2", 1, { s: 1 }), "c:bbbbbbbbbb": record("Public", 2) } });
 
   const popup = await openPopup();
@@ -67,7 +64,7 @@ test("asks for the PIN before exporting sensitive clips, and leaves them out wit
   await settings.getByPlaceholder("New PIN again").fill("4821");
   await settings.getByRole("button", { name: "Set PIN" }).click();
   await expect(settings.getByText("PIN set. Sensitive clips are locked.")).toBeVisible();
-  await worker.evaluate(async () => chrome.storage.session.remove("unlockedUntil"));
+  await relock();
   await popup.reload();
 
   const withoutPin = await exportBackup(popup, false);

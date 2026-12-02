@@ -2,11 +2,6 @@ import { clipRows, expect, record, setPin, test } from "./fixtures";
 
 
 
-// The part of the extension API used inside `worker.evaluate`.
-declare const chrome: { storage: { session: { remove: (key: string) => Promise<void> } } };
-
-
-
 test("stops everything animated when reduced motion is asked for", async ({ popup }) => {
   const shine = popup.locator(".add--shine");
 
@@ -40,13 +35,13 @@ test("still opens and closes a clip, and hands focus back, with reduced motion",
   await expect(row).toBeFocused();
 });
 
-test("closes the PIN prompt over a clip on its own, with reduced motion", async ({ seed, openPopup, worker }) => {
+test("closes the PIN prompt over a clip on its own, with reduced motion", async ({ seed, openPopup, relock }) => {
   await seed({ sync: { "c:aaaaaaaaaa": record("hunter2", 1, { t: "Wi-Fi", s: 1 }) } });
 
   const popup = await openPopup();
 
   await setPin(popup, "4821");
-  await worker.evaluate(async () => chrome.storage.session.remove("unlockedUntil"));
+  await relock();
   await popup.reload();
   await popup.emulateMedia({ reducedMotion: "reduce" });
 

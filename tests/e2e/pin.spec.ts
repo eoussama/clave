@@ -2,16 +2,11 @@ import { clipRows, expect, record, setPin, test } from "./fixtures";
 
 
 
-// The part of the extension API used inside `worker.evaluate`.
-declare const chrome: { storage: { session: { remove: (key: string) => Promise<void> } } };
-
-
-
 test.beforeEach(async ({ context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
 });
 
-test("asks for the PIN before a sensitive clip is copied, and never uses a browser prompt", async ({ seed, openPopup, worker }) => {
+test("asks for the PIN before a sensitive clip is copied, and never uses a browser prompt", async ({ seed, openPopup, relock }) => {
   await seed({ sync: { "c:aaaaaaaaaa": record("hunter2", 1, { t: "Wi-Fi", s: 1 }) } });
 
   const popup = await openPopup();
@@ -25,7 +20,7 @@ test("asks for the PIN before a sensitive clip is copied, and never uses a brows
   await setPin(popup, "4821");
 
   // The unlock from setting the PIN is forgotten, as after the 15 minutes.
-  await worker.evaluate(async () => chrome.storage.session.remove("unlockedUntil"));
+  await relock();
   await popup.reload();
   await expect(clipRows(popup)).toHaveCount(1);
 
@@ -49,13 +44,13 @@ test("asks for the PIN before a sensitive clip is copied, and never uses a brows
   expect(dialogs).toEqual([]);
 });
 
-test("keeps a sensitive clip's content hidden in its detail until revealed with the PIN", async ({ seed, openPopup, worker }) => {
+test("keeps a sensitive clip's content hidden in its detail until revealed with the PIN", async ({ seed, openPopup, relock }) => {
   await seed({ sync: { "c:aaaaaaaaaa": record("hunter2", 1, { t: "Wi-Fi", s: 1 }) } });
 
   const popup = await openPopup();
 
   await setPin(popup, "4821");
-  await worker.evaluate(async () => chrome.storage.session.remove("unlockedUntil"));
+  await relock();
   await popup.reload();
 
   await clipRows(popup).first().locator(".clip__open").click();

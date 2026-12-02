@@ -1,34 +1,8 @@
-import type { Page } from "@playwright/test";
-
 import { Buffer } from "node:buffer";
 
-import { AxeBuilder } from "@axe-core/playwright";
-
-import { clipRows, expect, record, test } from "./fixtures";
+import { clipRows, expect, record, test, violations } from "./fixtures";
 
 
-
-// The part of the extension API used inside `worker.evaluate`.
-declare const chrome: { storage: { session: { remove: (key: string) => Promise<void> } } };
-
-
-
-/**
- * Runs axe on the popup, color contrast included, once transitions have
- * settled (the endless shine aside), so colors are measured as they end up.
- *
- * @param page The popup.
- * @returns The violations, by rule.
- */
-async function violations(page: Page): Promise<Array<string>> {
-  // Two frames first, so a transition that is about to start has started.
-  await page.evaluate(async () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  await page.waitForFunction(() => document.getAnimations().every(animation => animation.effect?.getTiming().iterations === Number.POSITIVE_INFINITY || animation.playState !== "running"));
-
-  const results = await new AxeBuilder({ page }).analyze();
-
-  return results.violations.map(violation => `${violation.id}: ${violation.nodes.map(node => node.target.join(" ")).join(", ")}`);
-}
 
 test("has no accessibility violations, empty or full", async ({ seed, openPopup }) => {
   const empty = await openPopup();
@@ -117,7 +91,7 @@ test("has no accessibility violations in the shortcuts", async ({ popup }) => {
   expect(await violations(popup)).toEqual([]);
 });
 
-test("has no accessibility violations in the settings and the PIN prompt", async ({ seed, openPopup, worker }) => {
+test("has no accessibility violations in the settings and the PIN prompt", async ({ seed, openPopup, relock }) => {
   await seed({ sync: { "c:aaaaaaaaaa": record("hunter2", 1, { t: "Wi-Fi", s: 1 }) } });
 
   const popup = await openPopup();
@@ -135,7 +109,7 @@ test("has no accessibility violations in the settings and the PIN prompt", async
   await expect(settings.getByText("PIN set. Sensitive clips are locked.")).toBeVisible();
   expect(await violations(popup)).toEqual([]);
 
-  await worker.evaluate(async () => chrome.storage.session.remove("unlockedUntil"));
+  await relock();
   await popup.reload();
 
   const row = clipRows(popup).first();

@@ -2,6 +2,7 @@ import type { BrowserContext, Locator, Page, Worker } from "@playwright/test";
 
 import { resolve } from "node:path";
 
+import { AxeBuilder } from "@axe-core/playwright";
 import { test as base, chromium, expect } from "@playwright/test";
 
 
@@ -15,7 +16,7 @@ declare const chrome: {
   storage: Record<"sync" | "local", {
     get: (keys: null) => Promise<TStorage>;
     set: (items: TStorage) => Promise<void>;
-  }>;
+  }> & { session: { remove: (key: string) => Promise<void> } };
 };
 
 type TFixtures = {
@@ -29,6 +30,8 @@ type TFixtures = {
   storage: (area: "sync" | "local") => Promise<TStorage>;
   /** Writes to storage areas before the popup opens. */
   seed: (data: { sync?: TStorage; local?: TStorage }) => Promise<void>;
+  /** Forgets the PIN unlock, as once its 15 minutes are up. */
+  relock: () => Promise<void>;
 };
 
 export const test = base.extend<TFixtures>({
@@ -73,6 +76,10 @@ export const test = base.extend<TFixtures>({
 
   popup: async ({ openPopup }, use) => {
     await use(await openPopup());
+  },
+
+  relock: async ({ worker }, use) => {
+    await use(async () => worker.evaluate(async () => chrome.storage.session.remove("unlockedUntil")));
   },
 
   storage: async ({ worker }, use) => {
@@ -141,4 +148,21 @@ export async function setPin(page: Page, pin: string): Promise<void> {
   await expect(settings.getByText("PIN set. Sensitive clips are locked.")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(settings).toBeHidden();
+}
+
+/**
+ * Runs axe on the popup, color contrast included, once transitions have
+ * settled (the endless shine aside), so colors are measured as they end up.
+ *
+ * @param page The popup.
+ * @returns The violations, by rule.
+ */
+export async function violations(page: Page): Promise<Array<string>> {
+  // Two frames first, so a transition that is about to start has started.
+  await page.evaluate(async () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await page.waitForFunction(() => document.getAnimations().every(animation => animation.effect?.getTiming().iterations === Number.POSITIVE_INFINITY || animation.playState !== "running"));
+
+  const results = await new AxeBuilder({ page }).analyze();
+
+  return results.violations.map(violation => `${violation.id}: ${violation.nodes.map(node => node.target.join(" ")).join(", ")}`);
 }

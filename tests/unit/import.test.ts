@@ -170,8 +170,6 @@ describe("importing", () => {
 });
 
 describe("backup edge cases", () => {
-  const clave = (clips: Array<Record<string, unknown>>): string => JSON.stringify({ app: "clave", version: 1, clips });
-
   it("takes only positive times, else the time of the import", () => {
     const parsed = parseBackup(clave([
       { content: "a", createdAt: -5 },

@@ -42,6 +42,16 @@ async function addAll(device: TDevice, texts: ReadonlyArray<string>): Promise<Ar
   return added;
 }
 
+/**
+ * Counts the clips in sync.
+ *
+ * @param device The device.
+ * @returns How many.
+ */
+function syncedClips(device: TDevice): number {
+  return [...device.sync.data.keys()].filter(key => key.startsWith("c:")).length;
+}
+
 describe("basic operations", () => {
   it("adds clips and keeps them pending until flushed", async () => {
     const device = createDevice();
@@ -685,16 +695,6 @@ describe("quota boundaries", () => {
     return itemBytes(key, device.sync.data.get(key));
   }
 
-  /**
-   * Counts the clips in sync.
-   *
-   * @param device The device.
-   * @returns How many.
-   */
-  function syncedClips(device: TDevice): number {
-    return [...device.sync.data.keys()].filter(key => key.startsWith("c:")).length;
-  }
-
   it("fills sync right up to its byte budget, and not a byte past it", async () => {
     const limits = { ...DEFAULT_SYNC_LIMITS, quotaBytes: 2_000 };
     const budget = limits.quotaBytes * SAFETY.quotaRatio;
@@ -781,16 +781,6 @@ describe("usage with changes waiting", () => {
 });
 
 describe("quota boundaries with settings and moves back to sync", () => {
-  /**
-   * Counts the clips in sync.
-   *
-   * @param device The device.
-   * @returns How many.
-   */
-  function syncedClips(device: TDevice): number {
-    return [...device.sync.data.keys()].filter(key => key.startsWith("c:")).length;
-  }
-
   it("counts the settings as one sync item, new or already there", async () => {
     const limits = { ...DEFAULT_SYNC_LIMITS, maxItems: SAFETY.reservedItems + 3 };
     const fresh = createDevice({ limits });
