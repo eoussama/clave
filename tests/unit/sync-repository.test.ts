@@ -1,0 +1,664 @@
+import type { TDevice } from "./helpers";
+import type { TClip } from "~/lib/clips/model";
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fakeBrowser } from "wxt/testing/fake-browser";
+
+import { ClipError } from "~/lib/clips/errors";
+import { DEFAULT_SYNC_LIMITS, FLUSH_ALARM } from "~/lib/clips/limits";
+import { encodeClip } from "~/lib/clips/model";
+import { createClipRepository, stampAfter } from "~/lib/clips/sync-repository";
+
+import { contents, createDevice, fields, memoryArea } from "./helpers";
+
+
+
+beforeEach(() => {
+  // Keep the repository's own flush timers from firing; tests flush explicitly.
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+/**
+ * Adds clips one after another, a second apart, so their order is known.
+ *
+ * @param device The device.
+ * @param texts The contents, oldest first.
+ * @returns The clips.
+ */
+async function addAll(device: TDevice, texts: ReadonlyArray<string>): Promise<Array<TClip>> {
+  const added: Array<TClip> = [];
+
+  for (const text of texts) {
+    device.clock.now += 1_000;
+    added.push(await device.repository.add(fields(text)));
+  }
+
+  return added;
+}
+
+describe("basic operations", () => {
+  it("adds clips and keeps them pending until flushed", async () => {
+    const device = createDevice();
+
+    await addAll(device, ["First", "Second"]);
+
+    let snapshot = await device.repository.load();
+
+    expect(snapshot.clips.map(clip => clip.content)).toEqual(["First", "Second"]);
+    expect(snapshot.clips.every(clip => clip.pending && clip.location === "sync")).toBe(true);
+    expect(snapshot.status.pending).toBe(2);
+    expect(device.alarms.create).toHaveBeenCalledWith(FLUSH_ALARM, expect.anything());
+
+    await device.repository.flush();
+    snapshot = await device.repository.load();
+
+    expect(snapshot.clips.some(clip => clip.pending)).toBe(false);
+    expect(snapshot.status.pending).toBe(0);
+    expect(device.sync.data.get("meta")).toEqual({ v: 1 });
+    expect([...device.sync.data.keys()].filter(key => key.startsWith("c:"))).toHaveLength(2);
+    expect(device.alarms.clear).toHaveBeenCalledWith(FLUSH_ALARM);
+  });
+
+  it("cleans up what is typed, and keeps clipboard text exactly", async () => {
+    const device = createDevice();
+    const clip = await device.repository.add({ title: "  My\n title ", content: "  two\n  lines ", tags: ["Work", " work", "a;b", ""], sensitive: true });
+
+    expect(clip).toMatchObject({ title: "My title", content: "  two\n  lines ", tags: ["work", "ab"], sensitive: true });
+  });
+
+  it("refuses blank content", async () => {
+    const device = createDevice();
+
+    await expect(device.repository.add(fields(" \n\t "))).rejects.toThrow(ClipError);
+  });
+
+  it("updates a clip, and ignores updates that change nothing", async () => {
+    const device = createDevice();
+    const [clip] = await addAll(device, ["Old"]);
+
+    await device.repository.flush();
+    await device.repository.update(clip!.id, { content: "New", title: "Title" });
+
+    let [stored] = (await device.repository.load()).clips;
+
+    expect(stored).toMatchObject({ content: "New", title: "Title", pending: true });
+    expect(stored!.updatedAt).toBeGreaterThan(clip!.updatedAt);
+
+    await device.repository.flush();
+
+    const set = vi.spyOn(device.local, "set");
+
+    await device.repository.update(clip!.id, { content: "New" });
+    expect(set).not.toHaveBeenCalled();
+
+    [stored] = (await device.repository.load()).clips;
+    expect(stored!.pending).toBe(false);
+  });
+
+  it("refuses to change a clip that's gone, or to blank its content", async () => {
+    const device = createDevice();
+    const [clip] = await addAll(device, ["Text"]);
+
+    await expect(device.repository.update("missing", { content: "x" })).rejects.toMatchObject({ code: "not-found" });
+    await expect(device.repository.update(clip!.id, { content: "  " })).rejects.toMatchObject({ code: "empty" });
+  });
+
+  it("deletes a clip from sync and from the device", async () => {
+    const device = createDevice();
+    const [first, second] = await addAll(device, ["A", "B"]);
+
+    await device.repository.flush();
+
+    expect(await device.repository.remove(first!.id)).toMatchObject({ content: "A" });
+    expect(await contents(device)).toEqual(["B"]);
+
+    await device.repository.flush();
+    expect(device.sync.data.has(`c:${first!.id}`)).toBe(false);
+    expect(device.sync.data.has(`c:${second!.id}`)).toBe(true);
+    expect(await device.repository.remove(first!.id)).toBeNull();
+  });
+
+  it("deletes a clip that lives on the device only", async () => {
+    const device = createDevice({ noSync: true });
+    const [clip] = await addAll(device, ["Local"]);
+
+    expect(device.local.data.has(`c:${clip!.id}`)).toBe(true);
+
+    await device.repository.remove(clip!.id);
+
+    expect(device.local.data.has(`c:${clip!.id}`)).toBe(false);
+    expect(await contents(device)).toEqual([]);
+  });
+
+  it("drops a pending clip deleted before it was ever synced, without a sync write", async () => {
+    const device = createDevice();
+    const [clip] = await addAll(device, ["A"]);
+    const remove = vi.spyOn(device.sync, "remove");
+
+    await device.repository.remove(clip!.id);
+    await device.repository.flush();
+
+    expect(remove).not.toHaveBeenCalled();
+    expect(await contents(device)).toEqual([]);
+  });
+
+  it("keeps fields a newer version stored", async () => {
+    const device = createDevice();
+
+    await device.sync.set({ "c:abc": { ...encodeClip({ ...fields("Text"), createdAt: 1, updatedAt: 1 }), z: "future" } });
+
+    const [clip] = (await device.repository.load()).clips;
+
+    expect(clip!.extra).toEqual({ z: "future" });
+
+    await device.repository.update("abc", { title: "Named" });
+    await device.repository.flush();
+
+    expect(device.sync.data.get("c:abc")).toMatchObject({ z: "future", t: "Named" });
+  });
+});
+
+describe("write limits", () => {
+  it("batches every pending change into one sync write", async () => {
+    const device = createDevice();
+    const set = vi.spyOn(device.sync, "set");
+
+    await addAll(device, ["A", "B", "C", "D"]);
+    await device.repository.flush();
+
+    expect(set).toHaveBeenCalledTimes(1);
+  });
+
+  it("waits instead of writing when the rate budget is spent", async () => {
+    const device = createDevice({ limits: { ...DEFAULT_SYNC_LIMITS, writesPerMinute: 2 } });
+    const set = vi.spyOn(device.sync, "set");
+
+    await addAll(device, ["A"]);
+    await device.repository.flush();
+    await addAll(device, ["B"]);
+    await device.repository.flush();
+
+    expect(set).toHaveBeenCalledTimes(1);
+
+    const { status } = await device.repository.load();
+
+    expect(status.pending).toBe(1);
+    expect(status.retryAt).toBeGreaterThan(device.clock.now);
+
+    device.clock.now += 61_000;
+    await device.repository.flush();
+    expect(set).toHaveBeenCalledTimes(2);
+    expect((await device.repository.load()).status.pending).toBe(0);
+  });
+
+  it("keeps changes pending and retries when the browser reports a rate limit", async () => {
+    const device = createDevice();
+
+    await addAll(device, ["A"]);
+    vi.spyOn(device.sync, "set").mockRejectedValueOnce(new Error("MAX_WRITE_OPERATIONS_PER_MINUTE quota exceeded"));
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    await device.repository.flush();
+
+    const { status, clips } = await device.repository.load();
+
+    expect(status.pending).toBe(1);
+    expect(status.retryAt).not.toBeNull();
+    expect(clips[0]).toMatchObject({ content: "A", pending: true });
+    expect(device.alarms.create).toHaveBeenLastCalledWith(FLUSH_ALARM, { delayInMinutes: 1 });
+
+    await device.repository.flush();
+    expect((await device.repository.load()).status).toMatchObject({ pending: 0, retryAt: null });
+  });
+
+  it("retries when a sync removal fails", async () => {
+    const device = createDevice();
+    const [clip] = await addAll(device, ["A"]);
+
+    await device.repository.flush();
+    await device.repository.remove(clip!.id);
+    vi.spyOn(device.sync, "remove").mockRejectedValueOnce(new Error("Network down"));
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    await device.repository.flush();
+    expect((await device.repository.load()).status.pending).toBe(1);
+
+    await device.repository.flush();
+    expect((await device.repository.load()).status.pending).toBe(0);
+    expect(device.sync.data.has(`c:${clip!.id}`)).toBe(false);
+  });
+
+  it("flushes on its own once a change settles, and reports a failure without throwing", async () => {
+    const device = createDevice();
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    await addAll(device, ["A"]);
+    await vi.runOnlyPendingTimersAsync();
+    expect((await device.repository.load()).status.pending).toBe(0);
+
+    await device.repository.update((await device.repository.load()).clips[0]!.id, { content: "B" });
+    vi.spyOn(device.local, "get").mockRejectedValueOnce(new Error("Disk gone"));
+    await vi.runOnlyPendingTimersAsync();
+
+    expect(error).toHaveBeenCalled();
+  });
+});
+
+describe("quota", () => {
+  // Room for the meta key and roughly three small clips.
+  const tiny = { ...DEFAULT_SYNC_LIMITS, quotaBytes: 220 };
+
+  it("keeps new clips on the device when sync is nearly full", async () => {
+    const device = createDevice({ limits: tiny });
+
+    for (const text of ["one", "two", "three", "four", "five"]) {
+      await addAll(device, [text]);
+      await device.repository.flush();
+    }
+
+    const { clips, status } = await device.repository.load();
+
+    expect(clips.map(clip => clip.content)).toEqual(["one", "two", "three", "four", "five"]);
+    expect(status.deviceOnly).toBeGreaterThan(0);
+    expect(status.usage.bytes).toBeLessThanOrEqual(tiny.quotaBytes);
+    expect(clips.at(-1)!.location).toBe("device");
+  });
+
+  it("keeps a clip too large for one sync item on the device", async () => {
+    const device = createDevice();
+    const clip = await device.repository.add(fields("x".repeat(9_000)));
+
+    expect(clip.location).toBe("device");
+    await device.repository.flush();
+    expect(device.sync.data.has(`c:${clip.id}`)).toBe(false);
+  });
+
+  it("moves device-only clips to sync once space frees up", async () => {
+    const device = createDevice({ limits: tiny });
+    const added: Array<TClip> = [];
+
+    for (const text of ["one", "two", "three", "four", "five"]) {
+      added.push(...await addAll(device, [text]));
+      await device.repository.flush();
+    }
+
+    expect((await device.repository.load()).status.deviceOnly).toBeGreaterThan(0);
+
+    await device.repository.remove(added[0]!.id);
+    await device.repository.remove(added[1]!.id);
+    await device.repository.flush();
+
+    const { clips, status } = await device.repository.load();
+
+    expect(clips.map(clip => clip.content)).toEqual(["three", "four", "five"]);
+    expect(status.deviceOnly).toBe(0);
+    expect([...device.local.data.keys()].filter(key => key.startsWith("c:"))).toEqual([]);
+  });
+
+  it("moves an edited clip to the device when it no longer fits", async () => {
+    const device = createDevice({ limits: { ...DEFAULT_SYNC_LIMITS, quotaBytes: 200 } });
+    const clip = await device.repository.add(fields("short"));
+
+    await device.repository.flush();
+    await device.repository.update(clip.id, { content: "x".repeat(400) });
+    await device.repository.flush();
+
+    const [stored] = (await device.repository.load()).clips;
+
+    expect(stored).toMatchObject({ location: "device", content: "x".repeat(400) });
+    expect(device.sync.data.has(`c:${clip.id}`)).toBe(false);
+  });
+
+  it("falls back to the device when the browser reports sync is full", async () => {
+    const device = createDevice();
+
+    await addAll(device, ["A"]);
+    vi.spyOn(device.sync, "set").mockRejectedValueOnce(new Error("QUOTA_BYTES quota exceeded"));
+
+    await device.repository.flush();
+
+    const { clips, status } = await device.repository.load();
+
+    expect(clips).toMatchObject([{ content: "A", location: "device", pending: false }]);
+    expect(status.pending).toBe(0);
+  });
+
+  it("keeps everything on the device when sync stays full", async () => {
+    const device = createDevice();
+    const [clip] = await addAll(device, ["A"]);
+
+    await device.repository.flush();
+    await device.repository.update(clip!.id, { content: "B" });
+    vi.spyOn(device.sync, "set").mockRejectedValue(new Error("QUOTA_BYTES quota exceeded"));
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    await device.repository.flush();
+
+    const { clips } = await device.repository.load();
+
+    expect(clips).toMatchObject([{ content: "B", location: "device" }]);
+    expect(device.sync.data.has(`c:${clip!.id}`)).toBe(false);
+  });
+
+  it("rewrites a meta key it doesn't recognize", async () => {
+    const device = createDevice();
+
+    await device.sync.set({ meta: "garbage" });
+    await addAll(device, ["A"]);
+    await device.repository.flush();
+
+    expect(device.sync.data.get("meta")).toEqual({ v: 1 });
+  });
+
+  it("never overwrites another version's meta key", async () => {
+    const device = createDevice();
+
+    await device.sync.set({ meta: { v: 7 } });
+    await addAll(device, ["A"]);
+    await device.repository.flush();
+
+    expect(device.sync.data.get("meta")).toEqual({ v: 7 });
+  });
+});
+
+describe("choosing what syncs", () => {
+  it("keeps a clip on the device when sync is turned off for it, and frees its sync space", async () => {
+    const device = createDevice();
+    const [clip] = await addAll(device, ["A"]);
+
+    await device.repository.flush();
+    await device.repository.setSynced(clip!.id, false);
+    await device.repository.flush();
+
+    const [stored] = (await device.repository.load()).clips;
+
+    expect(stored).toMatchObject({ location: "device", keepOnDevice: true });
+    expect(device.sync.data.has(`c:${clip!.id}`)).toBe(false);
+
+    // Edits and flushes leave it there.
+    await device.repository.update(clip!.id, { content: "B" });
+    await device.repository.flush();
+    expect((await device.repository.load()).clips[0]).toMatchObject({ location: "device", keepOnDevice: true, content: "B" });
+  });
+
+  it("moves a clip back to sync when sync is turned on for it", async () => {
+    const device = createDevice();
+    const [clip] = await addAll(device, ["A"]);
+
+    await device.repository.setSynced(clip!.id, false);
+    await device.repository.setSynced(clip!.id, true);
+    await device.repository.flush();
+
+    expect((await device.repository.load()).clips[0]).toMatchObject({ location: "sync", keepOnDevice: false });
+    expect(device.sync.data.has(`c:${clip!.id}`)).toBe(true);
+  });
+
+  it("refuses to sync a clip that doesn't fit", async () => {
+    const device = createDevice();
+    const clip = await device.repository.add(fields("x".repeat(9_000)));
+
+    await expect(device.repository.setSynced(clip.id, true)).rejects.toMatchObject({ code: "sync-full" });
+  });
+
+  it("refuses to sync anything when sync is unavailable", async () => {
+    const device = createDevice({ noSync: true });
+    const [clip] = await addAll(device, ["A"]);
+
+    await expect(device.repository.setSynced(clip!.id, true)).rejects.toMatchObject({ code: "sync-unavailable" });
+  });
+
+  it("ignores choices that change nothing", async () => {
+    const device = createDevice();
+    const [clip] = await addAll(device, ["A"]);
+    const set = vi.spyOn(device.local, "set");
+
+    await device.repository.setSynced(clip!.id, true);
+    expect(set).not.toHaveBeenCalled();
+
+    await device.repository.setSynced(clip!.id, false);
+    set.mockClear();
+    await device.repository.setSynced(clip!.id, false);
+    expect(set).not.toHaveBeenCalled();
+  });
+});
+
+describe("without sync", () => {
+  it("stores everything on the device when the browser has no sync storage", async () => {
+    const device = createDevice({ noSync: true });
+
+    await addAll(device, ["A"]);
+    await device.repository.flush();
+
+    const { clips, status } = await device.repository.load();
+
+    expect(status.mode).toBe("local");
+    expect(clips).toMatchObject([{ content: "A", location: "device" }]);
+  });
+
+  it("switches to the device when sync turns out to be disabled", async () => {
+    const device = createDevice();
+
+    vi.spyOn(device.sync, "get").mockRejectedValue(new Error("storage.sync is disabled"));
+    await addAll(device, ["A"]);
+
+    const { clips, status } = await device.repository.load();
+
+    expect(status.mode).toBe("local");
+    expect(clips[0]!.location).toBe("device");
+  });
+
+  it("gives up on a sync read that fails for another reason", async () => {
+    const device = createDevice();
+
+    vi.spyOn(device.sync, "get").mockRejectedValue(new Error("Boom"));
+    await expect(device.repository.load()).rejects.toThrow("Boom");
+  });
+
+  it("moves pending clips to the device when a sync write says sync is unavailable", async () => {
+    const device = createDevice();
+    const [kept, deleted] = await addAll(device, ["A", "B"]);
+
+    await device.repository.flush();
+    await device.repository.update(kept!.id, { content: "A2" });
+    await device.repository.remove(deleted!.id);
+    vi.spyOn(device.sync, "remove").mockRejectedValueOnce(new Error("Sync is not enabled"));
+
+    await device.repository.flush();
+
+    expect(device.local.data.get(`c:${kept!.id}`)).toMatchObject({ b: "A2" });
+    // The deletion waits for sync to come back.
+    expect(device.local.data.get("outbox")).toEqual({ [deleted!.id]: expect.objectContaining({ op: "delete" }) });
+  });
+});
+
+describe("deletes in the queue", () => {
+  it("deletes a synced clip that still has an edit waiting, and notes the newest version", async () => {
+    const device = createDevice();
+    const [clip] = await addAll(device, ["A"]);
+
+    await device.repository.flush();
+    device.clock.now += 1_000;
+    await device.repository.update(clip!.id, { content: "B" });
+    await device.repository.remove(clip!.id);
+
+    expect(device.local.data.get("outbox")).toEqual({ [clip!.id]: { op: "delete", u: device.clock.now } });
+
+    await device.repository.flush();
+    expect(device.sync.data.has(`c:${clip!.id}`)).toBe(false);
+  });
+
+  it("treats a queued delete without a version as the latest word", async () => {
+    const device = createDevice();
+
+    await device.sync.set({ "c:old": encodeClip({ ...fields("Old"), createdAt: 1, updatedAt: 9_999_999 }) });
+    await device.local.set({ outbox: { old: { op: "delete" } } });
+
+    expect(await contents(device)).toEqual([]);
+
+    await device.repository.flush();
+    expect(device.sync.data.has("c:old")).toBe(false);
+  });
+
+  it("retries on its own once the wait is over", async () => {
+    const device = createDevice();
+
+    await addAll(device, ["A"]);
+    vi.spyOn(device.sync, "set").mockRejectedValueOnce(new Error("Network down"));
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    await device.repository.flush();
+    expect((await device.repository.load()).status.pending).toBe(1);
+
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect((await device.repository.load()).status.pending).toBe(0);
+  });
+});
+
+describe("several devices", () => {
+  it("shows clips added on another device", async () => {
+    const one = createDevice();
+    const two = createDevice({ sync: one.sync });
+
+    await addAll(one, ["From one"]);
+    await one.repository.flush();
+
+    expect(await contents(two)).toEqual(["From one"]);
+  });
+
+  it("keeps an edit made on another device after a delete was queued here", async () => {
+    const one = createDevice();
+    const two = createDevice({ sync: one.sync });
+    const [clip] = await addAll(one, ["A"]);
+
+    await one.repository.flush();
+    await one.repository.remove(clip!.id);
+
+    two.clock.now = one.clock.now + 5_000;
+    await two.repository.update(clip!.id, { content: "Edited" });
+    await two.repository.flush();
+
+    expect(await contents(one)).toEqual(["Edited"]);
+
+    await one.repository.flush();
+    expect(await contents(one)).toEqual(["Edited"]);
+    expect(one.sync.data.has(`c:${clip!.id}`)).toBe(true);
+  });
+
+  it("drops a queued edit overtaken by a newer one from another device", async () => {
+    const one = createDevice();
+    const two = createDevice({ sync: one.sync });
+    const [clip] = await addAll(one, ["A"]);
+
+    await one.repository.flush();
+    await one.repository.update(clip!.id, { content: "Older" });
+
+    two.clock.now = one.clock.now + 5_000;
+    await two.repository.update(clip!.id, { content: "Newer" });
+    await two.repository.flush();
+
+    expect(await contents(one)).toEqual(["Newer"]);
+    await one.repository.flush();
+    expect(await contents(one)).toEqual(["Newer"]);
+  });
+
+  it("keeps the newer copy when a clip is left in both areas", async () => {
+    const device = createDevice();
+    const record = encodeClip({ ...fields("Sync"), createdAt: 1, updatedAt: 10 });
+
+    await device.sync.set({ "c:x": record, "c:y": record });
+    await device.local.set({ "c:x": { ...record, b: "Device", u: 20 }, "c:y": { ...record, b: "Old", u: 5 } });
+
+    expect(await contents(device)).toEqual(["Device", "Sync"]);
+
+    await device.repository.flush();
+
+    expect(device.sync.data.has("c:x")).toBe(false);
+    expect(device.local.data.has("c:y")).toBe(false);
+  });
+});
+
+describe("outbox and timestamps", () => {
+  it("skips malformed queue entries and records", async () => {
+    const device = createDevice();
+
+    await device.local.set({
+      "outbox": { a: { op: "put", record: { b: 1 } }, b: { op: "delete", u: "x" }, c: "nope", d: { op: "delete" } },
+      "c:bad": { b: "no times" },
+      "c:": { b: "no id", c: 1, u: 1 },
+    });
+
+    const { clips, status } = await device.repository.load();
+
+    expect(clips).toEqual([]);
+    expect(status.pending).toBe(1);
+  });
+
+  it("reads a missing or broken queue as empty", async () => {
+    const device = createDevice();
+
+    await device.local.set({ outbox: "broken" });
+    expect((await device.repository.load()).status.pending).toBe(0);
+  });
+
+  it("stamps an edit after the version it replaces, even when this clock runs behind", () => {
+    expect(stampAfter(100, 50)).toBe(101);
+    expect(stampAfter(100, 500)).toBe(500);
+  });
+});
+
+describe("subscribe", () => {
+  it("ignores unrelated keys and areas, and stops after unsubscribing", async () => {
+    const device = createDevice();
+    const listener = vi.fn();
+    const stop = device.repository.subscribe(listener);
+
+    for (const changed of device.listeners) {
+      changed({ other: {} }, "local");
+      changed({ "c:abc": {} }, "managed");
+      changed({ "c:abc": {} }, "sync");
+      changed({ outbox: {} }, "local");
+    }
+
+    expect(listener.mock.calls).toEqual([["sync"], ["local"]]);
+
+    stop();
+    await addAll(device, ["A"]);
+    expect(listener).toHaveBeenCalledTimes(2);
+  });
+
+  it("follows nothing when the browser can't report changes", () => {
+    const device = createDevice({ onChanged: undefined });
+
+    const stop = device.repository.subscribe(vi.fn());
+
+    expect(stop).toBeTypeOf("function");
+    expect(stop()).toBeUndefined();
+  });
+});
+
+describe("browser wiring", () => {
+  it("creates a repository on the browser's storage areas", async () => {
+    const repository = createClipRepository();
+
+    await repository.add(fields("Real"));
+    await repository.flush();
+
+    expect((await repository.load()).clips.map(clip => clip.content)).toEqual(["Real"]);
+    expect(Object.keys(await fakeBrowser.storage.sync.get(null))).toContain("meta");
+  });
+
+  it("works with the default limits and clock", async () => {
+    const local = memoryArea();
+    const { SyncClipRepository } = await import("~/lib/clips/sync-repository");
+    const repository = new SyncClipRepository({ sync: undefined, local, session: memoryArea("session"), alarms: { create: vi.fn(), clear: vi.fn() } });
+
+    const clip = await repository.add(fields("Default"));
+
+    expect(clip.createdAt).toBeGreaterThan(0);
+    expect((await repository.load()).status.usage.quotaBytes).toBe(DEFAULT_SYNC_LIMITS.quotaBytes);
+  });
+});
