@@ -1,460 +1,339 @@
 <script lang="ts">
-	import { fade, fly } from 'svelte/transition';
-	import { createEventDispatcher, onMount } from 'svelte';
+  import type { crossfade } from "svelte/transition";
+  import type { TClip, TClipFields } from "../../../clips/model";
+  import type { TInteraction } from "../../types";
 
-	import { field, form } from 'svelte-forms';
-	import { required } from 'svelte-forms/validators';
+  import { fade, fly } from "svelte/transition";
+  import { i18n } from "#i18n";
 
-	import MdEdit from 'svelte-icons/md/MdEdit.svelte';
-	import MdCheck from 'svelte-icons/md/MdCheck.svelte';
-	import MdClose from 'svelte-icons/md/MdClose.svelte';
-	import MdDelete from 'svelte-icons/md/MdDelete.svelte';
-	import MdVisibility from 'svelte-icons/md/MdVisibility.svelte';
-	import MdVisibilityOff from 'svelte-icons/md/MdVisibilityOff.svelte';
-	import MdNotInterested from 'svelte-icons/md/MdNotInterested.svelte';
+  import { CLIP_LIMITS } from "../../../clips/limits";
+  import { normalizeContent } from "../../../clips/model";
+  import Button from "../../controls/button.svelte";
+  import Input from "../../controls/input.svelte";
+  import Tags from "../../controls/tags.svelte";
+  import Toggle from "../../controls/toggle.svelte";
+  import Tip from "../../layout/tip.svelte";
 
-	import Tip from '$lib/components/layout/tip.svelte';
-	import Tags from '$lib/components/controls/tags.svelte';
-	import Input from '$lib/components/controls/input.svelte';
-	import Button from '$lib/components/controls/button.svelte';
-	import Toggle from '$lib/components/controls/toggle.svelte';
 
-	import { ClipHelper } from '$lib/core/helpers/clip.helper';
 
-	import type { TClip } from '$lib/core/types/clip.type';
-	import type { TNullable } from '$lib/core/types/nullable.type';
+  type TTransition = ReturnType<typeof crossfade>[0];
 
-	import { InputType } from '$lib/core/enums/input-type.enum';
-	import { ButtonType } from '$lib/core/enums/button-type.enum';
-	import { ButtonSize } from '$lib/core/enums/button-size.enum';
-	import { Interaction } from '$lib/core/enums/interaction.enum';
-	import { ButtonStyle } from '$lib/core/enums/button-style.enum';
-	import { ButtonColor } from '$lib/core/enums/button-color.enum';
-	import { TipPositiion } from '$lib/core/enums/tip-position.enum';
+  type TProps = {
+    /** What the detail is for; viewing switches to updating on Edit. */
+    mode?: TInteraction;
+    /** The clip to show or change; `null` when saving a new one. */
+    clip?: TClip | null;
+    /** The outgoing half of the crossfade with the "new clip" action. */
+    send?: TTransition;
+    /** The incoming half of the crossfade with the "new clip" action. */
+    receive?: TTransition;
+    /** Called with the fields to save. */
+    onsave?: (fields: TClipFields) => Promise<void>;
+    onclose?: () => void;
+    ondelete?: () => void;
+    onvisibility?: () => void;
+  };
 
-	/**
-	 * @description
-	 * The send transition
-	 */
-	export let send: any;
+  let {
+    mode = $bindable("view"),
+    clip = null,
+    send = () => () => ({}),
+    receive = () => () => ({}),
+    onsave,
+    onclose,
+    ondelete,
+    onvisibility,
+  }: TProps = $props();
 
-	/**
-	 * @description
-	 * The receive transition
-	 */
-	export let receive: any;
+  /**
+   * The fields the form starts from, and returns to on reset.
+   *
+   * @returns The clip's fields, or empty ones for a new clip.
+   */
+  function initialFields(): TClipFields {
+    return {
+      title: clip?.title ?? "",
+      content: clip?.content ?? "",
+      tags: [...(clip?.tags ?? [])],
+      sensitive: clip?.sensitive ?? false,
+    };
+  }
 
-	/**
-	 * @description
-	 * The interaction mode
-	 */
-	export let mode: Interaction;
+  const initial = initialFields();
 
-	/**
-	 * @description
-	 * The clip to edit
-	 */
-	export let clip: TNullable<TClip>;
+  let title = $state(initial.title);
+  let content = $state(initial.content);
+  let tags = $state([...initial.tags]);
+  let sensitive = $state(initial.sensitive);
+  let newTagText = $state("");
+  let loading = $state(false);
+  let validated = $state(false);
 
-	/**
-	 * @description
-	 * The loading state of the modal
-	 */
-	let loading = false;
+  const TITLES: Record<TInteraction, string> = {
+    creation: i18n.t("detail.titleCreate"),
+    update: i18n.t("detail.titleUpdate"),
+    view: i18n.t("detail.titleView"),
+  };
 
-	/**
-	 * @decription
-	 * The tag text
-	 */
-	let newTagtext: string;
+  const ACTIONS: Record<TInteraction, string> = {
+    creation: i18n.t("detail.actionCreate"),
+    update: i18n.t("detail.actionUpdate"),
+    view: i18n.t("detail.actionView"),
+  };
 
-	/**
-	 * @description
-	 * Event dispatcher
-	 */
-	const dispatcher = createEventDispatcher();
+  const readonly = $derived(mode === "view");
+  const contentInvalid = $derived(validated && normalizeContent(content).length === 0);
+  const dirty = $derived(title !== initial.title
+    || content !== initial.content
+    || sensitive !== initial.sensitive
+    || tags.join("\n") !== initial.tags.join("\n")
+    || newTagText.length > 0);
+  const valid = $derived(mode === "creation" ? true : !dirty);
 
-	/**
-	 * @description
-	 * Gets the modal title
-	 */
-	const getModalTitle = (mode: Interaction): string => {
-		switch (mode) {
-			case Interaction.Creation: {
-				return 'Create Clip';
-			}
+  /** Puts the form back the way it started. */
+  function onReset(): void {
+    title = initial.title;
+    content = initial.content;
+    tags = [...initial.tags];
+    sensitive = initial.sensitive;
+    newTagText = "";
+    validated = false;
+  }
 
-			case Interaction.Update: {
-				return 'Update Clip';
-			}
+  /**
+   * Saves the clip once its content is filled in, then closes.
+   *
+   * @returns Once saved and closed, or right away when the content is missing.
+   */
+  async function onValidate(): Promise<void> {
+    validated = true;
 
-			default: {
-				return 'Clip Detail';
-			}
-		}
-	};
+    if (normalizeContent(content).length === 0) {
+      return;
+    }
 
-	/**
-	 * @description
-	 * Gets the modal action
-	 */
-	const getModalAction = (mode: Interaction): string => {
-		switch (mode) {
-			case Interaction.Creation: {
-				return 'Create';
-			}
-
-			case Interaction.Update: {
-				return 'Update';
-			}
-
-			default: {
-				return 'View';
-			}
-		}
-	};
-
-	const tags = field('tags', clip?.tags ?? []);
-	const title = field('title', clip?.title ?? '');
-	const sensitive = field('sensitive', clip?.sensitive ?? false);
-	const content = field('content', clip?.content ?? '', [required()]);
-	const clipForm = form(title, content, sensitive, tags);
-
-	/**
-	 * @description
-	 * Closes the modal
-	 */
-	const onClose = () => {
-		dispatcher('close');
-	};
-
-	/**
-	 * @description
-	 * Edits the clip
-	 */
-	const onEdit = () => {
-		mode = Interaction.Update;
-	};
-
-	/**
-	 * @description
-	 * Deletes the clip
-	 */
-	const onDelete = () => {
-		dispatcher('delete');
-	};
-
-	/**
-	 * @description
-	 * Toggles the clip visibility
-	 */
-	const onVisibility = () => {
-		dispatcher('visibility');
-	};
-
-	/**
-	 * @description
-	 * Validates the form
-	 */
-	const onValidate = async () => {
-		try {
-			loading = true;
-
-			await clipForm.validate();
-			const validation: any = await new Promise((resolve) => clipForm.subscribe((e) => resolve(e)));
-
-			if (!validation.valid) {
-				throw new Error();
-			}
-
-			const validatedClip: Partial<TClip> = validation.summary;
-
-			if (mode === Interaction.Creation) {
-				await ClipHelper.create(validatedClip);
-			} else {
-				const updatedClip = { ...clip, ...validatedClip };
-				await ClipHelper.update(updatedClip as TClip);
-			}
-
-			onClose();
-		} finally {
-			loading = false;
-		}
-	};
-
-	/**
-	 * @description
-	 * Resets the form
-	 */
-	const onReset = () => {
-		newTagtext = '';
-		clipForm.reset();
-	};
-
-	$: pageTitle = getModalTitle(mode);
-	$: pageAction = getModalAction(mode);
-	$: pageReadonly = mode === Interaction.View;
-	$: pageValidation = mode === Interaction.Creation ? true : !$clipForm.dirty;
-
-	onMount(() => {
-		onReset();
-		setTimeout(() => clipForm.reset());
-	});
+    try {
+      loading = true;
+      await onsave?.({ title, content, tags, sensitive });
+      onclose?.();
+    }
+    finally {
+      loading = false;
+    }
+  }
 </script>
 
 <div class="modal">
-	<div
-		class="modal__box"
-		out:send={{ key: 'clipflip', duration: 400 }}
-		in:receive={{ key: 'clipflip', duration: 400 }}
-	>
-		<div class="modal__head">
-			<h3 class="modal__title">{pageTitle}</h3>
+  <div class="modal__box" out:send={{ key: "clipflip", duration: 400 }} in:receive={{ key: "clipflip", duration: 400 }}>
+    <div class="modal__head">
+      <h3 class="modal__title">{TITLES[mode]}</h3>
 
-			<div class="modal__controls">
-				{#if pageReadonly}
-					<div
-						class="modal__control modal__control--delete"
-						transition:fly={{ x: -5, duration: 200 }}
-					>
-						<Tip message="Delete" position={TipPositiion.Top}>
-							<Button
-								ripple
-								icon={MdDelete}
-								size={ButtonSize.Small}
-								style={ButtonStyle.Fill}
-								color={ButtonColor.Failure}
-								on:click={onDelete}
-							/>
-						</Tip>
-					</div>
+      <div class="modal__controls">
+        {#if readonly}
+          <div class="modal__control modal__control--delete" transition:fly={{ x: -5, duration: 200 }}>
+            <Tip message={i18n.t("detail.delete")} position="top">
+              <Button ripple icon="delete" size="small" variant="fill" color="failure" onclick={() => ondelete?.()} />
+            </Tip>
+          </div>
 
-					<div
-						class="modal__control modal__control--edit"
-						transition:fly={{ x: -5, duration: 200, delay: 50 }}
-					>
-						<Tip message="Edit" position={TipPositiion.Top}>
-							<Button
-								ripple
-								icon={MdEdit}
-								size={ButtonSize.Small}
-								style={ButtonStyle.Fill}
-								color={ButtonColor.Primary}
-								on:click={onEdit}
-							/>
-						</Tip>
-					</div>
+          <div class="modal__control modal__control--edit" transition:fly={{ x: -5, duration: 200, delay: 50 }}>
+            <Tip message={i18n.t("detail.edit")} position="top">
+              <Button ripple icon="edit" size="small" variant="fill" color="primary" onclick={() => (mode = "update")} />
+            </Tip>
+          </div>
 
-					<div
-						class:modal__control--hide={!$sensitive.value}
-						class="modal__control modal__control--visibility"
-						transition:fly={{ x: -5, duration: 200, delay: 150 }}
-					>
-						<Tip message="Edit" position={TipPositiion.Top}>
-							<!-- TODO: hook visibility value -->
-							<!-- TODO: change icon accordingly -->
-							<Button
-								ripple
-								disabled={loading}
-								icon={MdVisibility}
-								size={ButtonSize.Small}
-								style={ButtonStyle.Fill}
-								color={ButtonColor.Primary}
-								on:click={onVisibility}
-							/>
-						</Tip>
-					</div>
-				{/if}
+          <div
+            class:modal__control--hide={!sensitive}
+            class="modal__control modal__control--visibility"
+            transition:fly={{ x: -5, duration: 200, delay: 150 }}
+          >
+            <Tip message={i18n.t("detail.edit")} position="top">
+              <Button
+                ripple
+                disabled={loading}
+                icon="visibility"
+                size="small"
+                variant="fill"
+                color="primary"
+                onclick={() => onvisibility?.()}
+              />
+            </Tip>
+          </div>
+        {/if}
 
-				<div class="modal__control modal__control--close" in:fade={{ duration: 200 }}>
-					<Tip message="Close" position={TipPositiion.Top}>
-						<Button
-							ripple
-							icon={MdClose}
-							size={ButtonSize.Small}
-							style={ButtonStyle.Fill}
-							color={ButtonColor.Primary}
-							on:click={onClose}
-						/>
-					</Tip>
-				</div>
-			</div>
-		</div>
+        <div class="modal__control modal__control--close" in:fade={{ duration: 200 }}>
+          <Tip message={i18n.t("common.close")} position="top">
+            <Button ripple icon="close" size="small" variant="fill" color="primary" onclick={() => onclose?.()} />
+          </Tip>
+        </div>
+      </div>
+    </div>
 
-		<div class="modal__body">
-			<div class="modal__input modal__input--title">
-				<Input
-					name="title"
-					disabled={loading}
-					readonly={pageReadonly}
-					label="Optional title..."
-					bind:value={$title.value}
-				/>
-			</div>
+    <div class="modal__body">
+      <div class="modal__input modal__input--title">
+        <Input
+          name="title"
+          disabled={loading}
+          {readonly}
+          label={i18n.t("detail.titleLabel")}
+          maxlength={CLIP_LIMITS.maxTitleLength}
+          bind:value={title}
+        />
+      </div>
 
-			<div class="modal__input modal__input--content">
-				<Input
-					name="content"
-					disabled={loading}
-					readonly={pageReadonly}
-					type={InputType.Editor}
-					error={$content.invalid}
-					errorMsg="Content is required"
-					label="Enter the content to save..."
-					bind:value={$content.value}
-				/>
-			</div>
+      <div class="modal__input modal__input--content">
+        <Input
+          name="content"
+          disabled={loading}
+          {readonly}
+          type="editor"
+          error={contentInvalid}
+          errorMsg={i18n.t("detail.contentRequired")}
+          label={i18n.t("detail.contentLabel")}
+          maxlength={CLIP_LIMITS.maxContentLength}
+          bind:value={content}
+        />
+      </div>
 
-			{#if !pageReadonly}
-				<div class="modal__input modal__input--sensitive" transition:fly={{ x: 5, duration: 200 }}>
-					<Toggle
-						label="Sensitive"
-						disabled={loading}
-						readonly={pageReadonly}
-						bind:value={$sensitive.value}
-					/>
-				</div>
-			{/if}
+      {#if !readonly}
+        <div class="modal__input modal__input--sensitive" transition:fly={{ x: 5, duration: 200 }}>
+          <Toggle label={i18n.t("detail.sensitive")} disabled={loading} {readonly} bind:value={sensitive} />
+        </div>
+      {/if}
 
-			<div class="modal__input modal__input--tags">
-				<Tags
-					label="Tags"
-					disabled={loading}
-					readonly={pageReadonly}
-					bind:newTagtext
-					bind:value={$tags.value}
-				/>
-			</div>
-		</div>
+      <div class="modal__input modal__input--tags">
+        <Tags label={i18n.t("detail.tags")} disabled={loading} {readonly} bind:newTagText bind:value={tags} />
+      </div>
+    </div>
 
-		{#if !pageReadonly}
-			<div class="modal__foot">
-				<div class="modal__control modal__control--reset">
-					<Button
-						ripple
-						label="Reset"
-						icon={MdNotInterested}
-						color={ButtonColor.Plain}
-						disabled={!$clipForm.dirty || loading}
-						on:click={onReset}
-					/>
-				</div>
+    {#if !readonly}
+      <div class="modal__foot">
+        <div class="modal__control modal__control--reset">
+          <Button
+            ripple
+            label={i18n.t("detail.reset")}
+            icon="notInterested"
+            color="plain"
+            disabled={!dirty || loading}
+            onclick={onReset}
+          />
+        </div>
 
-				<div class="modal__control modal__control--validate">
-					<Button
-						ripple
-						{loading}
-						icon={MdCheck}
-						label={pageAction}
-						type={ButtonType.Submit}
-						style={ButtonStyle.Fill}
-						color={ButtonColor.Primary}
-						disabled={!pageValidation}
-						on:click={onValidate}
-					/>
-				</div>
-			</div>
-		{/if}
-	</div>
+        <div class="modal__control modal__control--validate">
+          <Button
+            ripple
+            {loading}
+            icon="check"
+            label={ACTIONS[mode]}
+            type="submit"
+            variant="fill"
+            color="primary"
+            disabled={!valid}
+            onclick={() => void onValidate()}
+          />
+        </div>
+      </div>
+    {/if}
+  </div>
 </div>
 
 <style lang="scss">
-	.modal {
-		$root: &;
+  .modal {
+    $root: &;
 
-		z-index: 10;
-		position: relative;
+    z-index: 10;
+    position: relative;
 
-		display: flex;
-		align-items: center;
-		justify-content: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 
-		width: 85%;
-		height: 100%;
+    width: 85%;
+    height: 100%;
 
-		margin: auto;
-		max-width: 350px;
+    margin: auto;
+    max-width: 350px;
 
-		&__box {
-			$spacing: 16px;
+    &__box {
+      $spacing: 16px;
 
-			border-radius: 6px;
-			background-color: #ffffff;
-			box-shadow: 0 0 20px 0 rgba(0, 0, 0, 0.2);
+      border-radius: 6px;
+      background-color: #ffffff;
+      box-shadow: 0 0 20px 0 rgba(0, 0, 0, 0.2);
 
-			display: flex;
-			flex-direction: column;
+      display: flex;
+      flex-direction: column;
 
-			width: 100%;
-			height: auto;
+      width: 100%;
+      height: auto;
 
-			#{$root}__head {
-				padding: $spacing $spacing 0 $spacing;
+      #{$root}__head {
+        padding: $spacing $spacing 0 $spacing;
 
-				display: flex;
-				flex-direction: row;
-				align-items: center;
+        display: flex;
+        flex-direction: row;
+        align-items: center;
 
-				#{$root}__title {
-					font-size: 16px;
-					text-transform: capitalize;
-					font-weight: var(--font-weight-bold);
+        #{$root}__title {
+          font-size: 16px;
+          text-transform: capitalize;
+          font-weight: var(--font-weight-bold);
 
-					color: var(--color-primary);
-				}
+          color: var(--color-primary);
+        }
 
-				#{$root}__controls {
-					margin-left: auto;
+        #{$root}__controls {
+          margin-left: auto;
 
-					display: flex;
-					align-items: center;
-					justify-content: center;
+          display: flex;
+          align-items: center;
+          justify-content: center;
 
-					#{$root}__control {
-						margin-left: 4px;
-						display: inline-block;
+          #{$root}__control {
+            margin-left: 4px;
+            display: inline-block;
 
-						&--hide {
-							display: none;
-						}
-					}
-				}
-			}
+            &--hide {
+              display: none;
+            }
+          }
+        }
+      }
 
-			#{$root}__body {
-				flex: 1;
-				display: flex;
-				flex-direction: column;
-				justify-content: center;
+      #{$root}__body {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
 
-				padding: $spacing $spacing 0 $spacing;
+        padding: $spacing $spacing 0 $spacing;
 
-				#{$root}__input {
-					margin-bottom: $spacing;
+        #{$root}__input {
+          margin-bottom: $spacing;
 
-					:global(.input),
-					:global(.toggle) {
-						width: 100%;
-						height: 100%;
-					}
+          :global(.input),
+          :global(.toggle) {
+            width: 100%;
+            height: 100%;
+          }
 
-					&--content {
-						margin-bottom: $spacing * 0.5;
-					}
-				}
-			}
+          &--content {
+            margin-bottom: $spacing * 0.5;
+          }
+        }
+      }
 
-			#{$root}__foot {
-				display: flex;
-				align-items: center;
-				justify-content: flex-end;
+      #{$root}__foot {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
 
-				padding: $spacing;
+        padding: $spacing;
 
-				#{$root}__control {
-					margin-left: $spacing;
-				}
-			}
-		}
-	}
+        #{$root}__control {
+          margin-left: $spacing;
+        }
+      }
+    }
+  }
 </style>

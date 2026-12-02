@@ -1,11 +1,8 @@
-@use '../vars/font' as vars;
-@use '../utils/font' as utils;
+@use "../vars/font" as vars;
 
 
 
 :root {
-  @include utils.loadFont;
-
   --font-weight-bold: #{vars.$font-weight-bold};
   --font-weight-light: #{vars.$font-weight-light};
   --font-weight-regular: #{vars.$font-weight-regular};

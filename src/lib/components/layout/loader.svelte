@@ -1,130 +1,129 @@
 <script lang="ts">
-	import { fade, fly } from 'svelte/transition';
-	import { appStore } from '$lib/core/stores/app.store';
+  import type { Snippet } from "svelte";
 
-	import type { TNullable } from '$lib/core/types/nullable.type';
+  import { fade, fly } from "svelte/transition";
+  import { i18n } from "#i18n";
 
-	/**
-	 * @description
-	 * The text to display as a loading message
-	 */
-	export let text: TNullable<string>;
 
-	/**
-	 * @description
-	 * The text to display as a loading message
-	 */
-	const getText = (): string => text ?? 'Loading...';
+
+  type TProps = {
+    /** Shows the logo and the loading message instead of the content. */
+    loading?: boolean;
+    /** The loading message. */
+    text?: string | null;
+    /** What shows once loaded. */
+    children?: Snippet;
+  };
+
+  const { loading = false, text = null, children }: TProps = $props();
+
+  const message = $derived(text ?? i18n.t("common.loading"));
 </script>
 
 <div class="loader">
-	{#if $appStore.loading}
-		<div class="loader__content" in:fade={{ duration: 500 }}>
-			<div class="logo" in:fly={{ y: 5, duration: 500 }}>
-				<img src="./images/logo.png" alt="Clave Logo" />
-			</div>
+  {#if loading}
+    <div class="loader__content" in:fade={{ duration: 500 }}>
+      <div class="logo" in:fly={{ y: 5, duration: 500 }}>
+        <img src="/images/logo.png" alt={i18n.t("common.logo")} />
+      </div>
 
-			<div
-				class="loading"
-				style="--text: '{getText()}'"
-				in:fly={{ y: 5, duration: 500, delay: 100 }}
-			></div>
-		</div>
-	{:else}
-		<div class="loader__slot" in:fade={{ duration: 500 }}>
-			<slot />
-		</div>
-	{/if}
+      <div class="loading" style:--text="'{message}'" in:fly={{ y: 5, duration: 500, delay: 100 }}></div>
+    </div>
+  {:else}
+    <div class="loader__slot" in:fade={{ duration: 500 }}>
+      {@render children?.()}
+    </div>
+  {/if}
 </div>
 
 <style lang="scss">
-	.loader {
-		width: 100%;
-		height: 100%;
+  .loader {
+    width: 100%;
+    height: 100%;
 
-		&__slot {
-			display: inline;
-		}
+    &__slot {
+      display: inline;
+    }
 
-		&__content {
-			display: flex;
-			align-items: center;
-			flex-direction: column;
-			justify-content: center;
+    &__content {
+      display: flex;
+      align-items: center;
+      flex-direction: column;
+      justify-content: center;
 
-			height: 100%;
+      height: 100%;
 
-			--s: 60px;
-			--c1: #ffffff;
-			--c2: hsl(var(--color-primary-hsl), 98%);
+      --s: 60px;
+      --c1: #ffffff;
+      --c2: hsl(var(--color-primary-hsl), 98%);
 
-			background:
-				repeating-conic-gradient(var(--c1) 0 25%, #0000 0 50%) 0 0 / calc(4 * var(--s))
-					calc(2 * var(--s)),
-				conic-gradient(#0000 50%, var(--c2) 0) calc(var(--s) / 2) 0 / calc(2 * var(--s)) 1%,
-				radial-gradient(var(--c2) 70%, var(--c1) 72%) 0 0 / var(--s) var(--s);
+      background:
+        repeating-conic-gradient(var(--c1) 0 25%, #0000 0 50%) 0 0 / calc(4 * var(--s))
+          calc(2 * var(--s)),
+        conic-gradient(#0000 50%, var(--c2) 0) calc(var(--s) / 2) 0 / calc(2 * var(--s)) 1%,
+        radial-gradient(var(--c2) 70%, var(--c1) 72%) 0 0 / var(--s) var(--s);
 
-			animation-name: background-scroll;
-			animation-duration: 10s;
-			animation-fill-mode: both;
-			animation-direction: normal;
-			animation-timing-function: linear;
-			animation-iteration-count: infinite;
+      animation-name: background-scroll;
+      animation-duration: 10s;
+      animation-fill-mode: both;
+      animation-direction: normal;
+      animation-timing-function: linear;
+      animation-iteration-count: infinite;
 
-			@keyframes background-scroll {
-				from {
-					background-position: 0;
-				}
+      @keyframes background-scroll {
+        from {
+          background-position: 0;
+        }
 
-				to {
-					background-position: 240px;
-				}
-			}
+        to {
+          background-position: 240px;
+        }
+      }
 
-			.logo {
-				width: 100px;
-				margin-top: -100px;
+      .logo {
+        width: 100px;
+        margin-top: -100px;
 
-				img {
-					width: 100%;
-					height: 100%;
+        img {
+          width: 100%;
+          height: 100%;
 
-					filter: drop-shadow(0 0 40px rgba(var(--color-primary-rgb), 0.5));
-				}
-			}
+          filter: drop-shadow(0 0 40px rgba(var(--color-primary-rgb), 0.5));
+        }
+      }
 
-			.loading {
-				margin-top: 5px;
-				width: fit-content;
+      .loading {
+        margin-top: 5px;
+        width: fit-content;
 
-				font-size: 18px;
-				font-family: monospace;
-				font-weight: var(--font-weight-bold);
+        font-size: 18px;
+        font-family: monospace;
+        font-weight: var(--font-weight-bold);
 
-				background-clip: text;
-				animation: l8 2s infinite steps(11);
-				color: rgba(var(--color-primary-rgb), 0);
+        background-clip: text;
+        animation: l8 2s infinite steps(11);
+        color: rgba(var(--color-primary-rgb), 0);
 
-				background: linear-gradient(
-						90deg,
-						var(--color-primary) calc(50% - 0.5ch),
-						hsl(var(--color-primary-hsl), 30%) 0 calc(50% + 0.5ch),
-						var(--color-primary) 0
-					)
-					right/calc(200% + 1ch) 100%;
-				-webkit-background-clip: text;
+        background: linear-gradient(
+            90deg,
+            var(--color-primary) calc(50% - 0.5ch),
+            hsl(var(--color-primary-hsl), 30%) 0 calc(50% + 0.5ch),
+            var(--color-primary) 0
+          )
+          right/calc(200% + 1ch) 100%;
+        -webkit-background-clip: text;
 
-				&:before {
-					content: var(--text, 'Loading...');
-					font-weight: var(--font-weight-bold);
-				}
+        &:before {
+          content: var(--text, "Loading...");
+          font-weight: var(--font-weight-bold);
+        }
 
-				@keyframes l8 {
-					to {
-						background-position: left;
-					}
-				}
-			}
-		}
-	}
+        @keyframes l8 {
+          to {
+            background-position: left;
+          }
+        }
+      }
+    }
+  }
 </style>

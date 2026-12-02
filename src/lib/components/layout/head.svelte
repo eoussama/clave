@@ -1,108 +1,96 @@
 <script lang="ts">
-	import MdMoreVert from 'svelte-icons/md/MdMoreVert.svelte';
+  import type { Snippet } from "svelte";
 
-	import Button from '../controls/button.svelte';
+  import { i18n } from "#i18n";
 
-	import { AuthHelper } from '$lib/core/helpers/auth.helper';
 
-	import { appStore } from '$lib/core/stores/app.store';
 
-	import { ButtonSize } from '$lib/core/enums/button-size.enum';
-	import { ButtonStyle } from '$lib/core/enums/button-style.enum';
-	import { ButtonColor } from '$lib/core/enums/button-color.enum';
+  type TProps = {
+    /** Controls on the right of the bar. */
+    controls?: Snippet;
+  };
 
-	/**
-	 * @description
-	 * Logs user out.
-	 */
-	const onLogout = () => {
-		AuthHelper.logout();
-	};
+  const { controls }: TProps = $props();
 </script>
 
 <header class="head">
-	<div class="left">
-		<div class="account">
-			<div class="account__avatar">
-				<img src={$appStore.user?.photoURL} alt="Account avatar" referrerPolicy="no-referrer" />
-			</div>
+  <div class="left">
+    <div class="brand">
+      <div class="brand__logo">
+        <img src="/images/logo.png" alt={i18n.t("common.logo")} />
+      </div>
 
-			<div class="account__info">
-				<div class="account__name">{$appStore.user?.displayName}</div>
-				<div class="account__email">{$appStore.user?.email}</div>
-			</div>
-		</div>
-	</div>
+      <div class="brand__info">
+        <div class="brand__name">{i18n.t("extName")}</div>
+        <div class="brand__tagline">{i18n.t("extDescription")}</div>
+      </div>
+    </div>
+  </div>
 
-	<div class="right">
-		<Button
-			ripple
-			icon={MdMoreVert}
-			size={ButtonSize.Small}
-			style={ButtonStyle.Fill}
-			color={ButtonColor.Primary}
-			on:click={onLogout}
-		/>
-	</div>
+  {#if controls !== undefined}
+    <div class="right">
+      {@render controls()}
+    </div>
+  {/if}
 </header>
 
 <style lang="scss">
-	.head {
-		width: 100%;
-		padding: 6px var(--spacing-padding);
+  .head {
+    width: 100%;
+    padding: 6px var(--spacing-padding);
 
-		display: flex;
-		flex-direction: row;
-		align-items: center;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
 
-		background-color: hsl(var(--color-primary-hsl), 95%);
+    background-color: hsl(var(--color-primary-hsl), 95%);
 
-		.right {
-			display: flex;
-			margin-left: auto;
-		}
+    .right {
+      display: flex;
+      align-items: center;
+      gap: 4px;
 
-		.account {
-			display: flex;
-			flex-direction: row;
-			align-items: center;
-			justify-content: center;
+      margin-left: auto;
+    }
 
-			&__avatar {
-				display: flex;
+    .brand {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
 
-				width: 30px;
-				margin-right: 6px;
+      &__logo {
+        display: flex;
 
-				overflow: hidden;
-				border-radius: 50%;
+        width: 30px;
+        margin-right: 6px;
 
-				img {
-					width: 100%;
-				}
-			}
+        img {
+          width: 100%;
+        }
+      }
 
-			&__info {
-				position: relative;
-				top: 1px;
+      &__info {
+        position: relative;
+        top: 1px;
 
-				line-height: 1.2;
-			}
+        line-height: 1.2;
+      }
 
-			.account__name {
-				color: var(--color-text);
+      &__name {
+        color: var(--color-text);
 
-				font-size: 12px;
-				text-transform: uppercase;
-				font-weight: var(--font-weight-bold);
-			}
+        font-size: 12px;
+        text-transform: uppercase;
+        font-weight: var(--font-weight-bold);
+      }
 
-			.account__email {
-				font-size: 12px;
-				font-weight: var(--font-weight-light);
+      &__tagline {
+        font-size: 12px;
+        font-weight: var(--font-weight-light);
 
-				color: hsl(var(--color-text-hsl), 70%);
-			}
-		}
-	}
+        color: hsl(var(--color-text-hsl), 70%);
+      }
+    }
+  }
 </style>

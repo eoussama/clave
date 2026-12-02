@@ -1,49 +1,58 @@
 <script lang="ts">
-	import { PUBLIC_VERSION } from '$env/static/public';
+  import { i18n } from "#i18n";
+
+
+
+  type TProps = {
+    /** The extension version, from the manifest. */
+    version: string;
+  };
+
+  const { version }: TProps = $props();
 </script>
 
 <footer class="foot">
-	<p class="foot__content">
-		<a
-			target="_blank"
-			class="foot__link"
-			rel="noopener noreferrer"
-			href="https://github.com/EOussama/clave"
-		>
-			<span>Clave</span> • <span>v{PUBLIC_VERSION}</span>
-		</a>
-	</p>
+  <p class="foot__content">
+    <a
+      target="_blank"
+      class="foot__link"
+      rel="noopener noreferrer"
+      href="https://github.com/eoussama/clave"
+    >
+      <span>{i18n.t("extName")}</span> • <span>{i18n.t("foot.version", [version])}</span>
+    </a>
+  </p>
 </footer>
 
 <style lang="scss">
-	.foot {
-		position: absolute;
-		bottom: 0;
-		left: 0;
+  .foot {
+    position: absolute;
+    bottom: 0;
+    left: 0;
 
-		width: 100%;
+    width: 100%;
 
-		cursor: pointer;
-		user-select: none;
+    cursor: pointer;
+    user-select: none;
 
-		font-size: 11px;
-		text-align: center;
+    font-size: 11px;
+    text-align: center;
 
-		background-color: hsl(var(--color-primary-hsl), 98%);
+    background-color: hsl(var(--color-primary-hsl), 98%);
 
-		transition-duration: 0.2s;
-		transition-property: background-color;
+    transition-duration: 0.2s;
+    transition-property: background-color;
 
-		&__link {
-			width: 100%;
-			display: inline-block;
+    &__link {
+      width: 100%;
+      display: inline-block;
 
-			text-decoration: none;
-			color: hsl(var(--color-primary-hsl), 70%);
-		}
+      text-decoration: none;
+      color: hsl(var(--color-primary-hsl), 70%);
+    }
 
-		&:hover {
-			background-color: hsl(var(--color-primary-hsl), 95%);
-		}
-	}
+    &:hover {
+      background-color: hsl(var(--color-primary-hsl), 95%);
+    }
+  }
 </style>

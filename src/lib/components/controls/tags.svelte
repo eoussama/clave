@@ -1,248 +1,175 @@
 <script lang="ts">
-	import Tag from './tag.svelte';
-	import Input from './input.svelte';
-	import Button from './button.svelte';
+  import { fly } from "svelte/transition";
+  import { i18n } from "#i18n";
 
-	import MdAdd from 'svelte-icons/md/MdAdd.svelte';
+  import { CLIP_LIMITS } from "../../clips/limits";
+  import { normalizeTag } from "../../clips/model";
+  import Tip from "../layout/tip.svelte";
+  import Button from "./button.svelte";
+  import Input from "./input.svelte";
+  import Tag from "./tag.svelte";
 
-	import { TagHelper } from '$lib/core/helpers/tag.helper';
 
-	import type { TTag } from '$lib/core/types/tag.type';
-	import { ButtonSize } from '$lib/core/enums/button-size.enum';
-	import { ButtonStyle } from '$lib/core/enums/button-style.enum';
-	import Tip from '../layout/tip.svelte';
-	import { TipPositiion } from '$lib/core/enums/tip-position.enum';
-	import { ButtonColor } from '$lib/core/enums/button-color.enum';
-	import { fade, fly } from 'svelte/transition';
 
-	/**
-	 * @description
-	 * The label of the toggle input
-	 */
-	export let label: string = 'New tag...';
+  type TProps = {
+    /** The placeholder of the new-tag input, and the heading when read-only. */
+    label?: string;
+    /** The tags, lowercase. */
+    value?: Array<string>;
+    /** The tag being typed. */
+    newTagText?: string;
+    disabled?: boolean;
+    readonly?: boolean;
+  };
 
-	/**
-	 * @description
-	 * The inserted tags
-	 */
-	export let value: Array<TTag> = [];
+  let {
+    label = i18n.t("tags.placeholder"),
+    value = $bindable([]),
+    newTagText = $bindable(""),
+    disabled = false,
+    readonly = false,
+  }: TProps = $props();
 
-	/**
-	 * @description
-	 * The tag text to create
-	 */
-	export let newTagtext: string = '';
+  let errorMsg = $state("");
 
-	/**
-	 * @description
-	 * If the component is disabled
-	 */
-	export let disabled: boolean = false;
+  /** Adds the typed tag, unless it's already there. */
+  function onAdd(): void {
+    const tag = normalizeTag(newTagText);
 
-	/**
-	 * @description
-	 * If the component is readonly
-	 */
-	export let readonly: boolean = false;
+    if (tag.length === 0) {
+      return;
+    }
 
-	/**
-	 * @description
-	 * If the input is in error state
-	 */
-	let error: boolean = false;
+    if (value.includes(tag)) {
+      errorMsg = i18n.t("tags.exists");
 
-	/**
-	 * @description
-	 * The error message
-	 */
-	let errorMsg: string = '';
+      return;
+    }
 
-	/**
-	 * @description
-	 * Creates a new tag object
-	 *
-	 * @param name The name of the tag
-	 */
-	const createTag = (name: string): void => {
-		if (value.find((e) => e.text === name.toLowerCase())) {
-			throw new Error('Tag already exists');
-		}
+    value = [...value, tag].slice(0, CLIP_LIMITS.maxTags);
+    newTagText = "";
+    errorMsg = "";
+  }
 
-		const tag = TagHelper.create(name);
-		value = [...value, tag];
-	};
+  /**
+   * Adds the tag when a separator or Enter is released.
+   *
+   * @param key The released key, lowercased.
+   */
+  function onKeyUp(key: string): void {
+    if (key === "," || key === ";" || key === "enter") {
+      onAdd();
+    }
+  }
 
-	/**
-	 * @description
-	 * Deletes a tag
-	 */
-	const deleteTag = (tag: TTag): void => {
-		value = [...value.filter((e) => e.id !== tag.id)];
-	};
-
-	/**
-	 * @description
-	 * Clears the tag input
-	 */
-	const clearInput = (): void => {
-		newTagtext = '';
-	};
-
-	/**
-	 * @description
-	 * Key up event
-	 *
-	 * @param e Event object
-	 */
-	const onKeyUp = (e: CustomEvent<string>): void => {
-		switch (e.detail) {
-			case ',':
-			case ';':
-			case 'enter': {
-				newTagtext = newTagtext.replace(/[,;]/g, '');
-				onAdd();
-
-				break;
-			}
-		}
-	};
-
-	/**
-	 * @decription
-	 * Adds a tag
-	 */
-	const onAdd = () => {
-		if (newTagtext.length > 0) {
-			try {
-				createTag(newTagtext);
-				clearInput();
-				errorMsg = '';
-			} catch (err: any) {
-				errorMsg = err.message;
-			} finally {
-				error = errorMsg.length > 0;
-			}
-		}
-	};
-
-	/**
-	 * @description
-	 * Deletes a tag
-	 */
-	const onDelete = (e: CustomEvent<TTag>): void => {
-		deleteTag(e.detail);
-	};
+  /**
+   * Removes a tag.
+   *
+   * @param tag The tag to remove.
+   */
+  function onRemove(tag: string): void {
+    value = value.filter(item => item !== tag);
+  }
 </script>
 
 <span class="tags" class:tags--readonly={readonly}>
-	<div class="tags__wrapper">
-		{#if !readonly}
-			<div
-				class="tags__input"
-				out:fly={{ x: -5, duration: 200 }}
-				in:fly={{ x: 5, duration: 200, delay: 200 }}
-			>
-				<Input
-					{label}
-					{error}
-					{errorMsg}
-					{disabled}
-					name="tags-input"
-					on:keyup={onKeyUp}
-					bind:value={newTagtext}
-				/>
+  <div class="tags__wrapper">
+    {#if !readonly}
+      <div class="tags__input" out:fly={{ x: -5, duration: 200 }} in:fly={{ x: 5, duration: 200, delay: 200 }}>
+        <Input
+          {label}
+          {disabled}
+          error={errorMsg.length > 0}
+          {errorMsg}
+          name="tags-input"
+          maxlength={CLIP_LIMITS.maxTagLength}
+          onkeyup={onKeyUp}
+          bind:value={newTagText}
+        />
 
-				<div class="tags__btn">
-					<Tip
-						message="Add a new tag"
-						position={TipPositiion.Left}
-						disabled={disabled || newTagtext.length === 0}
-					>
-						<Button
-							icon={MdAdd}
-							ripple={true}
-							size={ButtonSize.Small}
-							style={ButtonStyle.Text}
-							color={ButtonColor.Primary}
-							disabled={disabled || newTagtext.length === 0}
-							on:click={onAdd}
-						/>
-					</Tip>
-				</div>
-			</div>
-		{:else}
-			<h2
-				class="tags__label"
-				out:fly={{ x: -5, duration: 200 }}
-				in:fly={{ x: 5, duration: 200, delay: 200 }}
-			>
-				{label}
-			</h2>
-		{/if}
-	</div>
+        <div class="tags__btn">
+          <Tip message={i18n.t("tags.add")} position="left" disabled={disabled || newTagText.length === 0}>
+            <Button
+              icon="add"
+              ripple
+              size="small"
+              variant="text"
+              color="primary"
+              disabled={disabled || newTagText.length === 0}
+              onclick={onAdd}
+            />
+          </Tip>
+        </div>
+      </div>
+    {:else}
+      <h2 class="tags__label" out:fly={{ x: -5, duration: 200 }} in:fly={{ x: 5, duration: 200, delay: 200 }}>
+        {label}
+      </h2>
+    {/if}
+  </div>
 
-	<ul class="tags__list">
-		{#each value as tag}
-			<li class="tags__item">
-				<Tag {tag} {disabled} {readonly} on:remove={onDelete} />
-			</li>
-		{/each}
-	</ul>
+  <ul class="tags__list">
+    {#each value as tag (tag)}
+      <li class="tags__item">
+        <Tag {tag} {disabled} {readonly} onremove={onRemove} />
+      </li>
+    {/each}
+  </ul>
 </span>
 
 <style lang="scss">
-	.tags {
-		$root: &;
+  .tags {
+    $root: &;
 
-		--tags-label-color: hsl(var(--color-primary-hsl), 70%);
+    --tags-label-color: hsl(var(--color-primary-hsl), 70%);
 
-		&__input {
-			position: relative;
-			width: 100%;
+    &__input {
+      position: relative;
+      width: 100%;
 
-			#{$root}__btn {
-				position: absolute;
-				right: 7px;
-				top: 7px;
-			}
+      #{$root}__btn {
+        position: absolute;
+        right: 7px;
+        top: 7px;
+      }
 
-			:global(.input__input) {
-				padding-right: 35px;
-			}
-		}
+      :global(.input__input) {
+        padding-right: 35px;
+      }
+    }
 
-		&__wrapper {
-			height: 37px;
-			position: relative;
+    &__wrapper {
+      height: 37px;
+      position: relative;
 
-			display: flex;
-			align-items: end;
+      display: flex;
+      align-items: end;
 
-			transition-duration: 0.2s;
-			transition-property: height;
-		}
+      transition-duration: 0.2s;
+      transition-property: height;
+    }
 
-		&__label {
-			font-size: 14px;
-			color: var(--tags-label-color);
-			font-weight: var(--font-weight-light);
-		}
+    &__label {
+      font-size: 14px;
+      color: var(--tags-label-color);
+      font-weight: var(--font-weight-light);
+    }
 
-		&__list {
-			padding: 0;
-			margin: 4px 0 0 0;
+    &__list {
+      padding: 0;
+      margin: 4px 0 0 0;
 
-			list-style-type: none;
+      list-style-type: none;
 
-			#{$root}__item {
-				display: inline;
-			}
-		}
+      #{$root}__item {
+        display: inline;
+      }
+    }
 
-		&--readonly {
-			#{$root}__wrapper {
-				height: 22px;
-			}
-		}
-	}
+    &--readonly {
+      #{$root}__wrapper {
+        height: 22px;
+      }
+    }
+  }
 </style>

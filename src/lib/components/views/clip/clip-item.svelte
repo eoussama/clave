@@ -1,323 +1,233 @@
 <script lang="ts">
-	import { fly } from 'svelte/transition';
-	import { createEventDispatcher } from 'svelte';
+  import type { TClip } from "../../../clips/model";
 
-	import Tip from '$lib/components/layout/tip.svelte';
-	import Button from '$lib/components/controls/button.svelte';
+  import { fly } from "svelte/transition";
+  import { i18n } from "#i18n";
 
-	import { ripple as rippleDirective } from 'svelte-ripple-action';
+  import { ripple } from "../../../actions/ripple";
+  import Button from "../../controls/button.svelte";
+  import Tip from "../../layout/tip.svelte";
 
-	import MdCheck from 'svelte-icons/md/MdCheck.svelte';
-	import MdVisibility from 'svelte-icons/md/MdVisibility.svelte';
-	import MdContentCopy from 'svelte-icons/md/MdContentCopy.svelte';
-	import MdVisibilityOff from 'svelte-icons/md/MdVisibilityOff.svelte';
 
-	import type { TClip } from '$lib/core/types/clip.type';
 
-	import { ButtonSize } from '$lib/core/enums/button-size.enum';
-	import { ButtonStyle } from '$lib/core/enums/button-style.enum';
-	import { ButtonColor } from '$lib/core/enums/button-color.enum';
-	import { TipPositiion } from '$lib/core/enums/tip-position.enum';
+  type TProps = {
+    /** The clip to show. */
+    clip: TClip;
+    /** Called when the clip is opened. */
+    onview?: (clip: TClip) => void;
+    /** Called when the clip's content should be copied. */
+    oncopy?: (clip: TClip) => void;
+  };
 
-	/**
-	 * @description
-	 * The clip to display
-	 */
-	export let clip: TClip;
+  const { clip, onview, oncopy }: TProps = $props();
 
-	/**
-	 * @description
-	 * Event dispatcher
-	 */
-	const dispatcher = createEventDispatcher();
+  let visible = $state(false);
+  let copied = $state(false);
 
-	/**
-	 * @description
-	 * If the clip content is visible
-	 */
-	let visible = false;
+  // Sensitive content shows as dots, at most 30.
+  const content = $derived(clip.sensitive && !visible ? "•".repeat(Math.min(clip.content.length, 30)) : clip.content);
 
-	/**
-	 * @description
-	 * If the clip content is copied
-	 */
-	let copied = false;
+  /**
+   * Asks for the password before sensitive content is shown or copied.
+   *
+   * @returns Whether the content may be used.
+   */
+  function canReveal(): boolean {
+    if (!visible && clip.sensitive) {
+      // eslint-disable-next-line no-alert -- a stopgap until clips get a real PIN.
+      return prompt("Password") === "123";
+    }
 
-	/**
-	 * @todo
-	 * Move to auth helper
-	 *
-	 * @description
-	 * Checks if the clip content is visible
-	 */
-	const tmpAuth = () => {
-		if (!visible && clip.sensitive) {
-			return prompt('Password') === '123';
-		}
+    return true;
+  }
 
-		return true;
-	};
+  /** Copies the content, then shows a check for a second. */
+  function onCopy(): void {
+    if (!canReveal()) {
+      return;
+    }
 
-	/**
-	 * @description
-	 * Hides the clip content
-	 *
-	 * @param content The clip content
-	 */
-	const hideContent = (content: string | Blob) => {
-		if (typeof content === 'string') {
-			return content
-				.split('')
-				.map(() => '•')
-				.join('')
-				.substring(0, 30);
-		}
+    copied = true;
+    oncopy?.(clip);
 
-		return content;
-	};
+    setTimeout(() => (copied = false), 1_000);
+  }
 
-	/**
-	 * @decription
-	 * Click handler
-	 */
-	const onClick = () => {
-		dispatcher('click', clip);
-	};
-
-	/**
-	 * @description
-	 * Copies the clip content
-	 */
-	const onCopy = () => {
-		if (!tmpAuth()) {
-			return;
-		}
-
-		copied = true;
-		dispatcher('copy', clip);
-
-		const timer = setTimeout(() => {
-			copied = false;
-			clearTimeout(timer);
-		}, 1000);
-	};
-
-	/**
-	 * @description
-	 * Toggles the clip content visibility
-	 */
-	const onVisibilityToggle = () => {
-		if (!tmpAuth()) {
-			return;
-		}
-
-		visible = !visible;
-	};
-
-	$: content = clip.sensitive && !visible ? hideContent(clip.content) : clip.content;
+  /** Shows or hides sensitive content. */
+  function onVisibilityToggle(): void {
+    if (canReveal()) {
+      visible = !visible;
+    }
+  }
 </script>
 
-<div
-	class="clip"
-	class:clip--sensitive={clip.sensitive}
-	out:send={{ key: 'clipflip', duration: 400 }}
-	in:receive={{ key: 'clipflip', duration: 400 }}
->
-	<button class="clip__box" on:click|stopPropagation|preventDefault={onClick}>
-		<div
-			class="clip__ripple"
-			use:rippleDirective={{ color: 'rgba(var(--color-primary-rgb), 0.1)' }}
-		>
-			<div class="clip__controls clip__controls--left"></div>
+<div class="clip" class:clip--sensitive={clip.sensitive}>
+  <button
+    type="button"
+    class="clip__box"
+    onclick={(event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      onview?.(clip);
+    }}
+  >
+    <div class="clip__ripple" use:ripple={{ color: "rgba(var(--color-primary-rgb), 0.1)" }}>
+      <div class="clip__controls clip__controls--left"></div>
 
-			<div class="clip__info">
-				<h4 class="clip__title">{clip.title}</h4>
-				<p class="clip__content" class:clip__content--hidden={!visible}>{content}</p>
-			</div>
+      <div class="clip__info">
+        <h4 class="clip__title">{clip.title}</h4>
+        <p class="clip__content" class:clip__content--hidden={!visible}>{content}</p>
+      </div>
 
-			<div class="clip__controls clip__controls--right">
-				{#if clip.sensitive}
-					<Tip message="Toggle visibility" position={TipPositiion.Left}>
-						<div class="clip__control clip_control--visibility">
-							<span class="clip__control-element">
-								<Button
-									ripple
-									size={ButtonSize.Small}
-									style={ButtonStyle.Text}
-									color={ButtonColor.Primary}
-									icon={visible ? MdVisibilityOff : MdVisibility}
-									on:click={onVisibilityToggle}
-								/>
-							</span>
-						</div>
-					</Tip>
-				{/if}
+      <div class="clip__controls clip__controls--right">
+        {#if clip.sensitive}
+          <Tip message={i18n.t("item.visibility")} position="left">
+            <div class="clip__control clip_control--visibility">
+              <span class="clip__control-element">
+                <Button
+                  ripple
+                  size="small"
+                  variant="text"
+                  color="primary"
+                  icon={visible ? "visibilityOff" : "visibility"}
+                  onclick={onVisibilityToggle}
+                />
+              </span>
+            </div>
+          </Tip>
+        {/if}
 
-				<Tip message="Copy" position={TipPositiion.Left}>
-					<div class="clip__control clip__control--copy">
-						{#if copied}
-							<span
-								class="clip__control-element"
-								in:fly={{ y: 15, duration: 200 }}
-								out:fly={{ y: -15, duration: 200 }}
-							>
-								<Button
-									ripple
-									icon={MdCheck}
-									size={ButtonSize.Small}
-									style={ButtonStyle.Text}
-									color={ButtonColor.Primary}
-									on:click={onCopy}
-								/>
-							</span>
-						{:else}
-							<span
-								class="clip__control-element"
-								in:fly={{ y: 15, duration: 200 }}
-								out:fly={{ y: -15, duration: 200 }}
-							>
-								<Button
-									ripple
-									icon={MdContentCopy}
-									size={ButtonSize.Small}
-									style={ButtonStyle.Text}
-									color={ButtonColor.Primary}
-									on:click={onCopy}
-								/>
-							</span>
-						{/if}
-					</div>
-				</Tip>
-			</div>
-		</div>
-	</button>
+        <Tip message={i18n.t("item.copy")} position="left">
+          <div class="clip__control clip__control--copy">
+            {#if copied}
+              <span class="clip__control-element" in:fly={{ y: 15, duration: 200 }} out:fly={{ y: -15, duration: 200 }}>
+                <Button ripple icon="check" size="small" variant="text" color="primary" onclick={onCopy} />
+              </span>
+            {:else}
+              <span class="clip__control-element" in:fly={{ y: 15, duration: 200 }} out:fly={{ y: -15, duration: 200 }}>
+                <Button ripple icon="contentCopy" size="small" variant="text" color="primary" onclick={onCopy} />
+              </span>
+            {/if}
+          </div>
+        </Tip>
+      </div>
+    </div>
+  </button>
 </div>
 
 <style lang="scss">
-	.clip {
-		$root: &;
+  .clip {
+    $root: &;
 
-		&__box {
-			all: unset;
+    &__box {
+      all: unset;
 
-			display: block;
-			cursor: pointer;
+      display: block;
+      cursor: pointer;
 
-			width: 100%;
-			height: 100%;
+      width: 100%;
+      height: 100%;
 
-			box-sizing: border-box;
-			background-color: #ffffff;
+      box-sizing: border-box;
+      background-color: #ffffff;
 
-			transition-duration: 0.2s;
-			transition-property: background-color;
+      transition-duration: 0.2s;
+      transition-property: background-color;
 
-			#{$root}__ripple {
-				width: 100%;
-				height: 100%;
+      #{$root}__ripple {
+        width: 100%;
+        height: 100%;
 
-				display: flex;
-				position: relative;
+        display: flex;
+        position: relative;
 
-				padding: 2px var(--spacing-padding);
-			}
+        padding: 2px var(--spacing-padding);
+      }
 
-			#{$root}__info {
-				flex: 1;
-				max-width: 250px;
+      #{$root}__info {
+        flex: 1;
+        max-width: 250px;
 
-				color: hsl(var(--color-primary-hsl), 40%);
+        color: hsl(var(--color-primary-hsl), 40%);
 
-				#{$root}__title {
-					padding: 0;
+        #{$root}__title {
+          padding: 0;
 
-					text-transform: capitalize;
+          text-transform: capitalize;
 
-					font-size: 12px;
-					font-weight: var(--font-weight-bold);
-					font-family: var(--font-family-primary);
-				}
+          font-size: 12px;
+          font-weight: var(--font-weight-bold);
+          font-family: var(--font-family-primary);
+        }
 
-				#{$root}__content {
-					padding: 0;
+        #{$root}__content {
+          padding: 0;
 
-					width: 100%;
-					overflow: hidden;
-					white-space: nowrap;
-					text-overflow: ellipsis;
+          width: 100%;
+          overflow: hidden;
+          white-space: nowrap;
+          text-overflow: ellipsis;
 
-					font-size: 14px;
-					font-weight: var(--font-weight-light);
-					font-family: var(--font-family-primary);
-				}
-			}
+          font-size: 14px;
+          font-weight: var(--font-weight-light);
+          font-family: var(--font-family-primary);
+        }
+      }
 
-			#{$root}__controls {
-				display: flex;
-				align-items: center;
-				justify-content: center;
+      #{$root}__controls {
+        display: flex;
+        align-items: center;
+        justify-content: center;
 
-				transition-duration: 0.2s;
-				transition-property: opacity;
+        transition-duration: 0.2s;
+        transition-property: opacity;
 
-				#{$root}__control {
-					all: unset;
-					position: relative;
+        #{$root}__control {
+          all: unset;
+          position: relative;
 
-					width: 24px;
-					height: 24px;
+          width: 24px;
+          height: 24px;
 
-					display: flex;
-					align-items: center;
-					justify-content: center;
+          display: flex;
+          align-items: center;
+          justify-content: center;
 
-					&-element {
-						display: flex;
-						position: absolute;
-					}
-				}
+          &-element {
+            display: flex;
+            position: absolute;
+          }
+        }
 
-				&--right {
-					margin-left: auto;
+        &--right {
+          margin-left: auto;
 
-					:global(.tip) {
-						margin-left: var(--spacing-padding);
-					}
+          :global(.tip) {
+            margin-left: var(--spacing-padding);
+          }
 
-					#{$root}__control {
-						opacity: 0;
+          #{$root}__control {
+            opacity: 0;
 
-						transition-duration: 0.2s;
-						transition-property: opacity;
-					}
-				}
-			}
+            transition-duration: 0.2s;
+            transition-property: opacity;
+          }
+        }
+      }
 
-			&:hover {
-				background-color: hsl(var(--color-primary-hsl), 97%);
+      &:hover {
+        background-color: hsl(var(--color-primary-hsl), 97%);
 
-				#{$root}__controls {
-					opacity: 1;
+        #{$root}__controls {
+          opacity: 1;
 
-					&--right {
-						#{$root}__control {
-							opacity: 1;
-						}
-					}
-				}
-			}
-		}
-
-		// &--sensitive {
-		// 	#{$root}__box {
-		// 		#{$root}__info {
-		// 			#{$root}__content {
-		// 				&--hidden {
-		// 					filter: blur(3px);
-		// 				}
-		// 			}
-		// 		}
-		// 	}
-		// }
-	}
+          &--right {
+            #{$root}__control {
+              opacity: 1;
+            }
+          }
+        }
+      }
+    }
+  }
 </style>

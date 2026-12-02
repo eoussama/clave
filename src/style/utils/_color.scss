@@ -1,7 +1,13 @@
+@use "sass:color";
+
+
+
+/// The red, green and blue channels of a color, for `rgba(var(--x-rgb), alpha)`.
 @function colorToRgb($color) {
-  @return red($color), green($color), blue($color);
+  @return color.channel($color, "red", $space: rgb), color.channel($color, "green", $space: rgb), color.channel($color, "blue", $space: rgb);
 }
 
+/// The hue and saturation of a color, for `hsl(var(--x-hsl), lightness)`.
 @function colorToHsl($color) {
-  @return hue($color), saturation($color);
+  @return color.channel($color, "hue", $space: hsl), color.channel($color, "saturation", $space: hsl);
 }
