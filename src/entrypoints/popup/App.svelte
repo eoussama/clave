@@ -7,6 +7,7 @@
   import { browser } from "wxt/browser";
   import { i18n } from "#i18n";
 
+  import { copyText } from "~/lib/clipboard";
   import { ClipStore } from "~/lib/clips/clips.svelte";
   import { createClipRepository } from "~/lib/clips/sync-repository";
   import Action from "~/lib/components/controls/action.svelte";
@@ -62,6 +63,15 @@
     modalVisible = true;
   }
 
+  /**
+   * Copies a clip's content to the clipboard.
+   *
+   * @param clip The clip to copy.
+   */
+  function onCopy(clip: TClip): void {
+    void copyText(clip.content);
+  }
+
   /** Opens an empty clip to fill in. */
   function onCreate(): void {
     selectedClip = null;
@@ -106,7 +116,7 @@
 
         <div class="home__content">
           {#if !modalVisible}
-            <ClipList clips={store.clips} unfocused={unfocus} onview={onView} />
+            <ClipList clips={store.clips} unfocused={unfocus} onview={onView} oncopy={onCopy} />
           {/if}
         </div>
       </div>

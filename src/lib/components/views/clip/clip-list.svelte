@@ -17,9 +17,11 @@
     unfocused?: boolean;
     /** Called when a clip is opened. */
     onview?: (clip: TClip) => void;
+    /** Called when a clip's content should be copied. */
+    oncopy?: (clip: TClip) => void;
   };
 
-  const { clips, unfocused = false, onview }: TProps = $props();
+  const { clips, unfocused = false, onview, oncopy }: TProps = $props();
 
   const searchTerm = "";
 
@@ -52,7 +54,7 @@
         <div class="clips-items">
           {#each filteredClips as clip (clip.id)}
             <li class="clips-item" class:clips-item--unfocused={unfocused} in:slide out:slide>
-              <ClipItem {clip} {onview} />
+              <ClipItem {clip} {onview} {oncopy} />
             </li>
           {/each}
         </div>
