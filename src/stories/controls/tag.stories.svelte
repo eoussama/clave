@@ -1,21 +1,19 @@
-<script context="module">
-	import Tag from '$lib/components/controls/tag.svelte';
+<script module lang="ts">
+  import { defineMeta } from "@storybook/svelte-vite";
+  import { fn } from "storybook/test";
 
-	export const meta = {
-		title: 'Controls/Tag',
-		component: Tag,
-		tags: ['autodocs']
-	};
+  import Tag from "~/lib/components/controls/tag.svelte";
+
+
+
+  const { Story } = defineMeta({
+    title: "Controls/Tag",
+    component: Tag,
+    args: { onremove: fn() },
+  });
 </script>
 
-<script>
-	import { Story, Template } from '@storybook/addon-svelte-csf';
-</script>
-
-<Template let:args>
-	<Tag {...args} />
-</Template>
-
-<Story name="Default" args={{ tag: { text: 'Default' } }} />
-<Story name="Disabled" args={{ tag: { text: 'Disabled' }, disabled: true }} />
-<Story name="Readonly" args={{ tag: { text: 'Readonly' }, readonly: true }} />
+<Story name="Default" args={{ tag: "default" }} />
+<Story name="Long" args={{ tag: "a tag long enough to need a tip" }} />
+<Story name="Disabled" args={{ tag: "disabled", disabled: true }} />
+<Story name="Readonly" args={{ tag: "readonly", readonly: true }} />

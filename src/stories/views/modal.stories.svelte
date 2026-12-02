@@ -1,20 +1,29 @@
-<script context="module">
-	import Modal from '$lib/components/views/modal.svelte';
+<script module lang="ts">
+  import { defineMeta } from "@storybook/svelte-vite";
+  import { fn } from "storybook/test";
 
-	export const meta = {
-		title: 'Views/Modal',
-		component: Modal,
-		tags: ['autodocs'],
-		argTypes: {}
-	};
+  import Button from "~/lib/components/controls/button.svelte";
+  import Modal from "~/lib/components/views/modal.svelte";
+
+
+
+  const { Story } = defineMeta({
+    title: "Views/Modal",
+    component: Modal,
+    args: { title: "Modal", onclose: fn() },
+  });
 </script>
 
-<script lang="ts">
-	import { Story, Template } from '@storybook/addon-svelte-csf';
-</script>
+<Story name="Default">
+  {#snippet template(args)}
+    <div class="story-popup">
+      <Modal {...args}>
+        <p>The modal's content goes here.</p>
 
-<Template let:args>
-	<Modal {...args} />
-</Template>
-
-<Story name="Default" />
+        {#snippet foot()}
+          <Button variant="fill" color="primary" label="Done" />
+        {/snippet}
+      </Modal>
+    </div>
+  {/snippet}
+</Story>

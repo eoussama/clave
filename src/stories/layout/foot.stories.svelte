@@ -1,30 +1,21 @@
-<script context="module">
-	import Foot from '$lib/components/layout/foot.svelte';
+<script module lang="ts">
+  import { defineMeta } from "@storybook/svelte-vite";
 
-	export const meta = {
-		title: 'Layout/Foot',
-		component: Foot,
-		tags: ['autodocs']
-	};
+  import Foot from "~/lib/components/layout/foot.svelte";
+
+
+
+  const { Story } = defineMeta({
+    title: "Layout/Foot",
+    component: Foot,
+    args: { version: "0.1.0" },
+  });
 </script>
 
-<script>
-	import { Story, Template } from '@storybook/addon-svelte-csf';
-</script>
-
-<Template let:args>
-	<div class="container">
-		<Foot {...args} />
-	</div>
-</Template>
-
-<Story name="Default" />
-
-<style lang="scss">
-	.container {
-		position: relative;
-
-		width: 100%;
-		height: auto;
-	}
-</style>
+<Story name="Default">
+  {#snippet template(args)}
+    <div class="story-popup">
+      <Foot {...args} />
+    </div>
+  {/snippet}
+</Story>

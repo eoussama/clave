@@ -1,32 +1,23 @@
-<script context="module">
-	import Action from '$lib/components/controls/action.svelte';
-	import MdAdd from 'svelte-icons/md/MdAdd.svelte';
+<script module lang="ts">
+  import { defineMeta } from "@storybook/svelte-vite";
+  import { fn } from "storybook/test";
 
-	export const meta = {
-		title: 'Controls/Action',
-		component: Action,
-		tags: ['autodocs'],
-		argTypes: {
-			label: {
-				control: { type: 'text' }
-			},
-			icon: {
-				control: false
-			}
-		}
-	};
+  import Action from "~/lib/components/controls/action.svelte";
+
+
+
+  const { Story } = defineMeta({
+    title: "Controls/Action",
+    component: Action,
+    args: { onclick: fn() },
+    argTypes: {
+      icon: { control: "select", options: [null, "add", "search", "sync"] },
+    },
+  });
 </script>
 
-<script>
-	import { Story, Template } from '@storybook/addon-svelte-csf';
-</script>
-
-<Template let:args>
-	<Action {...args} />
-</Template>
-
-<Story name="Default" args={{ label: 'Default' }} />
-<Story name="Icon" args={{ label: 'Icon', icon: MdAdd }} />
-<Story name="Shine" args={{ label: 'Shine', shine: true }} />
-<Story name="Ripple" args={{ label: 'Ripple', ripple: true }} />
-<Story name="Disabled" args={{ label: 'Disabled', disabled: true }} />
+<Story name="Default" args={{ label: "Default" }} />
+<Story name="Icon" args={{ label: "Icon", icon: "add" }} />
+<Story name="Shine" args={{ label: "Shine", shine: true }} />
+<Story name="Ripple" args={{ label: "Ripple", ripple: true }} />
+<Story name="Disabled" args={{ label: "Disabled", disabled: true }} />

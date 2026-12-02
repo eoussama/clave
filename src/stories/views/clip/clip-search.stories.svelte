@@ -1,22 +1,30 @@
-<script context="module">
-	import ClipSearch from '$lib/components/views/clip/clip-search.svelte';
+<script module lang="ts">
+  import { defineMeta } from "@storybook/svelte-vite";
+  import { fn } from "storybook/test";
 
-	export const meta = {
-		title: 'Views/Clip/Search',
-		component: ClipSearch,
-		tags: ['autodocs'],
-		argTypes: {}
-	};
+  import ClipSearch from "~/lib/components/views/clip/clip-search.svelte";
+
+
+
+  const { Story } = defineMeta({
+    title: "Views/Clip/Search",
+    component: ClipSearch,
+    args: { onsearch: fn(), ondelete: fn(), oncheck: fn() },
+  });
 </script>
 
-<script lang="ts">
-	import { Story, Template } from '@storybook/addon-svelte-csf';
-</script>
+{#snippet template(args: Record<string, unknown>)}
+  <div class="frame">
+    <ClipSearch {...args} />
+  </div>
+{/snippet}
 
-<Template let:args>
-	<ClipSearch {...args} />
-</Template>
+<Story name="Default" {template} />
+<Story name="Delete" args={{ deleteCtrl: true }} {template} />
+<Story name="Check" args={{ checkCtrl: true }} {template} />
 
-<Story name="Default" />
-<Story name="Delete" args={{ deleteCtrl: true }} />
-<Story name="Check" args={{ checkCtrl: true }} />
+<style lang="scss">
+  .frame {
+    width: 360px;
+  }
+</style>

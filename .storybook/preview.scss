@@ -1,0 +1,23 @@
+// The popup's global sizing fixes the page at 380×520; stories size to their canvas instead.
+html {
+  width: auto;
+  height: auto;
+
+  body,
+  body #storybook-root {
+    width: auto;
+    height: auto;
+  }
+}
+
+// A story that shows the whole popup frame, at the popup's real size.
+.story-popup {
+  position: relative;
+  overflow: hidden;
+
+  width: 380px;
+  height: 520px;
+
+  border-radius: 6px;
+  box-shadow: 0 0 20px 0 rgba(0, 0, 0, 0.1);
+}

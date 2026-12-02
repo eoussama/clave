@@ -1,23 +1,34 @@
-<script context="module">
-	import Empty from '$lib/components/views/empty.svelte';
+<script module lang="ts">
+  import { defineMeta } from "@storybook/svelte-vite";
 
-	export const meta = {
-		title: 'Views/Empty',
-		component: Empty,
-		tags: ['autodocs'],
-		argTypes: {}
-	};
+  import Empty from "~/lib/components/views/empty.svelte";
+
+
+
+  const { Story } = defineMeta({
+    title: "Views/Empty",
+    component: Empty,
+  });
 </script>
-
-<script lang="ts">
-	import { Story, Template } from '@storybook/addon-svelte-csf';
-</script>
-
-<Template let:args>
-	<Empty {...args} />
-</Template>
 
 <Story name="Default" args={{ empty: true }} />
+
 <Story name="Custom" args={{ empty: true }}>
-	Custom Content
+  {#snippet template(args)}
+    <Empty {...args}>
+      {#snippet note()}
+        <p>Nothing here yet, come back later!</p>
+      {/snippet}
+    </Empty>
+  {/snippet}
+</Story>
+
+<Story name="Content" args={{ empty: false }}>
+  {#snippet template(args)}
+    <Empty {...args}>
+      {#snippet content()}
+        <p>Something to show.</p>
+      {/snippet}
+    </Empty>
+  {/snippet}
 </Story>

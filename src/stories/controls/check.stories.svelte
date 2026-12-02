@@ -1,28 +1,20 @@
-<script context="module">
-	import Check from '$lib/components/controls/check.svelte';
+<script module lang="ts">
+  import { defineMeta } from "@storybook/svelte-vite";
+  import { fn } from "storybook/test";
 
-	export const meta = {
-		title: 'Controls/Check',
-		component: Check,
-		tags: ['autodocs'],
-		argTypes: {
-			label: {
-				control: { type: 'text' }
-			}
-		}
-	};
+  import Check from "~/lib/components/controls/check.svelte";
+
+
+
+  const { Story } = defineMeta({
+    title: "Controls/Check",
+    component: Check,
+    args: { oncheck: fn() },
+  });
 </script>
-
-<script>
-	import { Story, Template } from '@storybook/addon-svelte-csf';
-</script>
-
-<Template let:args>
-	<Check {...args} />
-</Template>
 
 <Story name="Default" />
-<Story name="Label" args={{ label: 'Label' }} />
-<Story name="Ripple" args={{ label: 'Ripple', ripple: true }} />
-<Story name="Disabled" args={{ label: 'Disabled', disabled: true }} />
-<Story name="Readonly" args={{ label: 'Readonly', readonly: true, value: true }} />
+<Story name="Label" args={{ label: "Label" }} />
+<Story name="Ripple" args={{ label: "Ripple", ripple: true }} />
+<Story name="Disabled" args={{ label: "Disabled", disabled: true }} />
+<Story name="Readonly" args={{ label: "Readonly", readonly: true, value: true }} />
