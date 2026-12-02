@@ -1,11 +1,13 @@
 <script lang="ts">
   import type { TClip } from "../../../clips/model";
+  import type { TFlip } from "../../flip";
 
   import { fly } from "svelte/transition";
   import { i18n } from "#i18n";
 
   import { ripple } from "../../../actions/ripple";
   import Button from "../../controls/button.svelte";
+  import { NO_FLIP } from "../../flip";
   import Tip from "../../layout/tip.svelte";
 
 
@@ -17,9 +19,13 @@
     onview?: (clip: TClip) => void;
     /** Called when the clip's content should be copied. */
     oncopy?: (clip: TClip) => void;
+    /** The outgoing half of the crossfade that morphs the row into the clip's detail. */
+    send?: TFlip;
+    /** The incoming half of the crossfade that morphs the clip's detail back into the row. */
+    receive?: TFlip;
   };
 
-  const { clip, onview, oncopy }: TProps = $props();
+  const { clip, onview, oncopy, send = NO_FLIP, receive = NO_FLIP }: TProps = $props();
 
   let visible = $state(false);
   let copied = $state(false);
@@ -61,7 +67,12 @@
   }
 </script>
 
-<div class="clip" class:clip--sensitive={clip.sensitive}>
+<div
+  class="clip"
+  class:clip--sensitive={clip.sensitive}
+  out:send|global={{ key: clip.id, duration: 400 }}
+  in:receive|global={{ key: clip.id, duration: 400 }}
+>
   <button
     type="button"
     class="clip__box"

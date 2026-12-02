@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { TClip } from "../../../clips/model";
+  import type { TFlip } from "../../flip";
 
   import { slide } from "svelte/transition";
   import { i18n } from "#i18n";
@@ -20,9 +21,13 @@
     onview?: (clip: TClip) => void;
     /** Called when a clip's content should be copied. */
     oncopy?: (clip: TClip) => void;
+    /** The outgoing half of the crossfade from a row into its clip's detail. */
+    send?: TFlip;
+    /** The incoming half of the crossfade from a clip's detail back into its row. */
+    receive?: TFlip;
   };
 
-  const { clips, unfocused = false, onview, oncopy }: TProps = $props();
+  const { clips, unfocused = false, onview, oncopy, send, receive }: TProps = $props();
 
   let searchTerm = $state("");
 
@@ -53,7 +58,7 @@
         <div class="clips-items">
           {#each filteredClips as clip (clip.id)}
             <li class="clips-item" class:clips-item--unfocused={unfocused} in:slide out:slide>
-              <ClipItem {clip} {onview} {oncopy} />
+              <ClipItem {clip} {onview} {oncopy} {send} {receive} />
             </li>
           {:else}
             <li class="clips-item clips-item--none">{i18n.t("list.noMatch")}</li>

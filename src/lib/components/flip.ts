@@ -1,0 +1,32 @@
+import type { TransitionConfig } from "svelte/transition";
+
+import { crossfade } from "svelte/transition";
+
+
+
+/** One half of a crossfade: sends an element away, or receives it. */
+export type TFlip = ReturnType<typeof crossfade>[0];
+
+/** The key of the "new clip" action, which morphs into the empty clip detail. */
+export const NEW_CLIP_KEY = "new-clip";
+
+/**
+ * A crossfade half that does nothing, for components used on their own.
+ *
+ * @returns A transition without any effect.
+ */
+export const NO_FLIP: TFlip = () => () => ({});
+
+/**
+ * Creates the crossfade that morphs the "new clip" action or a clip's row
+ * into the clip detail and back. Without a counterpart (a clip just deleted),
+ * the element fades instead.
+ *
+ * @returns The sending and receiving halves.
+ */
+export function createFlip(): [TFlip, TFlip] {
+  return crossfade({
+    duration: distance => Math.sqrt(distance * 200),
+    fallback: (): TransitionConfig => ({ duration: 200, css: t => `opacity: ${t}` }),
+  });
+}

@@ -1,10 +1,12 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import type { TFlip } from "../flip";
 
   import { fade } from "svelte/transition";
   import { i18n } from "#i18n";
 
   import Button from "../controls/button.svelte";
+  import { NO_FLIP } from "../flip";
   import Tip from "../layout/tip.svelte";
 
 
@@ -20,13 +22,19 @@
     children?: Snippet;
     /** Buttons along the bottom. */
     foot?: Snippet;
+    /** The outgoing half of a crossfade with what opened the modal. */
+    send?: TFlip;
+    /** The incoming half of a crossfade with what opened the modal. */
+    receive?: TFlip;
+    /** Pairs the modal with what opened it in the crossfade. */
+    flipKey?: string;
   };
 
-  const { title, onclose, controls, children, foot }: TProps = $props();
+  const { title, onclose, controls, children, foot, send = NO_FLIP, receive = NO_FLIP, flipKey = "" }: TProps = $props();
 </script>
 
 <div class="modal">
-  <div class="modal__element">
+  <div class="modal__element" out:send|global={{ key: flipKey, duration: 400 }} in:receive|global={{ key: flipKey, duration: 400 }}>
     <div class="modal__head">
       <h3 class="modal__title">{title}</h3>
 

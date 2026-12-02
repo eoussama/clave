@@ -1,9 +1,9 @@
 <script lang="ts">
-  import type { crossfade } from "svelte/transition";
   import type { TClip, TClipFields } from "../../../clips/model";
+  import type { TFlip } from "../../flip";
   import type { TInteraction } from "../../types";
 
-  import { fade, fly } from "svelte/transition";
+  import { fly } from "svelte/transition";
   import { i18n } from "#i18n";
 
   import { CLIP_LIMITS } from "../../../clips/limits";
@@ -12,21 +12,21 @@
   import Input from "../../controls/input.svelte";
   import Tags from "../../controls/tags.svelte";
   import Toggle from "../../controls/toggle.svelte";
+  import { NEW_CLIP_KEY, NO_FLIP } from "../../flip";
   import Tip from "../../layout/tip.svelte";
+  import Modal from "../modal.svelte";
 
 
-
-  type TTransition = ReturnType<typeof crossfade>[0];
 
   type TProps = {
     /** What the detail is for; viewing switches to updating on Edit. */
     mode?: TInteraction;
     /** The clip to show or change; `null` when saving a new one. */
     clip?: TClip | null;
-    /** The outgoing half of the crossfade with the "new clip" action. */
-    send?: TTransition;
-    /** The incoming half of the crossfade with the "new clip" action. */
-    receive?: TTransition;
+    /** The outgoing half of the crossfade with the clip's row, or the "new clip" action. */
+    send?: TFlip;
+    /** The incoming half of the crossfade with the clip's row, or the "new clip" action. */
+    receive?: TFlip;
     /** Called with the fields to save. */
     onsave?: (fields: TClipFields) => Promise<void>;
     onclose?: () => void;
@@ -37,8 +37,8 @@
   let {
     mode = $bindable("view"),
     clip = null,
-    send = () => () => ({}),
-    receive = () => () => ({}),
+    send = NO_FLIP,
+    receive = NO_FLIP,
     onsave,
     onclose,
     ondelete,
@@ -146,216 +146,120 @@
   }
 </script>
 
-<div class="modal">
-  <div class="modal__box" out:send={{ key: "clipflip", duration: 400 }} in:receive={{ key: "clipflip", duration: 400 }}>
-    <div class="modal__head">
-      <h3 class="modal__title">{TITLES[mode]}</h3>
+{#snippet actions()}
+  <div class="modal__control modal__control--reset">
+    <Button
+      ripple
+      label={i18n.t("detail.reset")}
+      icon="notInterested"
+      color="plain"
+      disabled={!dirty || loading}
+      onclick={onReset}
+    />
+  </div>
 
-      <div class="modal__controls">
-        {#if readonly}
-          <div class="modal__control modal__control--delete" transition:fly={{ x: -5, duration: 200 }}>
-            <Tip message={i18n.t(confirmingDelete ? "detail.deleteConfirm" : "detail.delete")} position="top">
-              <Button ripple shine={confirmingDelete} icon="delete" size="small" variant="fill" color="failure" onclick={onDelete} />
-            </Tip>
-          </div>
+  <div class="modal__control modal__control--validate">
+    <Button
+      ripple
+      {loading}
+      icon="check"
+      label={ACTIONS[mode]}
+      type="submit"
+      variant="fill"
+      color="primary"
+      disabled={!valid}
+      onclick={() => void onValidate()}
+    />
+  </div>
+{/snippet}
 
-          <div class="modal__control modal__control--edit" transition:fly={{ x: -5, duration: 200, delay: 50 }}>
-            <Tip message={i18n.t("detail.edit")} position="top">
-              <Button ripple icon="edit" size="small" variant="fill" color="primary" onclick={() => (mode = "update")} />
-            </Tip>
-          </div>
+<Modal title={TITLES[mode]} {send} {receive} flipKey={clip?.id ?? NEW_CLIP_KEY} foot={readonly ? undefined : actions} onclose={() => onclose?.()}>
+  {#snippet controls()}
+    {#if readonly}
+      <div class="modal__control modal__control--delete" transition:fly={{ x: -5, duration: 200 }}>
+        <Tip message={i18n.t(confirmingDelete ? "detail.deleteConfirm" : "detail.delete")} position="top">
+          <Button ripple shine={confirmingDelete} icon="delete" size="small" variant="fill" color="failure" onclick={onDelete} />
+        </Tip>
+      </div>
 
-          <div
-            class:modal__control--hide={!sensitive}
-            class="modal__control modal__control--visibility"
-            transition:fly={{ x: -5, duration: 200, delay: 150 }}
-          >
-            <Tip message={i18n.t("detail.edit")} position="top">
-              <Button
-                ripple
-                disabled={loading}
-                icon="visibility"
-                size="small"
-                variant="fill"
-                color="primary"
-                onclick={() => onvisibility?.()}
-              />
-            </Tip>
-          </div>
-        {/if}
+      <div class="modal__control modal__control--edit" transition:fly={{ x: -5, duration: 200, delay: 50 }}>
+        <Tip message={i18n.t("detail.edit")} position="top">
+          <Button ripple icon="edit" size="small" variant="fill" color="primary" onclick={() => (mode = "update")} />
+        </Tip>
+      </div>
 
-        <div class="modal__control modal__control--close" in:fade={{ duration: 200 }}>
-          <Tip message={i18n.t("common.close")} position="top">
-            <Button ripple icon="close" size="small" variant="fill" color="primary" onclick={() => onclose?.()} />
+      {#if sensitive}
+        <div class="modal__control modal__control--visibility" transition:fly={{ x: -5, duration: 200, delay: 150 }}>
+          <Tip message={i18n.t("detail.edit")} position="top">
+            <Button
+              ripple
+              disabled={loading}
+              icon="visibility"
+              size="small"
+              variant="fill"
+              color="primary"
+              onclick={() => onvisibility?.()}
+            />
           </Tip>
         </div>
-      </div>
+      {/if}
+    {/if}
+  {/snippet}
+
+  <div class="detail">
+    <div class="detail__input detail__input--title">
+      <Input
+        name="title"
+        disabled={loading}
+        {readonly}
+        label={i18n.t("detail.titleLabel")}
+        maxlength={CLIP_LIMITS.maxTitleLength}
+        bind:value={title}
+      />
     </div>
 
-    <div class="modal__body">
-      <div class="modal__input modal__input--title">
-        <Input
-          name="title"
-          disabled={loading}
-          {readonly}
-          label={i18n.t("detail.titleLabel")}
-          maxlength={CLIP_LIMITS.maxTitleLength}
-          bind:value={title}
-        />
-      </div>
-
-      <div class="modal__input modal__input--content">
-        <Input
-          name="content"
-          disabled={loading}
-          {readonly}
-          type="editor"
-          error={contentInvalid}
-          errorMsg={i18n.t("detail.contentRequired")}
-          label={i18n.t("detail.contentLabel")}
-          maxlength={CLIP_LIMITS.maxContentLength}
-          bind:value={content}
-        />
-      </div>
-
-      {#if !readonly}
-        <div class="modal__input modal__input--sensitive" transition:fly={{ x: 5, duration: 200 }}>
-          <Toggle label={i18n.t("detail.sensitive")} disabled={loading} {readonly} bind:value={sensitive} />
-        </div>
-      {/if}
-
-      <div class="modal__input modal__input--tags">
-        <Tags label={i18n.t("detail.tags")} disabled={loading} {readonly} bind:newTagText bind:value={tags} />
-      </div>
+    <div class="detail__input detail__input--content">
+      <Input
+        name="content"
+        disabled={loading}
+        {readonly}
+        type="editor"
+        error={contentInvalid}
+        errorMsg={i18n.t("detail.contentRequired")}
+        label={i18n.t("detail.contentLabel")}
+        maxlength={CLIP_LIMITS.maxContentLength}
+        bind:value={content}
+      />
     </div>
 
     {#if !readonly}
-      <div class="modal__foot">
-        <div class="modal__control modal__control--reset">
-          <Button
-            ripple
-            label={i18n.t("detail.reset")}
-            icon="notInterested"
-            color="plain"
-            disabled={!dirty || loading}
-            onclick={onReset}
-          />
-        </div>
-
-        <div class="modal__control modal__control--validate">
-          <Button
-            ripple
-            {loading}
-            icon="check"
-            label={ACTIONS[mode]}
-            type="submit"
-            variant="fill"
-            color="primary"
-            disabled={!valid}
-            onclick={() => void onValidate()}
-          />
-        </div>
+      <div class="detail__input detail__input--sensitive" transition:fly={{ x: 5, duration: 200 }}>
+        <Toggle label={i18n.t("detail.sensitive")} disabled={loading} {readonly} bind:value={sensitive} />
       </div>
     {/if}
+
+    <div class="detail__input detail__input--tags">
+      <Tags label={i18n.t("detail.tags")} disabled={loading} {readonly} bind:newTagText bind:value={tags} />
+    </div>
   </div>
-</div>
+
+</Modal>
 
 <style lang="scss">
-  .modal {
-    $root: &;
+  .detail {
+    $spacing: 16px;
 
-    z-index: 10;
-    position: relative;
+    &__input {
+      margin-bottom: $spacing;
 
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    width: 85%;
-    height: 100%;
-
-    margin: auto;
-    max-width: 350px;
-
-    &__box {
-      $spacing: 16px;
-
-      border-radius: 6px;
-      background-color: #ffffff;
-      box-shadow: 0 0 20px 0 rgba(0, 0, 0, 0.2);
-
-      display: flex;
-      flex-direction: column;
-
-      width: 100%;
-      height: auto;
-
-      #{$root}__head {
-        padding: $spacing $spacing 0 $spacing;
-
-        display: flex;
-        flex-direction: row;
-        align-items: center;
-
-        #{$root}__title {
-          font-size: 16px;
-          text-transform: capitalize;
-          font-weight: var(--font-weight-bold);
-
-          color: var(--color-primary);
-        }
-
-        #{$root}__controls {
-          margin-left: auto;
-
-          display: flex;
-          align-items: center;
-          justify-content: center;
-
-          #{$root}__control {
-            margin-left: 4px;
-            display: inline-block;
-
-            &--hide {
-              display: none;
-            }
-          }
-        }
+      :global(.input),
+      :global(.toggle) {
+        width: 100%;
+        height: 100%;
       }
 
-      #{$root}__body {
-        flex: 1;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-
-        padding: $spacing $spacing 0 $spacing;
-
-        #{$root}__input {
-          margin-bottom: $spacing;
-
-          :global(.input),
-          :global(.toggle) {
-            width: 100%;
-            height: 100%;
-          }
-
-          &--content {
-            margin-bottom: $spacing * 0.5;
-          }
-        }
-      }
-
-      #{$root}__foot {
-        display: flex;
-        align-items: center;
-        justify-content: flex-end;
-
-        padding: $spacing;
-
-        #{$root}__control {
-          margin-left: $spacing;
-        }
+      &--content {
+        margin-bottom: $spacing * 0.5;
       }
     }
   }

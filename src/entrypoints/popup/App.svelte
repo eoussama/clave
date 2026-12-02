@@ -3,7 +3,6 @@
   import type { TInteraction } from "~/lib/components/types";
 
   import { onMount } from "svelte";
-  import { crossfade, fade } from "svelte/transition";
   import { browser } from "wxt/browser";
   import { i18n } from "#i18n";
 
@@ -11,11 +10,13 @@
   import { ClipStore } from "~/lib/clips/clips.svelte";
   import { createClipRepository } from "~/lib/clips/sync-repository";
   import Action from "~/lib/components/controls/action.svelte";
+  import { createFlip, NEW_CLIP_KEY } from "~/lib/components/flip";
   import Foot from "~/lib/components/layout/foot.svelte";
   import Head from "~/lib/components/layout/head.svelte";
   import Loader from "~/lib/components/layout/loader.svelte";
   import ClipDetail from "~/lib/components/views/clip/clip-detail.svelte";
   import ClipList from "~/lib/components/views/clip/clip-list.svelte";
+  import Overlay from "~/lib/components/views/overlay.svelte";
 
 
 
@@ -27,9 +28,7 @@
   let modalMode = $state<TInteraction>("view");
   let unfocus = $state(false);
 
-  const [send, receive] = crossfade({
-    duration: distance => Math.sqrt(distance * 200),
-  });
+  const [send, receive] = createFlip();
 
   onMount(() => {
     let stop: (() => void) | undefined;
@@ -121,7 +120,7 @@
       <div class="home">
         <div class="home__head">
           {#if !modalVisible}
-            <div class="add-wrapper" out:send={{ key: "clipflip", duration: 400 }} in:receive={{ key: "clipflip", duration: 400 }}>
+            <div class="add-wrapper" out:send={{ key: NEW_CLIP_KEY, duration: 400 }} in:receive={{ key: NEW_CLIP_KEY, duration: 400 }}>
               <Action icon="add" shine ripple label={i18n.t("action.newClip")} onclick={onCreate} />
             </div>
           {/if}
@@ -129,15 +128,15 @@
 
         <div class="home__content">
           {#if !modalVisible}
-            <ClipList clips={store.clips} unfocused={unfocus} onview={onView} oncopy={onCopy} />
+            <ClipList clips={store.clips} unfocused={unfocus} onview={onView} oncopy={onCopy} {send} {receive} />
           {/if}
         </div>
       </div>
 
       {#if modalVisible}
-        <div class="overlay" in:fade={{ duration: 200 }} out:fade={{ duration: 200 }}>
+        <Overlay block>
           <ClipDetail {receive} {send} bind:mode={modalMode} clip={selectedClip} onsave={onSave} onclose={onClose} ondelete={() => void onDelete()} />
-        </div>
+        </Overlay>
       {/if}
     </main>
   </Loader>
@@ -185,17 +184,4 @@
     }
   }
 
-  .overlay {
-    z-index: 10;
-
-    position: absolute;
-    left: 0;
-    top: 0;
-
-    width: 100%;
-    height: 100%;
-
-    backdrop-filter: blur(8px);
-    background-color: rgba(var(--color-secondary-rgb), 0.4);
-  }
 </style>
