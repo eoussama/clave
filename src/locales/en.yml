@@ -78,6 +78,7 @@ announce:
 shortcuts:
   title: Keyboard shortcuts
   new: Save a new clip
+  paste: Save what you copied as a new clip
   search: Search clips
   next: Next clip
   previous: Previous clip, or back to the search

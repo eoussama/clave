@@ -233,3 +233,33 @@ test("leaves the sensitive switch alone once it was set by hand", async ({ popup
   await expect(detail.getByRole("button", { name: "Remove the password tag" })).toBeVisible();
   await expect(sensitive).toHaveAttribute("aria-checked", "false");
 });
+
+test("saves what's pasted in the popup as a new clip, tagged with what it holds", async ({ context, popup }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await popup.evaluate(async () => navigator.clipboard.writeText("someone@example.com"));
+  await popup.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await popup.keyboard.press("ControlOrMeta+V");
+
+  const detail = popup.getByRole("dialog", { name: "Create Clip" });
+
+  await expect(detail.getByPlaceholder("Enter the content to save...")).toHaveValue("someone@example.com");
+  await expect(detail.getByRole("button", { name: "Remove the email tag" })).toBeVisible();
+  await detail.getByRole("button", { name: "Create" }).click();
+  await expect(clipRows(popup).first()).toContainText("someone@example.com");
+});
+
+test("leaves a paste into the search alone", async ({ context, seed, openPopup }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await seed({ sync: { "c:aaaaaaaaaa": record("Groceries: milk, eggs", 1) } });
+
+  const popup = await openPopup();
+
+  await popup.evaluate(async () => navigator.clipboard.writeText("milk"));
+
+  const search = popup.getByPlaceholder("Search...");
+
+  await search.focus();
+  await popup.keyboard.press("ControlOrMeta+V");
+  await expect(search).toHaveValue("milk");
+  await expect(popup.getByRole("dialog")).toHaveCount(0);
+});

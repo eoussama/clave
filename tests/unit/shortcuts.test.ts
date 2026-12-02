@@ -53,7 +53,7 @@ describe("shortcuts", () => {
   });
 
   it("lists every shortcut for the help", () => {
-    expect(SHORTCUTS.map(shortcut => shortcut.action)).toEqual(["new", "search", "next", "previous", "copy", "edit", "save", "help"]);
+    expect(SHORTCUTS.map(shortcut => shortcut.action)).toEqual(["new", "paste", "search", "next", "previous", "copy", "edit", "save", "help"]);
   });
 
   it("tells text fields from other elements", () => {

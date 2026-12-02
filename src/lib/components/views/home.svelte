@@ -7,6 +7,7 @@
   import { tick } from "svelte";
   import { i18n } from "#i18n";
 
+  import { CLIP_LIMITS } from "../../clips/limits";
   import { isTyping, shortcutFor } from "../../shortcuts";
   import Action from "../controls/action.svelte";
   import { createFlip, NEW_CLIP_KEY } from "../flip";
@@ -90,6 +91,8 @@
   let selectedClip = $state<TClip | null>(null);
   let modalVisible = $state(false);
   let modalMode = $state<TInteraction>("view");
+  // What a new clip starts out holding, when it was opened by a paste.
+  let draft = $state("");
   let highlightId = $state<string | null>(null);
   let highlightTimer: ReturnType<typeof setTimeout> | undefined;
   // Where focus goes once the detail closes: a clip's row, or the new clip action.
@@ -97,6 +100,8 @@
   let root = $state<HTMLElement>();
   // The answer to an open PIN prompt.
   let pinResolver = $state<((unlocked: boolean) => void) | null>(null);
+
+  const dialogOpen = $derived(modalVisible || helpOpen || settingsOpen || pinResolver !== null);
 
   /**
    * Makes sure sensitive content may be used: right away when unlocked, else once the PIN is entered.
@@ -180,7 +185,7 @@
    * @param event The key press.
    */
   function onKeyDown(event: KeyboardEvent): void {
-    const action = shortcutFor(event, { typing: isTyping(document.activeElement), dialog: modalVisible || helpOpen || settingsOpen || pinResolver !== null });
+    const action = shortcutFor(event, { typing: isTyping(document.activeElement), dialog: dialogOpen });
 
     switch (action) {
       case "new":
@@ -252,8 +257,35 @@
     modalMode = "update";
   }
 
-  /** Opens an empty clip to fill in. */
-  function onCreate(): void {
+  /**
+   * Saves what was pasted as a new clip, when pasted outside a text field
+   * with no dialog open. The text comes from the paste itself, so the
+   * clipboard is never read otherwise.
+   *
+   * @param event The paste.
+   */
+  function onPaste(event: ClipboardEvent): void {
+    if (dialogOpen || isTyping(document.activeElement)) {
+      return;
+    }
+
+    const text = event.clipboardData?.getData("text/plain") ?? "";
+
+    if (text.trim().length === 0) {
+      return;
+    }
+
+    event.preventDefault();
+    onCreate(text.slice(0, CLIP_LIMITS.maxContentLength));
+  }
+
+  /**
+   * Opens a new clip to fill in.
+   *
+   * @param content What it starts out holding.
+   */
+  function onCreate(content = ""): void {
+    draft = content;
     selectedClip = null;
     focusTarget = null;
     modalMode = "creation";
@@ -307,13 +339,13 @@
   }
 </script>
 
-<svelte:window onkeydown={onKeyDown} />
+<svelte:window onkeydown={onKeyDown} onpaste={onPaste} />
 
 <div class="home" bind:this={root}>
   <div class="home__head">
     {#if !modalVisible}
       <div class="add-wrapper" out:send={{ key: NEW_CLIP_KEY }} in:receive={{ key: NEW_CLIP_KEY }}>
-        <Action icon="add" shine ripple label={i18n.t("action.newClip")} onclick={onCreate} />
+        <Action icon="add" shine ripple label={i18n.t("action.newClip")} onclick={() => onCreate()} />
       </div>
     {/if}
   </div>
@@ -338,6 +370,7 @@
         {send}
         bind:mode={modalMode}
         clip={clips.find(clip => clip.id === selectedClip?.id) ?? selectedClip}
+        {draft}
         onsave={onSave}
         onclose={onClose}
         ondelete={() => void onDelete()}

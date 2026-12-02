@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { TClipKind } from "../../../clips/detect";
   import type { TClip, TClipFields } from "../../../clips/model";
   import type { TFlip } from "../../flip";
   import type { TInteraction } from "../../types";
@@ -27,6 +28,8 @@
     mode?: TInteraction;
     /** The clip to show or change; `null` when saving a new one. */
     clip?: TClip | null;
+    /** What a new clip starts out holding, such as text just pasted. */
+    draft?: string;
     /** The outgoing half of the crossfade with the clip's row, or the "new clip" action. */
     send?: TFlip;
     /** The incoming half of the crossfade with the clip's row, or the "new clip" action. */
@@ -44,6 +47,7 @@
   let {
     mode = $bindable("view"),
     clip = null,
+    draft = "",
     send = NO_FLIP,
     receive = NO_FLIP,
     onsave,
@@ -61,13 +65,23 @@
   function initialFields(): TClipFields {
     return {
       title: clip?.title ?? "",
-      content: clip?.content ?? "",
+      content: clip?.content ?? draft,
       tags: [...(clip?.tags ?? [])],
       sensitive: clip?.sensitive ?? false,
     };
   }
 
   const initial = initialFields();
+
+  /**
+   * What the content holds to begin with, as far as detection is concerned:
+   * nothing for a new clip, so text it starts out with gets its tag too.
+   *
+   * @returns The kind.
+   */
+  function initialKind(): TClipKind | null {
+    return mode === "creation" ? null : detectKind(initial.content);
+  }
 
   /**
    * Whether sensitive content starts out shown: only when opened to be changed, which already asked for the PIN.
@@ -90,7 +104,7 @@
   let movingSync = $state(false);
   let revealed = $state(initiallyRevealed());
   // What the content holds, as last detected; its tag is the one detection may take back off.
-  let detected = $state(detectKind(initial.content));
+  let detected = $state(initialKind());
   let sensitiveTouched = $state(false);
   let confirmTimer: ReturnType<typeof setTimeout> | undefined;
 

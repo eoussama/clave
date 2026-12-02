@@ -25,3 +25,4 @@
 <Story name="Default" args={{ clip, mode: "update" }} />
 <Story name="View" args={{ clip, mode: "view" }} />
 <Story name="Create" args={{ clip: null, mode: "creation" }} />
+<Story name="Pasted" args={{ clip: null, mode: "creation", draft: "someone@example.com" }} />

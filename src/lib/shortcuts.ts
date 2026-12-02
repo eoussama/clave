@@ -1,5 +1,5 @@
 /** What a shortcut does in the popup. */
-export type TShortcut = "new" | "search" | "next" | "previous" | "copy" | "edit" | "save" | "help";
+export type TShortcut = "new" | "paste" | "search" | "next" | "previous" | "copy" | "edit" | "save" | "help";
 
 /** Where the key was pressed. */
 export type TShortcutContext = {
@@ -14,6 +14,8 @@ type TKey = Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "altKey" | "shif
 /** The shortcuts, as shown in the help, in order. */
 export const SHORTCUTS: ReadonlyArray<{ keys: ReadonlyArray<string>; action: TShortcut }> = [
   { keys: ["N"], action: "new" },
+  // Taken from the paste itself rather than the key press, so the clipboard is read without a permission.
+  { keys: ["Ctrl", "V"], action: "paste" },
   { keys: ["/"], action: "search" },
   { keys: ["↓"], action: "next" },
   { keys: ["↑"], action: "previous" },

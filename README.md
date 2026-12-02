@@ -16,7 +16,7 @@
 
 Clave is a browser extension that keeps the things you copy at hand: save a piece of text once, find it again in a second, and copy it back with a click. Open it from the toolbar or with <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> (change it in `chrome://extensions/shortcuts`, `edge://extensions/shortcuts`, or in Firefox under *Add-ons and themes* → ⚙ → *Manage Extension Shortcuts*).
 
-- Save clips with an optional title and tags, and edit them later. The newest are on top.
+- Save clips with an optional title and tags, and edit them later. The newest are on top. Press <kbd>Ctrl</kbd>+<kbd>V</kbd> in the popup to save what you copied.
 - Search them by title, tag or content, and copy one with a click.
 - Clips are tagged as they're written with what they hold: an email address, a link, a number or a password (which also starts out sensitive).
 - Mark a clip as sensitive to keep its content out of sight, and set a PIN in the settings so it takes the PIN to show, copy or edit one. The PIN is never stored, only a slow salted hash of it, and it stays unlocked for 15 minutes once entered.
