@@ -81,6 +81,7 @@
 
 <div
   bind:this={element}
+  data-clip-id={clip.id}
   class="clip"
   class:clip--sensitive={clip.sensitive}
   class:clip--highlighted={highlighted}
@@ -90,7 +91,6 @@
   <button
     type="button"
     class="clip__open"
-    aria-label={clip.sensitive && !visible ? clip.title || i18n.t("item.sensitive") : undefined}
     use:ripple={{ color: "rgba(var(--color-primary-rgb), 0.1)" }}
     onclick={() => onview?.(clip)}
   >
@@ -111,7 +111,11 @@
         </span>
       {/if}
 
-      <span class="clip__content" class:clip__content--hidden={clip.sensitive && !visible}>{content}</span>
+      <span class="clip__content" class:clip__content--hidden={clip.sensitive && !visible} aria-hidden={clip.sensitive && !visible}>{content}</span>
+
+      {#if clip.sensitive && !visible}
+        <span class="sr-only">{i18n.t("item.hiddenContent")}</span>
+      {/if}
     </span>
   </button>
 

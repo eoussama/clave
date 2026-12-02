@@ -2,9 +2,11 @@
   import type { Snippet } from "svelte";
   import type { TFlip } from "../flip";
 
+  import { onMount, tick } from "svelte";
   import { fade } from "svelte/transition";
   import { i18n } from "#i18n";
 
+  import { firstField, trapTab } from "../../focus";
   import Button from "../controls/button.svelte";
   import { NO_FLIP } from "../flip";
   import Tip from "../layout/tip.svelte";
@@ -31,12 +33,60 @@
   };
 
   const { title, onclose, controls, children, foot, send = NO_FLIP, receive = NO_FLIP, flipKey = "" }: TProps = $props();
+
+  const uid = $props.id();
+  const titleId = `modal-title-${uid}`;
+
+  let dialog = $state<HTMLElement>();
+
+  // Focus moves into the dialog, on its first field when there is one, and
+  // back to where it was once the dialog closes (if that is still on the page).
+  onMount(() => {
+    const previous = document.activeElement;
+
+    void tick().then(() => (dialog === undefined ? undefined : (firstField(dialog) ?? dialog).focus()));
+
+    return () => {
+      if (previous instanceof HTMLElement && previous.isConnected) {
+        previous.focus();
+      }
+    };
+  });
+
+  /**
+   * Closes on Escape, and keeps Tab inside the dialog.
+   *
+   * @param event The key press.
+   */
+  function onKeyDown(event: KeyboardEvent): void {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      onclose?.();
+
+      return;
+    }
+
+    if (dialog !== undefined) {
+      trapTab(dialog, event);
+    }
+  }
 </script>
 
 <div class="modal">
-  <div class="modal__element" out:send|global={{ key: flipKey, duration: 400 }} in:receive|global={{ key: flipKey, duration: 400 }}>
+  <div
+    bind:this={dialog}
+    class="modal__element"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby={titleId}
+    tabindex="-1"
+    onkeydown={onKeyDown}
+    out:send|global={{ key: flipKey, duration: 400 }}
+    in:receive|global={{ key: flipKey, duration: 400 }}
+  >
     <div class="modal__head">
-      <h3 class="modal__title">{title}</h3>
+      <h2 class="modal__title" id={titleId}>{title}</h2>
 
       <div class="modal__controls">
         {@render controls?.()}
@@ -90,6 +140,8 @@
 
       width: 100%;
       height: auto;
+
+      outline: none;
 
       #{$root}__head {
         padding: $spacing $spacing 0 $spacing;

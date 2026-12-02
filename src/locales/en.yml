@@ -33,7 +33,7 @@ item:
   copy: Copy
   copied: Copied
   visibility: Toggle visibility
-  sensitive: Sensitive clip
+  hiddenContent: Content hidden
 
 detail:
   titleCreate: Create Clip

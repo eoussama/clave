@@ -2,7 +2,7 @@
   import type { TClip, TClipFields } from "~/lib/clips/model";
   import type { TInteraction } from "~/lib/components/types";
 
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
   import { browser } from "wxt/browser";
   import { i18n } from "#i18n";
 
@@ -30,6 +30,8 @@
   // Read out by screen readers when it changes.
   let announcement = $state("");
   let highlightTimer: ReturnType<typeof setTimeout> | undefined;
+  // Where focus goes once the detail closes: a clip's row, or the new clip action.
+  let focusTarget: string | null = null;
 
   /** How long a clip just saved stays highlighted. */
   const HIGHLIGHT_MS = 2_000;
@@ -51,6 +53,7 @@
    */
   function onView(clip: TClip): void {
     selectedClip = clip;
+    focusTarget = clip.id;
     modalMode = "view";
     modalVisible = true;
   }
@@ -69,6 +72,7 @@
   /** Opens an empty clip to fill in. */
   function onCreate(): void {
     selectedClip = null;
+    focusTarget = null;
     modalMode = "creation";
     modalVisible = true;
   }
@@ -84,12 +88,19 @@
       announcement = i18n.t("announce.deleted");
     }
 
-    modalVisible = false;
+    focusTarget = null;
+    onClose();
   }
 
-  /** Closes the open clip. */
+  /** Closes the open clip, and puts focus back on its row (or on the new clip action). */
   function onClose(): void {
     modalVisible = false;
+
+    void tick().then(() => {
+      const row = focusTarget === null ? null : document.querySelector<HTMLElement>(`[data-clip-id="${focusTarget}"] .clip__open`);
+
+      (row ?? document.querySelector<HTMLElement>(".add__box"))?.focus();
+    });
   }
 
   /**
@@ -104,6 +115,7 @@
 
       clearTimeout(highlightTimer);
       highlightId = clip.id;
+      focusTarget = clip.id;
       highlightTimer = setTimeout(() => (highlightId = null), HIGHLIGHT_MS);
       announcement = i18n.t("announce.saved");
     }

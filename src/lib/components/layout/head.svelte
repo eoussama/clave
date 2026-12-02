@@ -21,7 +21,7 @@
       </div>
 
       <div class="brand__info">
-        <div class="brand__name">{i18n.t("extName")}</div>
+        <h1 class="brand__name">{i18n.t("extName")}</h1>
         <div class="brand__tagline">{i18n.t("extDescription")}</div>
       </div>
     </div>
@@ -78,6 +78,9 @@
       }
 
       &__name {
+        margin: 0;
+        line-height: inherit;
+
         color: var(--color-text);
 
         font-size: 12px;
