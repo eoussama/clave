@@ -8,6 +8,7 @@
 
   import { CLIP_LIMITS } from "../../../clips/limits";
   import { normalizeContent } from "../../../clips/model";
+  import { shortcutFor } from "../../../shortcuts";
   import Button from "../../controls/button.svelte";
   import Input from "../../controls/input.svelte";
   import Tags from "../../controls/tags.svelte";
@@ -113,6 +114,18 @@
     confirmTimer = setTimeout(() => (confirmingDelete = false), CONFIRM_MS);
   }
 
+  /**
+   * Saves with Ctrl+Enter (Cmd+Enter on a Mac) while writing.
+   *
+   * @param event The key press.
+   */
+  function onKeyDown(event: KeyboardEvent): void {
+    if (!readonly && valid && !loading && shortcutFor(event, { typing: true, dialog: true }) === "save") {
+      event.preventDefault();
+      void onValidate();
+    }
+  }
+
   /** Puts the form back the way it started. */
   function onReset(): void {
     title = initial.title;
@@ -145,6 +158,8 @@
     }
   }
 </script>
+
+<svelte:window onkeydown={onKeyDown} />
 
 {#snippet actions()}
   <div class="modal__control modal__control--reset">

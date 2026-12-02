@@ -1,5 +1,6 @@
 extName: Clave
 extDescription: The only clipboard manager that matters.
+commandOpen: Open Clave
 
 common:
   clickMe: Click Me!
@@ -58,6 +59,18 @@ announce:
   saved: Clip saved
   updated: Clip updated
   deleted: Clip deleted
+
+shortcuts:
+  title: Keyboard shortcuts
+  new: Save a new clip
+  search: Search clips
+  next: Next clip
+  previous: Previous clip, or back to the search
+  copy: Copy the focused clip
+  edit: Edit the focused clip
+  save: Save the clip being written
+  help: Show these shortcuts
+  open: Open Clave from any page
 
 tags:
   placeholder: New tag...

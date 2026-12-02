@@ -1,0 +1,75 @@
+// @vitest-environment happy-dom
+import { describe, expect, it } from "vitest";
+
+import { isTyping, shortcutFor, SHORTCUTS } from "~/lib/shortcuts";
+
+
+
+function key(name: string, modifiers: Partial<Record<"ctrlKey" | "metaKey" | "altKey" | "shiftKey", boolean>> = {}): { key: string; ctrlKey: boolean; metaKey: boolean; altKey: boolean; shiftKey: boolean } {
+  return {
+    key: name,
+    ctrlKey: false,
+    metaKey: false,
+    altKey: false,
+    shiftKey: false,
+    ...modifiers,
+  };
+}
+
+const LIST = { typing: false, dialog: false };
+const TYPING = { typing: true, dialog: false };
+const DIALOG = { typing: true, dialog: true };
+
+describe("shortcuts", () => {
+  it("maps letters to actions on the list, in either case", () => {
+    expect(shortcutFor(key("n"), LIST)).toBe("new");
+    expect(shortcutFor(key("N", { shiftKey: true }), LIST)).toBe("new");
+    expect(shortcutFor(key("/"), LIST)).toBe("search");
+    expect(shortcutFor(key("c"), LIST)).toBe("copy");
+    expect(shortcutFor(key("e"), LIST)).toBe("edit");
+    expect(shortcutFor(key("?", { shiftKey: true }), LIST)).toBe("help");
+    expect(shortcutFor(key("x"), LIST)).toBeNull();
+  });
+
+  it("moves between rows with the arrows, even from the search box", () => {
+    expect(shortcutFor(key("ArrowDown"), LIST)).toBe("next");
+    expect(shortcutFor(key("ArrowUp"), LIST)).toBe("previous");
+    expect(shortcutFor(key("ArrowDown"), TYPING)).toBe("next");
+  });
+
+  it("leaves letters alone while typing, and keys with modifiers to the browser", () => {
+    expect(shortcutFor(key("n"), TYPING)).toBeNull();
+    expect(shortcutFor(key("n", { ctrlKey: true }), LIST)).toBeNull();
+    expect(shortcutFor(key("c", { metaKey: true }), LIST)).toBeNull();
+    expect(shortcutFor(key("ArrowDown", { altKey: true }), LIST)).toBeNull();
+  });
+
+  it("saves with Ctrl or Cmd and Enter in a dialog, where nothing else applies", () => {
+    expect(shortcutFor(key("Enter", { ctrlKey: true }), DIALOG)).toBe("save");
+    expect(shortcutFor(key("Enter", { metaKey: true }), DIALOG)).toBe("save");
+    expect(shortcutFor(key("Enter", { ctrlKey: true }), LIST)).toBeNull();
+    expect(shortcutFor(key("ArrowDown"), DIALOG)).toBeNull();
+    expect(shortcutFor(key("Enter"), DIALOG)).toBeNull();
+  });
+
+  it("lists every shortcut for the help", () => {
+    expect(SHORTCUTS.map(shortcut => shortcut.action)).toEqual(["new", "search", "next", "previous", "copy", "edit", "save", "help"]);
+  });
+
+  it("tells text fields from other elements", () => {
+    const make = <T extends HTMLElement>(tag: string, props: Partial<T> = {}): T => Object.assign(document.createElement(tag) as T, props);
+
+    expect(isTyping(null)).toBe(false);
+    expect(isTyping(make("textarea"))).toBe(true);
+    expect(isTyping(make("select"))).toBe(true);
+    expect(isTyping(make<HTMLInputElement>("input", { type: "search" }))).toBe(true);
+    expect(isTyping(make<HTMLInputElement>("input", { type: "checkbox" }))).toBe(false);
+    expect(isTyping(make("button"))).toBe(false);
+
+    const editable = make("div");
+
+    Object.defineProperty(editable, "isContentEditable", { value: true });
+    expect(isTyping(editable)).toBe(true);
+    expect(isTyping(document.createElementNS("http://www.w3.org/2000/svg", "svg"))).toBe(false);
+  });
+});

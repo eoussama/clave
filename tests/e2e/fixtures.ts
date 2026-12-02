@@ -98,7 +98,7 @@ export { expect };
  * @returns The rows.
  */
 export function clipRows(page: Page): Locator {
-  return page.locator(".clips-items .clips-item");
+  return page.locator(".clips-items .clips-item:not(.clips-item--none)");
 }
 
 /**

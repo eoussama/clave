@@ -8,9 +8,11 @@
   import { copyText } from "~/lib/clipboard";
   import { ClipStore } from "~/lib/clips/clips.svelte";
   import { createClipRepository } from "~/lib/clips/sync-repository";
+  import Button from "~/lib/components/controls/button.svelte";
   import Foot from "~/lib/components/layout/foot.svelte";
   import Head from "~/lib/components/layout/head.svelte";
   import Loader from "~/lib/components/layout/loader.svelte";
+  import Tip from "~/lib/components/layout/tip.svelte";
   import Home from "~/lib/components/views/home.svelte";
 
 
@@ -20,6 +22,7 @@
 
   // Read out by screen readers when it changes.
   let announcement = $state("");
+  let helpOpen = $state(false);
 
   onMount(() => {
     let stop: (() => void) | undefined;
@@ -80,10 +83,24 @@
 
 <div class="root">
   <Loader loading={!store.ready}>
-    <Head />
+    <Head>
+      {#snippet controls()}
+        <Tip message={i18n.t("shortcuts.title")} position="left">
+          <Button
+            ripple
+            icon="keyboard"
+            ariaLabel={i18n.t("shortcuts.title")}
+            size="small"
+            variant="fill"
+            color="primary"
+            onclick={() => (helpOpen = true)}
+          />
+        </Tip>
+      {/snippet}
+    </Head>
 
     <main class="body">
-      <Home clips={store.clips} oncreate={onCreate} onupdate={onUpdate} ondelete={onDelete} oncopy={onCopy} />
+      <Home bind:helpOpen clips={store.clips} oncreate={onCreate} onupdate={onUpdate} ondelete={onDelete} oncopy={onCopy} />
     </main>
   </Loader>
 

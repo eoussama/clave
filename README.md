@@ -14,10 +14,12 @@
 
 ## Description
 
-Clave is a browser extension that keeps the things you copy at hand: save a piece of text once, find it again in a second, and copy it back with a click.
+Clave is a browser extension that keeps the things you copy at hand: save a piece of text once, find it again in a second, and copy it back with a click. Open it from the toolbar or with <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> (change it in `chrome://extensions/shortcuts`, `edge://extensions/shortcuts`, or in Firefox under *Add-ons and themes* → ⚙ → *Manage Extension Shortcuts*).
 
-- Save clips with an optional title and tags, and edit them later.
+- Save clips with an optional title and tags, and edit them later. The newest are on top.
+- Search them by title, tag or content, and copy one with a click.
 - Mark a clip as sensitive to keep its content out of sight in the list.
+- Fully usable from the keyboard (press <kbd>?</kbd> in the popup for the shortcuts) and with screen readers.
 - Synced across your devices through your browser account, with no sign-up and no server of ours.
 - No limit on the number of clips. Browser sync holds about 100 KB; past that, and for clips too large to sync, clips are kept on the device. When sync isn't available, everything is kept on the device.
 

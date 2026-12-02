@@ -5,11 +5,13 @@
   import { tick } from "svelte";
   import { i18n } from "#i18n";
 
+  import { isTyping, shortcutFor } from "../../shortcuts";
   import Action from "../controls/action.svelte";
   import { createFlip, NEW_CLIP_KEY } from "../flip";
   import ClipDetail from "./clip/clip-detail.svelte";
   import ClipList from "./clip/clip-list.svelte";
   import Overlay from "./overlay.svelte";
+  import Shortcuts from "./shortcuts.svelte";
 
 
 
@@ -24,9 +26,11 @@
     ondelete: (id: string) => Promise<void>;
     /** Copies a clip's content. */
     oncopy: (clip: TClip) => void;
+    /** Shows the keyboard shortcuts. */
+    helpOpen?: boolean;
   };
 
-  const { clips, oncreate, onupdate, ondelete, oncopy }: TProps = $props();
+  let { clips, oncreate, onupdate, ondelete, oncopy, helpOpen = $bindable(false) }: TProps = $props();
 
   /** How long a clip just saved stays highlighted. */
   const HIGHLIGHT_MS = 2_000;
@@ -52,6 +56,100 @@
     focusTarget = clip.id;
     modalMode = "view";
     modalVisible = true;
+  }
+
+  /**
+   * The open buttons of the rows, in order.
+   *
+   * @returns The buttons.
+   */
+  function rowButtons(): Array<HTMLElement> {
+    return [...root?.querySelectorAll<HTMLElement>(".clip__open") ?? []];
+  }
+
+  /**
+   * Moves focus to the next or previous row; up from the first row goes to the search.
+   *
+   * @param step 1 for the next row, -1 for the previous one.
+   */
+  function moveFocus(step: 1 | -1): void {
+    const rows = rowButtons();
+    const search = root?.querySelector<HTMLElement>(".search__input");
+    const index = rows.indexOf(document.activeElement as HTMLElement);
+
+    if (index === -1) {
+      rows[step === 1 ? 0 : rows.length - 1]?.focus();
+
+      return;
+    }
+
+    const next = rows[index + step];
+
+    (next ?? (step === -1 ? search : rows[index]))?.focus();
+  }
+
+  /**
+   * Finds the clip of the focused row.
+   *
+   * @returns The clip, or `undefined` when no row has focus.
+   */
+  function focusedClip(): TClip | undefined {
+    const id = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>("[data-clip-id]")?.dataset.clipId;
+
+    return clips.find(clip => clip.id === id);
+  }
+
+  /**
+   * Runs the keyboard shortcuts of the popup.
+   *
+   * @param event The key press.
+   */
+  function onKeyDown(event: KeyboardEvent): void {
+    const action = shortcutFor(event, { typing: isTyping(document.activeElement), dialog: modalVisible || helpOpen });
+
+    switch (action) {
+      case "new":
+        event.preventDefault();
+        onCreate();
+        break;
+
+      case "search":
+        event.preventDefault();
+        root?.querySelector<HTMLElement>(".search__input")?.focus();
+        break;
+
+      case "next":
+
+      case "previous":
+        event.preventDefault();
+        moveFocus(action === "next" ? 1 : -1);
+        break;
+
+      case "copy":
+        // Through the copy button of the row, so its feedback (and any check before copying) runs.
+        (document.activeElement as HTMLElement | null)?.closest(".clip")?.querySelector<HTMLElement>(".clip__control--copy button")?.click();
+        break;
+
+      case "edit": {
+        const clip = focusedClip();
+
+        if (clip !== undefined) {
+          event.preventDefault();
+          onView(clip);
+          modalMode = "update";
+        }
+
+        break;
+      }
+
+      case "help":
+        event.preventDefault();
+        helpOpen = true;
+        break;
+
+      default:
+        break;
+    }
   }
 
   /** Opens an empty clip to fill in. */
@@ -109,6 +207,8 @@
   }
 </script>
 
+<svelte:window onkeydown={onKeyDown} />
+
 <div class="home" bind:this={root}>
   <div class="home__head">
     {#if !modalVisible}
@@ -133,6 +233,12 @@
   {#if modalVisible}
     <Overlay block>
       <ClipDetail {receive} {send} bind:mode={modalMode} clip={selectedClip} onsave={onSave} onclose={onClose} ondelete={() => void onDelete()} />
+    </Overlay>
+  {/if}
+
+  {#if helpOpen}
+    <Overlay block>
+      <Shortcuts onclose={() => (helpOpen = false)} />
     </Overlay>
   {/if}
 </div>

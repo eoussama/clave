@@ -32,6 +32,13 @@ export default defineConfig({
     },
     // Neither shows an install warning: clips live in extension storage, and the alarm flushes them to sync.
     permissions: ["storage", "alarms"],
+    commands: {
+      _execute_action: {
+        description: "__MSG_commandOpen__",
+        // Can be changed on the extension shortcuts page of the browser.
+        suggested_key: { default: "Alt+Shift+C" },
+      },
+    },
     ...(browser === "firefox" && {
       browser_specific_settings: {
         gecko: {
