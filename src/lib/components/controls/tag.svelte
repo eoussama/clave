@@ -52,8 +52,6 @@
 
 <style lang="scss">
   .tag {
-    $root: &;
-
     // Filled, like the tags on the list's rows.
     --tag-bg-color: hsl(var(--color-primary-hsl), var(--l93));
     --tag-text-color: var(--color-primary-strong);

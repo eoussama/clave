@@ -136,6 +136,8 @@
 </div>
 
 <style lang="scss">
+  @use "../../../style/utils/card" as *;
+
   .modal {
     $root: &;
 
@@ -155,9 +157,8 @@
     &__element {
       $spacing: 16px;
 
-      border-radius: var(--radius-l);
-      background-color: var(--surface);
-      border: 1px solid var(--card-border);
+      @include card;
+
       box-shadow: var(--card-shadow), 0 0 24px 0 var(--shadow-color);
 
       display: flex;
@@ -190,11 +191,7 @@
           display: flex;
           align-items: center;
           justify-content: center;
-
-          :global(.modal__control) {
-            margin-left: 4px;
-            display: inline-block;
-          }
+          gap: 4px;
         }
       }
 

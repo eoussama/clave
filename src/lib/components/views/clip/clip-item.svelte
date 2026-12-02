@@ -11,7 +11,7 @@
   import { detectKind } from "../../../clips/detect";
   import { maskContent } from "../../../clips/model";
   import { scrollBehavior } from "../../../motion";
-  import { formatAge, formatMoment } from "../../../time";
+  import { formatAge } from "../../../time";
   import Button from "../../controls/button.svelte";
   import { NO_FLIP } from "../../flip";
   import Icon from "../../icons/icon.svelte";
@@ -162,7 +162,7 @@
     </span>
   </button>
 
-  <time class="clip__age" datetime={new Date(clip.createdAt).toISOString()} title={formatMoment(clip.createdAt)} aria-hidden="true">{age}</time>
+  <time class="clip__age" datetime={new Date(clip.createdAt).toISOString()} aria-hidden="true">{age}</time>
 
   <div class="clip__controls">
     {#if clip.sensitive}

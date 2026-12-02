@@ -46,7 +46,6 @@ detail:
   titleView: Clip Detail
   actionCreate: Create
   actionUpdate: Update
-  actionView: View
   delete: Delete
   deleteConfirm: Click again to delete
   edit: Edit

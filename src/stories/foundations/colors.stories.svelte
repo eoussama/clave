@@ -8,7 +8,7 @@
     parameters: {
       docs: {
         description: {
-          component: "The palette and its roles. Tints use a lightness scale (`--l20` to `--l98`) that dark mode turns over; text uses the strong shades, readable at 4.5:1 or more on the tints. Switch the theme in the toolbar to see both schemes.",
+          component: "The palette and its roles. Tints use a lightness scale (`--l30` to `--l98`) that dark mode turns over; text uses the strong shades, readable at 4.5:1 or more on the tints. Switch the theme in the toolbar to see both schemes.",
         },
       },
     },

@@ -86,8 +86,9 @@
 </div>
 
 <style lang="scss">
+  @use "../../../../style/utils/card" as *;
+
   .clips {
-    $root: &;
     $border-color: hsl(var(--color-primary-hsl), var(--l95));
 
     width: 100%;
@@ -104,10 +105,7 @@
       padding: 32px;
 
       text-align: center;
-      border-radius: var(--radius-l);
-      border: 1px solid var(--card-border);
-      background-color: var(--surface);
-      box-shadow: var(--card-shadow);
+      @include card;
 
       &__message {
         margin-top: 20px;
@@ -145,10 +143,7 @@
       max-height: calc(100% - 12px);
 
       overflow: hidden;
-      border-radius: var(--radius-l);
-      border: 1px solid var(--card-border);
-      background-color: var(--surface);
-      box-shadow: var(--card-shadow);
+      @include card;
     }
 
     &-search {

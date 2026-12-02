@@ -1,0 +1,7 @@
+// A card on the page: the list, its empty note and the dialogs.
+@mixin card {
+  border-radius: var(--radius-l);
+  border: 1px solid var(--card-border);
+  background-color: var(--surface);
+  box-shadow: var(--card-shadow);
+}

@@ -119,12 +119,6 @@
     view: i18n.t("detail.titleView"),
   };
 
-  const ACTIONS: Record<TInteraction, string> = {
-    creation: i18n.t("detail.actionCreate"),
-    update: i18n.t("detail.actionUpdate"),
-    view: i18n.t("detail.actionView"),
-  };
-
   const readonly = $derived(mode === "view");
   // Sensitive content shows as dots until revealed.
   const hidden = $derived(initial.sensitive && !revealed);
@@ -285,7 +279,7 @@
       ripple
       {loading}
       icon="check"
-      label={ACTIONS[mode]}
+      label={mode === "creation" ? i18n.t("detail.actionCreate") : i18n.t("detail.actionUpdate")}
       type="submit"
       variant="fill"
       color="primary"

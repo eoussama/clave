@@ -1,5 +1,4 @@
 <script lang="ts">
-  import type { Snippet } from "svelte";
   import type { TStorageStatus } from "../../clips/repository";
   import type { TTheme } from "../../clips/settings";
 
@@ -33,11 +32,9 @@
     /** Picks the color scheme. */
     ontheme?: (theme: TTheme) => void;
     onclose?: () => void;
-    /** More sections, under the PIN. */
-    children?: Snippet;
   };
 
-  const { pinSet, onsetpin, onremovepin, onresetpin, status = null, onexport, onimport, theme = "system", ontheme, onclose, children }: TProps = $props();
+  const { pinSet, onsetpin, onremovepin, onresetpin, status = null, onexport, onimport, theme = "system", ontheme, onclose }: TProps = $props();
 
   const usedPercent = $derived(status === null ? 0 : Math.round(status.usage.ratio * 100));
 
@@ -247,7 +244,6 @@
     {/if}
   </section>
 
-  {@render children?.()}
 </Modal>
 
 <style lang="scss">

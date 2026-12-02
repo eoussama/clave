@@ -1,3 +1,4 @@
+@use "sass:map";
 @use "../vars/color";
 
 
@@ -5,11 +6,7 @@
 // Components pick their tints with lightness steps, like `hsl(var(--color-primary-hsl), var(--l95))`.
 // Light, each step is its own lightness; dark, the scale is turned over, so pale tints become
 // deep surfaces and dark text becomes light, and every component follows without a change.
-$steps: (20, 28, 30, 34, 40, 45, 48, 50, 70, 75, 80, 85, 86, 88, 90, 92, 93, 95, 96, 97, 98);
-
 $dark-steps: (
-  20: 86%,
-  28: 80%,
   30: 78%,
   34: 74%,
   40: 68%,
@@ -71,7 +68,7 @@ $dark-steps: (
     --color-warning-rgb: #{color.$color-warning-rgb-light};
     --color-warning-hsl: #{color.$color-warning-hsl-light};
 
-    @each $step in $steps {
+    @each $step in map.keys($dark-steps) {
       --l#{$step}: #{$step + "%"};
     }
 
