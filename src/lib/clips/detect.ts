@@ -22,9 +22,10 @@ function looksLikePassword(text: string): boolean {
     return false;
   }
 
-  const classes = [/\p{Ll}/u, /\p{Lu}/u, /\p{N}/u, /[^\p{L}\p{N}]/u].filter(pattern => pattern.test(text)).length;
+  // With the digit, two of lowercase, uppercase and symbols make the three kinds.
+  const others = [/\p{Ll}/u, /\p{Lu}/u, /[^\p{L}\p{N}]/u].filter(pattern => pattern.test(text)).length;
 
-  return classes >= 3;
+  return others >= 2;
 }
 
 /**
@@ -34,11 +35,8 @@ function looksLikePassword(text: string): boolean {
  * @returns The kind, or `null` for plain text.
  */
 export function detectKind(content: string): TClipKind | null {
+  // Blank text matches none of the kinds.
   const text = content.trim();
-
-  if (text.length === 0) {
-    return null;
-  }
 
   if (EMAIL.test(text)) {
     return "email";
@@ -71,7 +69,7 @@ export function retag(tags: ReadonlyArray<string>, previous: TClipKind | null, n
     return [...tags];
   }
 
-  const kept = previous === null ? [...tags] : tags.filter(tag => tag !== previous);
+  const kept = tags.filter(tag => tag !== previous);
 
   return next === null || kept.includes(next) ? kept : [...kept, next];
 }

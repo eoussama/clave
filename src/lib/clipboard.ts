@@ -13,6 +13,7 @@ export type TClipboard = Pick<Clipboard, "writeText">;
  * @returns Whether the text was copied.
  */
 export async function copyText(text: string, clipboard: TClipboard | undefined = globalThis.navigator?.clipboard): Promise<boolean> {
+  // Stryker disable next-line ConditionalExpression,BlockStatement: writing to a missing clipboard fails below just the same.
   if (clipboard === undefined) {
     return false;
   }

@@ -26,3 +26,13 @@ describe("clipboard", () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe("clipboard without a navigator", () => {
+  it("says it couldn't copy", async () => {
+    vi.stubGlobal("navigator", undefined);
+
+    await expect(copyText("text")).resolves.toBe(false);
+
+    vi.unstubAllGlobals();
+  });
+});

@@ -18,3 +18,10 @@ describe("time", () => {
     expect(wasEdited(1_000, 2_001)).toBe(true);
   });
 });
+
+describe("edited time edge", () => {
+  it("counts a change within the second of the save as the save itself", () => {
+    expect(wasEdited(0, 1_000)).toBe(false);
+    expect(wasEdited(0, 1_001)).toBe(true);
+  });
+});

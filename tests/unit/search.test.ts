@@ -43,3 +43,17 @@ describe("search", () => {
     expect(searchClips(clips, "one").map(item => item.title)).toEqual(["A", "C"]);
   });
 });
+
+describe("search edge cases", () => {
+  it("only drops a leading #", () => {
+    expect(searchWords("c# #work  a#b")).toEqual(["c#", "work", "a#b"]);
+  });
+
+  it("never matches across two fields", () => {
+    const clip = { title: "ab", tags: ["cd"], content: "ef", sensitive: false };
+
+    expect(matchesSearch(clip, "bc")).toBe(false);
+    expect(matchesSearch(clip, "de")).toBe(false);
+    expect(matchesSearch(clip, "ab cd ef")).toBe(true);
+  });
+});

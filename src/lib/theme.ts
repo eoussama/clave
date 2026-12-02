@@ -27,6 +27,7 @@ export function applyTheme(root: HTMLElement, theme: TTheme, cache?: TThemeCache
   }
 
   // Page storage can be off (some private modes); the scheme still applies.
+  // Stryker disable next-line OptionalChaining: with no cache, the throw is caught the same way.
   tryCatchSync(() => cache?.setItem(CACHE_KEY, theme));
 }
 
@@ -37,6 +38,7 @@ export function applyTheme(root: HTMLElement, theme: TTheme, cache?: TThemeCache
  * @param cache Where it was remembered.
  */
 export function applyCachedTheme(root: HTMLElement, cache?: TThemeCache): void {
+  // Stryker disable next-line OptionalChaining: with no cache, the throw is caught the same way.
   const [, cached] = tryCatchSync(() => cache?.getItem(CACHE_KEY) ?? null);
 
   if (THEMES.includes(cached as TTheme)) {

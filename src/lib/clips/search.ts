@@ -9,7 +9,7 @@ import type { TClip } from "./model";
  * @returns The words, none of them empty.
  */
 export function searchWords(term: string): Array<string> {
-  return term.toLowerCase().split(/\s+/).map(word => word.replace(/^#/, "")).filter(word => word.length > 0);
+  return term.toLowerCase().split(/\s/u).map(word => word.replace(/^#/u, "")).filter(word => word.length > 0);
 }
 
 /**
@@ -22,9 +22,9 @@ export function searchWords(term: string): Array<string> {
  * @returns Whether the clip matches; every clip matches an empty search.
  */
 export function matchesSearch(clip: Pick<TClip, "title" | "content" | "tags" | "sensitive">, term: string): boolean {
-  const text = [clip.title, ...clip.tags, clip.sensitive ? "" : clip.content].join("\n").toLowerCase();
+  const fields = [clip.title, ...clip.tags, ...(clip.sensitive ? [] : [clip.content])].map(field => field.toLowerCase());
 
-  return searchWords(term).every(word => text.includes(word));
+  return searchWords(term).every(word => fields.some(field => field.includes(word)));
 }
 
 /**

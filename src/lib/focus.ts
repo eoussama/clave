@@ -49,6 +49,7 @@ export function trapTab(root: HTMLElement, event: Pick<KeyboardEvent, "key" | "s
   const last = items.at(-1);
   const active = root.ownerDocument.activeElement;
 
+  // Stryker disable next-line LogicalOperator,ConditionalExpression: the first and last are missing together.
   if (first === undefined || last === undefined) {
     event.preventDefault();
     root.focus();

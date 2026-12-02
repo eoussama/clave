@@ -12,6 +12,7 @@ export type TFlip = ReturnType<typeof crossfade>[0];
 export const FLIP_MS = 240;
 
 /** The key of the "new clip" action, which morphs into the empty clip detail. */
+// Stryker disable next-line StringLiteral: any key works, as long as both ends of the morph use it.
 export const NEW_CLIP_KEY = "new-clip";
 
 /**

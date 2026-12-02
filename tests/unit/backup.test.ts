@@ -56,3 +56,29 @@ describe("backup", () => {
     expect(revoke).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("the downloaded file", () => {
+  it("holds the content as UTF-8, through a link on the page", async () => {
+    vi.useFakeTimers();
+
+    const blobs: Array<Blob> = [];
+    const links: Array<{ connected: boolean; rel: string }> = [];
+
+    vi.spyOn(URL, "createObjectURL").mockImplementation((blob) => {
+      blobs.push(blob as Blob);
+
+      return "blob:clave";
+    });
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function click(this: HTMLAnchorElement) {
+      links.push({ connected: this.isConnected, rel: this.rel });
+    });
+
+    downloadText("clave.json", "{\"a\":1}", "application/json");
+
+    expect(blobs).toHaveLength(1);
+    expect(await blobs[0]?.text()).toBe("{\"a\":1}");
+    expect(blobs[0]?.type).toBe("application/json;charset=utf-8");
+    expect(links).toEqual([{ connected: true, rel: "noopener" }]);
+  });
+});

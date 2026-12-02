@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isPinHash, mergeSettings, mergeSettingsDoc, parseSettings } from "~/lib/clips/settings";
+import { isPinHash, mergeSettings, mergeSettingsDoc, parseSettings, THEMES } from "~/lib/clips/settings";
 import { hashPin, isValidPin, PIN_LIMITS, verifyPin } from "~/lib/pin";
 import { isUnlocked, lock, unlock, UNLOCK_MS } from "~/lib/unlock";
 
@@ -93,6 +93,51 @@ describe("unlock", () => {
 
     await unlock(session, 1_000);
     await lock(session);
+    expect(await isUnlocked(session, 1_000)).toBe(false);
+  });
+});
+
+describe("settings edge cases", () => {
+  it("only takes a PIN hash with a text salt and hash", () => {
+    expect(isPinHash({ salt: 1, hash: "h", iterations: 1 })).toBe(false);
+    expect(isPinHash({ salt: "s", hash: 1, iterations: 1 })).toBe(false);
+    expect(isPinHash({ salt: "s", hash: "h", iterations: 1 })).toBe(true);
+  });
+
+  it("lists the schemes in the order the settings show them", () => {
+    expect(THEMES).toEqual(["system", "light", "dark"]);
+  });
+
+  it("keeps the value saved here as it is when sync is unknown or unchanged", () => {
+    const local = { theme: "dark" };
+
+    expect(mergeSettingsDoc(local, undefined, { theme: "light", extra: 1 })).toBe(local);
+    expect(mergeSettingsDoc(local, { theme: "light" }, { theme: "light" })).toBe(local);
+  });
+
+  it("drops a key removed here, rather than keeping it empty", () => {
+    const pin = { salt: "s", hash: "h", iterations: 1 };
+
+    expect(mergeSettingsDoc({}, { pin }, { pin, theme: "dark" })).toStrictEqual({ theme: "dark" });
+  });
+});
+
+describe("unlock edge cases", () => {
+  it("lasts 15 minutes, kept under its own key", async () => {
+    const session = memoryArea();
+
+    expect(UNLOCK_MS).toBe(15 * 60 * 1_000);
+
+    await unlock(session, 1_000);
+
+    expect(await session.get("unlockedUntil")).toEqual({ unlockedUntil: 1_000 + UNLOCK_MS });
+  });
+
+  it("only believes a time", async () => {
+    const session = memoryArea();
+
+    await session.set({ unlockedUntil: "99999999999999" });
+
     expect(await isUnlocked(session, 1_000)).toBe(false);
   });
 });

@@ -9,12 +9,16 @@ describe("detecting what a clip holds", () => {
     expect(detectKind("oussama@example.com")).toBe("email");
     expect(detectKind("  first.last+tag@sub.example.co.uk ")).toBe("email");
     expect(detectKind("not an @ email")).toBeNull();
+    expect(detectKind("mail me@example.com")).toBeNull();
+    expect(detectKind("me@example.com today")).toBeNull();
   });
 
   it("tells links", () => {
     expect(detectKind("https://github.com/eoussama/clave")).toBe("link");
     expect(detectKind("www.example.com/path?q=1")).toBe("link");
     expect(detectKind("https://example.com and more")).toBeNull();
+    expect(detectKind("see https://example.com")).toBeNull();
+    expect(detectKind("http://example.com")).toBe("link");
   });
 
   it("tells numbers, with separators, signs and percents", () => {
@@ -23,6 +27,8 @@ describe("detecting what a clip holds", () => {
     expect(detectKind("-1,234.56")).toBe("number");
     expect(detectKind("75%")).toBe("number");
     expect(detectKind("12 apples")).toBeNull();
+    expect(detectKind("7")).toBe("number");
+    expect(detectKind("x")).toBeNull();
   });
 
   it("tells passwords from plain words", () => {
@@ -33,6 +39,12 @@ describe("detecting what a clip holds", () => {
     expect(detectKind("Has Spaces 123")).toBeNull();
     expect(detectKind("A1!".repeat(50))).toBeNull();
     expect(detectKind("Groceries:")).toBeNull();
+    expect(detectKind("abcdefg1")).toBeNull();
+    expect(detectKind("ABCDEFG1")).toBeNull();
+    expect(detectKind("Abcdefg1")).toBe("password");
+    expect(detectKind("abcdefg1!")).toBe("password");
+    expect(detectKind("ABCDEFG1!")).toBe("password");
+    expect(detectKind("aB1!".repeat(32))).toBe("password");
     expect(detectKind("README.md")).toBeNull();
   });
 

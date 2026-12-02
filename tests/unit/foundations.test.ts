@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { classifyStorageError, ClipError } from "~/lib/clips/errors";
-import { DEFAULT_SYNC_LIMITS, resolveSyncLimits } from "~/lib/clips/limits";
+import { DEFAULT_SYNC_LIMITS, FLUSH_ALARM, resolveSyncLimits } from "~/lib/clips/limits";
 import { withLock } from "~/lib/clips/lock";
 import { areaBytes, itemBytes } from "~/lib/clips/size";
 import { isOneOf, same } from "~/lib/clips/values";
@@ -116,6 +116,40 @@ describe("lock", () => {
 
     await expect(failed).rejects.toThrow("Boom");
     expect(await withLock("test", () => 42)).toBe(42);
+
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("foundation edge cases", () => {
+  it("falls back from a quota of zero", () => {
+    expect(resolveSyncLimits({ QUOTA_BYTES: 0, MAX_ITEMS: 0 })).toEqual(resolveSyncLimits({}));
+  });
+
+  it("names the flush alarm, which outlives an update", () => {
+    expect(FLUSH_ALARM).toBe("clave:flush");
+  });
+
+  it("tells rate limits and quotas however the browser spells them", () => {
+    expect(classifyStorageError(new Error("Resource::kMaxSustainedWriteOperationsPerMinute exceeded"))).toBe("rate-limit");
+    expect(classifyStorageError(new Error("Resource::kMaxItems exceeded"))).toBe("quota");
+  });
+
+  it("holds a Web Lock when the browser has them", async () => {
+    const request = vi.fn(async (_name: string, task: () => Promise<number>) => task());
+
+    vi.stubGlobal("navigator", { locks: { request } });
+
+    await expect(withLock("clips", () => 7)).resolves.toBe(7);
+    expect(request).toHaveBeenCalledWith("clips", expect.any(Function));
+
+    vi.unstubAllGlobals();
+  });
+
+  it("queues in memory with no navigator at all", async () => {
+    vi.stubGlobal("navigator", undefined);
+
+    await expect(withLock("clips", () => 8)).resolves.toBe(8);
 
     vi.unstubAllGlobals();
   });

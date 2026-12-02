@@ -103,3 +103,27 @@ describe("saving the selection", () => {
     expect(shown).toEqual([]);
   });
 });
+
+describe("the context menu's details", () => {
+  it("keeps the ID it was given at install, and badges in the text color", async () => {
+    vi.useFakeTimers();
+
+    const { badge } = fakeBadge();
+
+    expect(SAVE_SELECTION_MENU).toBe("clave:save-selection");
+
+    await saveSelection({ menuItemId: SAVE_SELECTION_MENU, selectionText: "text" }, async () => {}, badge);
+
+    expect(badge.setBadgeBackgroundColor).toHaveBeenCalledWith({ color: "#2D3250" });
+    vi.useRealTimers();
+  });
+
+  it("logs why a selection couldn't be saved", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const failure = new Error("full");
+
+    await saveSelection({ menuItemId: SAVE_SELECTION_MENU, selectionText: "text" }, async () => Promise.reject(failure), fakeBadge().badge);
+
+    expect(error).toHaveBeenCalledWith("[clave] Could not save the selected text.", failure);
+  });
+});
