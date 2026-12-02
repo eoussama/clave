@@ -65,7 +65,7 @@
     outline: 1px solid transparent;
 
     transition-duration: 0.2s;
-    transition-property: transform outline-offset;
+    transition-property: transform, outline-offset;
 
     &__box {
       all: inherit;

@@ -86,7 +86,7 @@
         background-color: var(--toggle-lobe-color);
 
         transition-duration: 0.2s;
-        transition-property: left width;
+        transition-property: left, width;
 
         &--on {
           left: calc(100% - 18px + 4px);

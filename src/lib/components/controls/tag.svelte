@@ -71,7 +71,7 @@
     border: 1px solid var(--tag-border-color);
 
     transition-duration: 0.2s;
-    transition-property: background-color border-color color width;
+    transition-property: background-color, border-color, color, width;
 
     &__text {
       max-width: 150px;

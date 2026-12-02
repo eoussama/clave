@@ -4,7 +4,7 @@
 
 :root {
   --color-plain: #{color.$color-plain-light};
-  --color-plain-rgb: #{color.$color-primary-rgb-light};
+  --color-plain-rgb: #{color.$color-plain-rgb-light};
   --color-plain-hsl: #{color.$color-plain-hsl-light};
 
   --color-primary: #{color.$color-primary-light};
@@ -33,7 +33,7 @@
 
   .dark {
     --color-plain: #{color.$color-plain-dark};
-    --color-plain-rgb: #{color.$color-primary-rgb-dark};
+    --color-plain-rgb: #{color.$color-plain-rgb-dark};
     --color-plain-hsl: #{color.$color-plain-hsl-dark};
 
     --color-primary: #{color.$color-primary-dark};

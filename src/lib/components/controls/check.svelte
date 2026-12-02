@@ -87,7 +87,7 @@
       border: 1px solid var(--check-border-color);
 
       transition-duration: 0.2s;
-      transition-property: background-color border-color;
+      transition-property: background-color, border-color;
 
       #{$root}__mark {
         width: 16px;
@@ -100,7 +100,7 @@
         color: var(--check-mark-color);
 
         transition-duration: 0.2s;
-        transition-property: opacity color;
+        transition-property: opacity, color;
       }
 
       &:hover:not(:disabled) {
