@@ -50,7 +50,7 @@ test("deletes a clip once the delete is confirmed", async ({ seed, openPopup, st
 
   const popup = await openPopup();
 
-  await clipRows(popup).filter({ hasText: "Delete me" }).locator(".clip__box").click();
+  await clipRows(popup).filter({ hasText: "Delete me" }).locator(".clip__open").click();
   await expect(popup.getByRole("heading", { name: "Clip Detail" })).toBeVisible();
 
   const remove = popup.locator(".modal__control--delete button");
@@ -71,7 +71,7 @@ test("updates a clip once something in it changed", async ({ seed, openPopup, st
 
   const popup = await openPopup();
 
-  await clipRows(popup).first().locator(".clip__box").click();
+  await clipRows(popup).first().locator(".clip__open").click();
   await popup.locator(".modal__control--edit button").click();
   await expect(popup.getByRole("heading", { name: "Update Clip" })).toBeVisible();
 
@@ -125,4 +125,38 @@ test("brings a clip just saved into view and flashes it", async ({ seed, openPop
   await expect(row).toBeInViewport();
   // The flash wears off.
   await expect(popup.locator(".clip--highlighted")).toHaveCount(0, { timeout: 5_000 });
+});
+
+test("keeps the list's search and scroll while a clip is open", async ({ seed, openPopup }) => {
+  const many: Record<string, unknown> = {};
+
+  for (let i = 0; i < 15; i++) {
+    many[`c:${String(i).padStart(10, "0")}`] = record(`Clip ${i}`, i + 1);
+  }
+
+  await seed({ sync: many });
+
+  const popup = await openPopup();
+  const list = popup.locator(".clips-items");
+
+  await list.evaluate((node) => {
+    node.scrollTop = node.scrollHeight;
+  });
+
+  const scrolled = await list.evaluate(node => node.scrollTop);
+
+  expect(scrolled).toBeGreaterThan(0);
+
+  await clipRows(popup).filter({ hasText: "Clip 0" }).locator(".clip__open").click();
+  await expect(popup.getByRole("heading", { name: "Clip Detail" })).toBeVisible();
+  await popup.getByRole("button", { name: "Close" }).click();
+  await expect(popup.getByRole("heading", { name: "Clip Detail" })).toBeHidden();
+  await expect(clipRows(popup).filter({ hasText: "Clip 0" })).toBeVisible();
+
+  expect(Math.abs(await list.evaluate(node => node.scrollTop) - scrolled)).toBeLessThan(60);
+
+  await popup.getByPlaceholder("Search...").fill("Clip 1");
+  await clipRows(popup).first().locator(".clip__open").click();
+  await popup.getByRole("button", { name: "Close" }).click();
+  await expect(popup.getByPlaceholder("Search...")).toHaveValue("Clip 1");
 });

@@ -39,6 +39,9 @@
     }
   });
 
+  /** How many tags a row shows next to the title. */
+  const SHOWN_TAGS = 3;
+
   // Sensitive content shows as dots, at most 30.
   const content = $derived(clip.sensitive && !visible ? "•".repeat(Math.min(clip.content.length, 30)) : clip.content);
 
@@ -86,63 +89,198 @@
 >
   <button
     type="button"
-    class="clip__box"
-    onclick={(event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      onview?.(clip);
-    }}
+    class="clip__open"
+    aria-label={clip.sensitive && !visible ? clip.title || i18n.t("item.sensitive") : undefined}
+    use:ripple={{ color: "rgba(var(--color-primary-rgb), 0.1)" }}
+    onclick={() => onview?.(clip)}
   >
-    <div class="clip__ripple" use:ripple={{ color: "rgba(var(--color-primary-rgb), 0.1)" }}>
-      <div class="clip__controls clip__controls--left"></div>
+    <span class="clip__info">
+      {#if clip.title.length > 0 || clip.tags.length > 0}
+        <span class="clip__head">
+          {#if clip.title.length > 0}
+            <span class="clip__title">{clip.title}</span>
+          {/if}
 
-      <div class="clip__info">
-        <h4 class="clip__title">{clip.title}</h4>
-        <p class="clip__content" class:clip__content--hidden={!visible}>{content}</p>
-      </div>
+          {#each clip.tags.slice(0, SHOWN_TAGS) as tag (tag)}
+            <span class="clip__tag">{tag}</span>
+          {/each}
 
-      <div class="clip__controls clip__controls--right">
-        {#if clip.sensitive}
-          <Tip message={i18n.t("item.visibility")} position="left">
-            <div class="clip__control clip_control--visibility">
-              <span class="clip__control-element">
-                <Button
-                  ripple
-                  size="small"
-                  variant="text"
-                  color="primary"
-                  icon={visible ? "visibilityOff" : "visibility"}
-                  ariaLabel={i18n.t("item.visibility")}
-                  onclick={onVisibilityToggle}
-                />
-              </span>
-            </div>
-          </Tip>
-        {/if}
+          {#if clip.tags.length > SHOWN_TAGS}
+            <span class="clip__tag clip__tag--more">+{clip.tags.length - SHOWN_TAGS}</span>
+          {/if}
+        </span>
+      {/if}
 
-        <Tip message={i18n.t("item.copy")} position="left">
-          <div class="clip__control clip__control--copy">
-            {#if copied}
-              <span class="clip__control-element" in:fly={{ y: 15, duration: 200 }} out:fly={{ y: -15, duration: 200 }}>
-                <Button ripple icon="check" ariaLabel={i18n.t("item.copied")} size="small" variant="text" color="primary" onclick={onCopy} />
-              </span>
-            {:else}
-              <span class="clip__control-element" in:fly={{ y: 15, duration: 200 }} out:fly={{ y: -15, duration: 200 }}>
-                <Button ripple icon="contentCopy" ariaLabel={i18n.t("item.copy")} size="small" variant="text" color="primary" onclick={onCopy} />
-              </span>
-            {/if}
-          </div>
-        </Tip>
-      </div>
-    </div>
+      <span class="clip__content" class:clip__content--hidden={clip.sensitive && !visible}>{content}</span>
+    </span>
   </button>
+
+  <div class="clip__controls">
+    {#if clip.sensitive}
+      <Tip message={i18n.t("item.visibility")} position="left">
+        <div class="clip__control clip__control--visibility">
+          <span class="clip__control-element">
+            <Button
+              ripple
+              size="small"
+              variant="text"
+              color="primary"
+              icon={visible ? "visibilityOff" : "visibility"}
+              ariaLabel={i18n.t("item.visibility")}
+              onclick={onVisibilityToggle}
+            />
+          </span>
+        </div>
+      </Tip>
+    {/if}
+
+    <Tip message={i18n.t("item.copy")} position="left">
+      <div class="clip__control clip__control--copy">
+        {#if copied}
+          <span class="clip__control-element" in:fly={{ y: 15, duration: 200 }} out:fly={{ y: -15, duration: 200 }}>
+            <Button ripple icon="check" ariaLabel={i18n.t("item.copied")} size="small" variant="text" color="primary" onclick={onCopy} />
+          </span>
+        {:else}
+          <span class="clip__control-element" in:fly={{ y: 15, duration: 200 }} out:fly={{ y: -15, duration: 200 }}>
+            <Button ripple icon="contentCopy" ariaLabel={i18n.t("item.copy")} size="small" variant="text" color="primary" onclick={onCopy} />
+          </span>
+        {/if}
+      </div>
+    </Tip>
+  </div>
 </div>
 
 <style lang="scss">
   .clip {
     $root: &;
 
-    &--highlighted #{$root}__box {
+    display: flex;
+    align-items: center;
+
+    width: 100%;
+    background-color: #ffffff;
+
+    transition-duration: 0.2s;
+    transition-property: background-color;
+
+    &__open {
+      all: unset;
+
+      flex: 1;
+      min-width: 0;
+
+      display: flex;
+      position: relative;
+      cursor: pointer;
+
+      padding: 2px var(--spacing-padding);
+      box-sizing: border-box;
+
+      &:focus-visible {
+        outline-offset: -2px;
+        outline: 1px solid hsl(var(--color-primary-hsl), 70%);
+      }
+    }
+
+    &__info {
+      flex: 1;
+      min-width: 0;
+
+      display: flex;
+      flex-direction: column;
+
+      color: hsl(var(--color-primary-hsl), 40%);
+    }
+
+    &__head {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+
+      min-width: 0;
+    }
+
+    &__title {
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+
+      text-transform: capitalize;
+
+      font-size: 12px;
+      font-weight: var(--font-weight-bold);
+      font-family: var(--font-family-primary);
+    }
+
+    &__tag {
+      flex-shrink: 0;
+
+      max-width: 70px;
+      padding: 0 5px;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+
+      font-size: 9px;
+      line-height: 14px;
+      text-transform: uppercase;
+      font-weight: var(--font-weight-light);
+
+      color: hsl(var(--color-primary-hsl), 60%);
+      border-radius: 10px;
+      border: 1px solid hsl(var(--color-primary-hsl), 85%);
+    }
+
+    &__content {
+      width: 100%;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+
+      font-size: 14px;
+      font-weight: var(--font-weight-light);
+      font-family: var(--font-family-primary);
+    }
+
+    &__controls {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-padding);
+
+      padding-right: var(--spacing-padding);
+
+      opacity: 0;
+
+      transition-duration: 0.2s;
+      transition-property: opacity;
+    }
+
+    &__control {
+      position: relative;
+
+      width: 24px;
+      height: 24px;
+
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      &-element {
+        display: flex;
+        position: absolute;
+      }
+    }
+
+    &:hover,
+    &:focus-within {
+      background-color: hsl(var(--color-primary-hsl), 97%);
+
+      #{$root}__controls {
+        opacity: 1;
+      }
+    }
+
+    &--highlighted {
       animation: clip-highlight 1.6s ease-out;
     }
 
@@ -150,117 +288,6 @@
       from,
       30% {
         background-color: hsl(var(--color-primary-hsl), 92%);
-      }
-    }
-
-    &__box {
-      all: unset;
-
-      display: block;
-      cursor: pointer;
-
-      width: 100%;
-      height: 100%;
-
-      box-sizing: border-box;
-      background-color: #ffffff;
-
-      transition-duration: 0.2s;
-      transition-property: background-color;
-
-      #{$root}__ripple {
-        width: 100%;
-        height: 100%;
-
-        display: flex;
-        position: relative;
-
-        padding: 2px var(--spacing-padding);
-      }
-
-      #{$root}__info {
-        flex: 1;
-        max-width: 250px;
-
-        color: hsl(var(--color-primary-hsl), 40%);
-
-        #{$root}__title {
-          padding: 0;
-
-          text-transform: capitalize;
-
-          font-size: 12px;
-          font-weight: var(--font-weight-bold);
-          font-family: var(--font-family-primary);
-        }
-
-        #{$root}__content {
-          padding: 0;
-
-          width: 100%;
-          overflow: hidden;
-          white-space: nowrap;
-          text-overflow: ellipsis;
-
-          font-size: 14px;
-          font-weight: var(--font-weight-light);
-          font-family: var(--font-family-primary);
-        }
-      }
-
-      #{$root}__controls {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-
-        transition-duration: 0.2s;
-        transition-property: opacity;
-
-        #{$root}__control {
-          all: unset;
-          position: relative;
-
-          width: 24px;
-          height: 24px;
-
-          display: flex;
-          align-items: center;
-          justify-content: center;
-
-          &-element {
-            display: flex;
-            position: absolute;
-          }
-        }
-
-        &--right {
-          margin-left: auto;
-
-          :global(.tip) {
-            margin-left: var(--spacing-padding);
-          }
-
-          #{$root}__control {
-            opacity: 0;
-
-            transition-duration: 0.2s;
-            transition-property: opacity;
-          }
-        }
-      }
-
-      &:hover {
-        background-color: hsl(var(--color-primary-hsl), 97%);
-
-        #{$root}__controls {
-          opacity: 1;
-
-          &--right {
-            #{$root}__control {
-              opacity: 1;
-            }
-          }
-        }
       }
     }
   }

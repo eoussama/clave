@@ -5,7 +5,7 @@
   import { slide } from "svelte/transition";
   import { i18n } from "#i18n";
 
-  import { searchClips } from "../../../clips/search";
+  import { matchesSearch, searchClips } from "../../../clips/search";
   import Empty from "../empty.svelte";
   import ClipItem from "./clip-item.svelte";
   import ClipSearch from "./clip-search.svelte";
@@ -15,8 +15,8 @@
   type TProps = {
     /** The clips, in display order. */
     clips: ReadonlyArray<TClip>;
-    /** Pushes the list behind an open modal. */
-    unfocused?: boolean;
+    /** The clip open in its detail: its row steps out to morph into the detail. */
+    openId?: string | null;
     /** Called when a clip is opened. */
     onview?: (clip: TClip) => void;
     /** Called when a clip's content should be copied. */
@@ -29,11 +29,21 @@
     highlight?: string | null;
   };
 
-  const { clips, unfocused = false, onview, oncopy, send, receive, highlight = null }: TProps = $props();
+  const { clips, openId = null, onview, oncopy, send, receive, highlight = null }: TProps = $props();
 
   let searchTerm = $state("");
 
   const filteredClips = $derived(searchClips(clips, searchTerm));
+  const shownClips = $derived(filteredClips.filter(clip => clip.id !== openId));
+
+  // A clip just saved that the current search would hide: clear the search so it shows.
+  $effect(() => {
+    const saved = clips.find(clip => clip.id === highlight);
+
+    if (saved !== undefined && !matchesSearch(saved, searchTerm)) {
+      searchTerm = "";
+    }
+  });
 </script>
 
 <div class="clips">
@@ -52,21 +62,23 @@
     {/snippet}
 
     {#snippet content()}
-      <ul class="clips-list">
-        <li class="clips-item clips-item--search" class:clips-item--unfocused={unfocused}>
+      <div class="clips-list">
+        <div class="clips-search">
           <ClipSearch bind:value={searchTerm} />
-        </li>
+        </div>
 
-        <div class="clips-items">
-          {#each filteredClips as clip (clip.id)}
-            <li class="clips-item" class:clips-item--unfocused={unfocused} in:slide out:slide>
+        <ul class="clips-items" aria-label={i18n.t("list.label")}>
+          {#each shownClips as clip (clip.id)}
+            <li class="clips-item" in:slide out:slide>
               <ClipItem {clip} {onview} {oncopy} {send} {receive} highlighted={clip.id === highlight} />
             </li>
-          {:else}
-            <li class="clips-item clips-item--none">{i18n.t("list.noMatch")}</li>
           {/each}
-        </div>
-      </ul>
+
+          {#if filteredClips.length === 0}
+            <li class="clips-item clips-item--none">{i18n.t("list.noMatch")}</li>
+          {/if}
+        </ul>
+      </div>
     {/snippet}
   </Empty>
 </div>
@@ -74,6 +86,7 @@
 <style lang="scss">
   .clips {
     $root: &;
+    $border-color: hsl(var(--color-primary-hsl), 95%);
 
     width: 100%;
     height: 100%;
@@ -100,50 +113,46 @@
     }
 
     &-list {
-      $border-color: hsl(var(--color-primary-hsl), 95%);
-
-      margin: 0;
-      padding: 0;
-      list-style-type: none;
-
-      border-radius: 5px;
-      border: 1px solid $border-color;
+      display: flex;
+      flex-direction: column;
 
       width: 100%;
       height: 100%;
       max-height: calc(100% - 12px);
 
-      #{$root}-items {
-        overflow: auto;
+      overflow: hidden;
+      border-radius: 5px;
+      border: 1px solid $border-color;
+    }
 
-        width: 100%;
-        height: 100%;
-        max-height: calc(100% - 42px);
+    &-search {
+      flex-shrink: 0;
+
+      border-bottom: 1px solid $border-color;
+      background-color: hsl(var(--color-primary-hsl), 97%);
+    }
+
+    &-items {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+
+      margin: 0;
+      padding: 0;
+      list-style-type: none;
+    }
+
+    &-item {
+      &--none {
+        padding: var(--spacing-padding);
+
+        text-align: center;
+        font-size: 12px;
+        color: hsl(var(--color-primary-hsl), 70%);
       }
 
-      #{$root}-item {
-        &--search {
-          top: 0;
-          position: sticky;
-
-          background-color: hsl(var(--color-primary-hsl), 97%);
-        }
-
-        &--none {
-          padding: var(--spacing-padding);
-
-          text-align: center;
-          font-size: 12px;
-          color: hsl(var(--color-primary-hsl), 70%);
-        }
-
-        &--unfocused {
-          z-index: -1;
-        }
-
-        &:not(:last-of-type) {
-          border-bottom: 1px solid $border-color;
-        }
+      &:not(:last-of-type) {
+        border-bottom: 1px solid $border-color;
       }
     }
   }

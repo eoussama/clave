@@ -23,6 +23,7 @@ search:
   deleteSelected: Delete the selected clips
 
 list:
+  label: Clips
   emptyAlt: No clips
   emptyTitle: No clips saved!
   emptyHint: Save your clipboard with
@@ -32,6 +33,7 @@ item:
   copy: Copy
   copied: Copied
   visibility: Toggle visibility
+  sensitive: Sensitive clip
 
 detail:
   titleCreate: Create Clip

@@ -26,7 +26,6 @@
   let selectedClip = $state<TClip | null>(null);
   let modalVisible = $state(false);
   let modalMode = $state<TInteraction>("view");
-  let unfocus = $state(false);
   let highlightId = $state<string | null>(null);
   // Read out by screen readers when it changes.
   let announcement = $state("");
@@ -43,19 +42,6 @@
     void store.start().then(unsubscribe => (stop = unsubscribe));
 
     return () => stop?.();
-  });
-
-  // The list stays behind the modal until it has finished closing.
-  $effect(() => {
-    if (modalVisible) {
-      unfocus = true;
-
-      return;
-    }
-
-    const timer = setTimeout(() => (unfocus = false), 400);
-
-    return () => clearTimeout(timer);
   });
 
   /**
@@ -143,9 +129,15 @@
         </div>
 
         <div class="home__content">
-          {#if !modalVisible}
-            <ClipList clips={store.clips} unfocused={unfocus} onview={onView} oncopy={onCopy} {send} {receive} highlight={highlightId} />
-          {/if}
+          <ClipList
+            clips={store.clips}
+            openId={modalVisible ? selectedClip?.id ?? null : null}
+            onview={onView}
+            oncopy={onCopy}
+            {send}
+            {receive}
+            highlight={highlightId}
+          />
         </div>
       </div>
 
