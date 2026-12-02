@@ -65,3 +65,25 @@ test("deletes a clip once the delete is confirmed", async ({ seed, openPopup, st
   expect(await shownContents(popup)).toEqual(["Keep"]);
   await expect.poll(async () => Object.keys(await storage("sync")).filter(key => key.startsWith("c:"))).toEqual(["c:aaaaaaaaaa"]);
 });
+
+test("updates a clip once something in it changed", async ({ seed, openPopup, storage }) => {
+  await seed({ sync: { "c:aaaaaaaaaa": record("Old text", 1, { t: "Note" }) } });
+
+  const popup = await openPopup();
+
+  await clipRows(popup).first().locator(".clip__box").click();
+  await popup.locator(".modal__control--edit button").click();
+  await expect(popup.getByRole("heading", { name: "Update Clip" })).toBeVisible();
+
+  const update = popup.getByRole("button", { name: "Update" });
+
+  await expect(update).toBeDisabled();
+
+  await popup.getByPlaceholder("Enter the content to save...").fill("New text");
+  await expect(update).toBeEnabled();
+  await update.click();
+
+  await expect(popup.getByRole("heading", { name: "Update Clip" })).toBeHidden();
+  expect(await shownContents(popup)).toEqual(["New text"]);
+  await expect.poll(async () => (await storage("sync"))["c:aaaaaaaaaa"]).toMatchObject({ b: "New text", t: "Note" });
+});

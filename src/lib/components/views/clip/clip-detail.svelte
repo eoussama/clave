@@ -93,7 +93,8 @@
     || sensitive !== initial.sensitive
     || tags.join("\n") !== initial.tags.join("\n")
     || newTagText.length > 0);
-  const valid = $derived(mode === "creation" ? true : !dirty);
+  // A new clip can be saved right away (empty content gets its error); a change needs something changed.
+  const valid = $derived(mode === "creation" || dirty);
 
   /**
    * Deletes the clip on a second click: the first one only asks to confirm.
