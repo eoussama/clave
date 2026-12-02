@@ -6,6 +6,7 @@
   import { i18n } from "#i18n";
 
   import { ripple } from "../../../actions/ripple";
+  import { scrollBehavior } from "../../../motion";
   import Button from "../../controls/button.svelte";
   import { NO_FLIP } from "../../flip";
   import Icon from "../../icons/icon.svelte";
@@ -38,7 +39,7 @@
 
   $effect(() => {
     if (highlighted) {
-      element?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      element?.scrollIntoView({ block: "nearest", behavior: scrollBehavior() });
     }
   });
 

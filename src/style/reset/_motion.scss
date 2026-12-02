@@ -1,0 +1,16 @@
+// With reduced motion asked for, everything animated ends at once: the dialogs' morph and fades
+// (Svelte's transitions are CSS animations, which this overrides), the shine, the ripple, the
+// highlight of a clip just saved and the loader. Their timing in script is left as it is, so dialogs
+// still close, hand focus back and stack the same way.
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-delay: 0s !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

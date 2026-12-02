@@ -122,3 +122,23 @@ export async function shownContents(page: Page): Promise<Array<string>> {
 export function record(content: string, createdAt: number, extra: Record<string, unknown> = {}): Record<string, unknown> {
   return { b: content, c: createdAt, u: createdAt, ...extra };
 }
+
+/**
+ * Sets a PIN through the settings.
+ *
+ * @param page The popup.
+ * @param pin The PIN.
+ * @returns Once set and the settings closed.
+ */
+export async function setPin(page: Page, pin: string): Promise<void> {
+  await page.getByRole("button", { name: "Settings" }).click();
+
+  const settings = page.getByRole("dialog", { name: "Settings" });
+
+  await settings.getByPlaceholder("New PIN", { exact: true }).fill(pin);
+  await settings.getByPlaceholder("New PIN again").fill(pin);
+  await settings.getByRole("button", { name: "Set PIN" }).click();
+  await expect(settings.getByText("PIN set. Sensitive clips are locked.")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(settings).toBeHidden();
+}
