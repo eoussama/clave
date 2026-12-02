@@ -193,6 +193,9 @@ function cleanFields(fields: TClipFields): TClipFields {
  */
 export class SyncClipRepository implements TClipRepository {
   private readonly limits: TSyncLimits;
+  // What the app allows itself of the quotas, with the safety margins taken off.
+  private readonly maxBytes: number;
+  private readonly maxItems: number;
   private readonly budget: WriteBudget;
   private readonly now: () => number;
   private syncDisabled: boolean;
@@ -206,6 +209,8 @@ export class SyncClipRepository implements TClipRepository {
    */
   constructor(private readonly options: TRepositoryOptions) {
     this.limits = options.limits ?? resolveSyncLimits(undefined);
+    this.maxBytes = this.limits.quotaBytes * SAFETY.quotaRatio;
+    this.maxItems = this.limits.maxItems - SAFETY.reservedItems;
     this.now = options.now ?? Date.now;
     this.budget = new WriteBudget(options.session, this.limits, this.now);
     this.syncDisabled = options.sync === undefined;
@@ -229,20 +234,20 @@ export class SyncClipRepository implements TClipRepository {
    */
   async add(fields: TClipFields): Promise<TClip> {
     const clean = cleanFields(fields);
-    const added: Array<TClip> = [];
+    let added: TClip | undefined;
 
     await this.mutate((state) => {
       const now = this.now();
       const id = createId();
       const record = encodeClip({ ...clean, createdAt: now, updatedAt: now });
-      const location = this.placeNew(state, [[id, record]]);
+      const location = this.placeNew(state, id, record);
 
-      added.push(decodeClip(id, record, location, location === "sync"));
+      added = decodeClip(id, record, location, location === "sync");
 
       return [{ id, record, location }];
     });
 
-    return added[0]!;
+    return added!;
   }
 
   /**
@@ -319,7 +324,7 @@ export class SyncClipRepository implements TClipRepository {
         return [{ id, record, location: "device" }];
       }
 
-      if (this.placeNew(state, [[id, record]]) !== "sync") {
+      if (this.placeNew(state, id, record) !== "sync") {
         throw new ClipError("sync-full");
       }
 
@@ -359,7 +364,7 @@ export class SyncClipRepository implements TClipRepository {
         // A clip without an ID, or one taken (replacing, by a clip being deleted), gets a new one.
         const id = clip.id === "" || existing.has(clip.id) || used.has(clip.id) ? createId() : clip.id;
         const record = encodeClip({ ...clip, ...cleanFields(clip) });
-        const fits = itemBytes(clipKey(id), record) <= this.limits.quotaBytesPerItem;
+        const fits = this.fitsItem(clipKey(id), record);
 
         used.add(id);
         changes.push({ id, record, location: state.mode === "local" || clip.keepOnDevice || !fits ? "device" : "sync" });
@@ -560,30 +565,23 @@ export class SyncClipRepository implements TClipRepository {
   }
 
   // Sync when the new clips fit within the safety margin, otherwise the device.
-  private placeNew(state: TState, entries: ReadonlyArray<[string, TClipRecord]>): TClipLocation {
+  private placeNew(state: TState, id: string, record: TClipRecord): TClipLocation {
     if (state.mode === "local") {
       return "device";
     }
 
     const usage = this.usage(state);
-    let bytes = usage.bytes;
-    let items = usage.items;
-
-    for (const [id, record] of entries) {
-      const size = itemBytes(clipKey(id), record);
-
-      if (size > this.limits.quotaBytesPerItem) {
-        return "device";
-      }
-
-      bytes += size;
-      items += 1;
-    }
-
-    const fits = bytes <= this.limits.quotaBytes * SAFETY.quotaRatio
-      && items <= this.limits.maxItems - SAFETY.reservedItems;
+    const key = clipKey(id);
+    const fits = this.fitsItem(key, record)
+      && usage.bytes + itemBytes(key, record) <= this.maxBytes
+      && usage.items + 1 <= this.maxItems;
 
     return fits ? "sync" : "device";
+  }
+
+  // Whether one item is small enough for sync at all.
+  private fitsItem(key: string, value: unknown): boolean {
+    return itemBytes(key, value) <= this.limits.quotaBytesPerItem;
   }
 
   // Writes
@@ -687,7 +685,8 @@ export class SyncClipRepository implements TClipRepository {
     }));
   }
 
-  private flushInBackground(): void {
+  /** Writes pending changes without waiting, logging a failure rather than throwing it. */
+  flushInBackground(): void {
     this.flush().catch((error: unknown) => console.error("[clave] Could not write pending changes.", error));
   }
 
@@ -757,9 +756,7 @@ export class SyncClipRepository implements TClipRepository {
   // Decides what to write to sync, what to keep on the device, and what to clean up.
   private planFlush(state: TState, strategy: TFlushStrategy): TFlushPlan {
     const plan: TFlushPlan = { toSet: {}, toRemove: [], demoted: new Map(), localRemove: [] };
-    const maxBytes = this.limits.quotaBytes * SAFETY.quotaRatio;
     const promoteBytes = this.limits.quotaBytes * SAFETY.promoteRatio;
-    const maxItems = this.limits.maxItems - SAFETY.reservedItems;
     let bytes = areaBytes(state.sync);
     let items = Object.keys(state.sync).length;
 
@@ -795,7 +792,7 @@ export class SyncClipRepository implements TClipRepository {
 
         if (key in state.sync && !deleteOvertaken(entry, state.syncRecords.get(id))) {
           plan.toRemove.push(key);
-          bytes -= itemBytes(key, state.sync[key]);
+          bytes -= syncedBytes(state, key);
           items -= 1;
         }
       }
@@ -809,11 +806,11 @@ export class SyncClipRepository implements TClipRepository {
     for (const [id, record] of puts) {
       const key = clipKey(id);
       const inSync = key in state.sync;
-      const previous = inSync ? itemBytes(key, state.sync[key]) : 0;
+      const previous = syncedBytes(state, key);
       const size = itemBytes(key, record);
       const fits = size <= this.limits.quotaBytesPerItem
-        && bytes - previous + size <= maxBytes
-        && (inSync || items + 1 <= maxItems);
+        && bytes - previous + size <= this.maxBytes
+        && (inSync || items + 1 <= this.maxItems);
 
       if (strategy.demoteAll || (strategy.demoteNew && !inSync) || !fits) {
         plan.demoted.set(id, record);
@@ -856,9 +853,14 @@ export class SyncClipRepository implements TClipRepository {
         continue;
       }
 
+      // The cheap checks first: once sync is past the move-back share, no clip is measured.
+      if (!strategy.promote || bytes >= promoteBytes || items + 1 > this.maxItems) {
+        continue;
+      }
+
       const size = itemBytes(key, record);
 
-      if (strategy.promote && size <= this.limits.quotaBytesPerItem && bytes + size <= promoteBytes && items + 1 <= maxItems) {
+      if (size <= this.limits.quotaBytesPerItem && bytes + size <= promoteBytes) {
         plan.toSet[key] = record;
         plan.localRemove.push(key);
         bytes += size;

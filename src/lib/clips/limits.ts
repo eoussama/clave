@@ -1,3 +1,7 @@
+import { positiveOr } from "./values";
+
+
+
 /**
  * Quotas of `browser.storage.sync`. They are the same in Chrome, Edge and
  * Firefox. Chromium also exposes them on the API, which takes precedence
@@ -51,9 +55,6 @@ export const SAFETY = Object.freeze({
   reservedItems: 4,
 });
 
-/** Usage share from which the UI warns that sync is filling up. */
-export const CAPACITY_WARNING_RATIO = 0.7;
-
 /** Name of the alarm that flushes pending changes when no popup is open. */
 export const FLUSH_ALARM = "clave:flush";
 
@@ -72,11 +73,6 @@ export type TSyncQuotaConstants = {
   MAX_WRITE_OPERATIONS_PER_HOUR?: unknown;
 };
 
-function pick(value: unknown, fallback: number): number {
-  // Number.isFinite is false for anything that isn't a number.
-  return Number.isFinite(value) && (value as number) > 0 ? value as number : fallback;
-}
-
 /**
  * Reads the quotas the browser reports, falling back to the documented defaults.
  *
@@ -85,10 +81,10 @@ function pick(value: unknown, fallback: number): number {
  */
 export function resolveSyncLimits(area: TSyncQuotaConstants | undefined): TSyncLimits {
   return {
-    quotaBytes: pick(area?.QUOTA_BYTES, DEFAULT_SYNC_LIMITS.quotaBytes),
-    quotaBytesPerItem: pick(area?.QUOTA_BYTES_PER_ITEM, DEFAULT_SYNC_LIMITS.quotaBytesPerItem),
-    maxItems: pick(area?.MAX_ITEMS, DEFAULT_SYNC_LIMITS.maxItems),
-    writesPerMinute: pick(area?.MAX_WRITE_OPERATIONS_PER_MINUTE, DEFAULT_SYNC_LIMITS.writesPerMinute),
-    writesPerHour: pick(area?.MAX_WRITE_OPERATIONS_PER_HOUR, DEFAULT_SYNC_LIMITS.writesPerHour),
+    quotaBytes: positiveOr(area?.QUOTA_BYTES, DEFAULT_SYNC_LIMITS.quotaBytes),
+    quotaBytesPerItem: positiveOr(area?.QUOTA_BYTES_PER_ITEM, DEFAULT_SYNC_LIMITS.quotaBytesPerItem),
+    maxItems: positiveOr(area?.MAX_ITEMS, DEFAULT_SYNC_LIMITS.maxItems),
+    writesPerMinute: positiveOr(area?.MAX_WRITE_OPERATIONS_PER_MINUTE, DEFAULT_SYNC_LIMITS.writesPerMinute),
+    writesPerHour: positiveOr(area?.MAX_WRITE_OPERATIONS_PER_HOUR, DEFAULT_SYNC_LIMITS.writesPerHour),
   };
 }

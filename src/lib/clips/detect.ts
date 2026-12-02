@@ -1,9 +1,6 @@
 /** What a clip holds, as told from its content; each kind is also the tag it gets. */
 export type TClipKind = "email" | "link" | "number" | "password";
 
-/** The tags detection can add, so it can tell them from the ones written by hand. */
-export const KIND_TAGS: ReadonlyArray<TClipKind> = ["email", "link", "number", "password"];
-
 const EMAIL = /^[\w.%+-]+@[\w-]+(?:\.[\w-]+)+$/u;
 const LINK = /^(?:https?:\/\/|www\.)\S+$/iu;
 const NUMBER = /^[+-]?(?:\d[\d\s.,'_]*\d|\d)%?$/u;

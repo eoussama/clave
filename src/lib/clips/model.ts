@@ -115,6 +115,17 @@ export function normalizeContent(content: string): string {
 }
 
 /**
+ * Hides sensitive content behind dots, one per character, at most 30, so the
+ * row and the detail look alike without showing how long it really is past that.
+ *
+ * @param content The content.
+ * @returns The dots.
+ */
+export function maskContent(content: string): string {
+  return "•".repeat(Math.min(content.length, 30));
+}
+
+/**
  * Cleans up one tag: lowercase, without the separators that end a tag as it's typed.
  *
  * @param tag The tag as typed.

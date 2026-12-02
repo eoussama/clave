@@ -17,9 +17,7 @@ export default defineBackground(() => {
   // Firefox for Android has no context menus.
   const menus = browser.contextMenus as typeof browser.contextMenus | undefined;
 
-  const flush = (): void => {
-    repository.flush().catch((error: unknown) => console.error("[clave] Could not write pending changes.", error));
-  };
+  const flush = (): void => repository.flushInBackground();
 
   const setUp = (): void => {
     flush();

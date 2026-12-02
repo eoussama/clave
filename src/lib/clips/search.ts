@@ -22,9 +22,20 @@ export function searchWords(term: string): Array<string> {
  * @returns Whether the clip matches; every clip matches an empty search.
  */
 export function matchesSearch(clip: Pick<TClip, "title" | "content" | "tags" | "sensitive">, term: string): boolean {
+  return matchesWords(clip, searchWords(term));
+}
+
+/**
+ * Tells whether every word appears in a clip's title, tags or content (not a sensitive one's).
+ *
+ * @param clip The clip.
+ * @param words The search's words.
+ * @returns Whether the clip matches.
+ */
+function matchesWords(clip: Pick<TClip, "title" | "content" | "tags" | "sensitive">, words: ReadonlyArray<string>): boolean {
   const fields = [clip.title, ...clip.tags, ...(clip.sensitive ? [] : [clip.content])].map(field => field.toLowerCase());
 
-  return searchWords(term).every(word => fields.some(field => field.includes(word)));
+  return words.every(word => fields.some(field => field.includes(word)));
 }
 
 /**
@@ -35,5 +46,7 @@ export function matchesSearch(clip: Pick<TClip, "title" | "content" | "tags" | "
  * @returns The matching clips.
  */
 export function searchClips<T extends Pick<TClip, "title" | "content" | "tags" | "sensitive">>(clips: ReadonlyArray<T>, term: string): Array<T> {
-  return clips.filter(clip => matchesSearch(clip, term));
+  const words = searchWords(term);
+
+  return clips.filter(clip => matchesWords(clip, words));
 }

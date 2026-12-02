@@ -10,7 +10,7 @@
 
   import { detectKind, retag } from "../../../clips/detect";
   import { CLIP_LIMITS } from "../../../clips/limits";
-  import { normalizeContent } from "../../../clips/model";
+  import { maskContent, normalizeContent } from "../../../clips/model";
   import { shortcutFor } from "../../../shortcuts";
   import { formatMoment, wasEdited } from "../../../time";
   import Button from "../../controls/button.svelte";
@@ -126,7 +126,7 @@
   };
 
   const readonly = $derived(mode === "view");
-  // Sensitive content shows as dots, at most 30, until revealed.
+  // Sensitive content shows as dots until revealed.
   const hidden = $derived(initial.sensitive && !revealed);
   const contentInvalid = $derived(validated && normalizeContent(content).length === 0);
   const dirty = $derived(title !== initial.title
@@ -352,7 +352,7 @@
 
     <div class="detail__input detail__input--content">
       {#if hidden}
-        <Input name="content" readonly type="editor" label={i18n.t("item.hiddenContent")} value={"•".repeat(Math.min(initial.content.length, 30))} />
+        <Input name="content" readonly type="editor" label={i18n.t("item.hiddenContent")} value={maskContent(initial.content)} />
       {:else}
         <Input
           name="content"

@@ -204,9 +204,7 @@ export class ClipStore {
    * @returns Whether the PIN was right (always true when there is no PIN).
    */
   async unlock(pin: string): Promise<boolean> {
-    const stored = this.settings.pin;
-
-    if (stored !== null && !(await verifyPin(pin, stored))) {
+    if (!(await this.pinMatches(pin))) {
       return false;
     }
 
@@ -237,9 +235,7 @@ export class ClipStore {
    */
   // Stryker disable next-line StringLiteral: no PIN is the empty text, nor any other text that isn't a PIN.
   async setPin(pin: string, current = ""): Promise<boolean> {
-    const stored = this.settings.pin;
-
-    if (stored !== null && !(await verifyPin(current, stored))) {
+    if (!(await this.pinMatches(current))) {
       return false;
     }
 
@@ -257,9 +253,7 @@ export class ClipStore {
    * @returns Whether it was removed (false when the PIN is wrong).
    */
   async removePin(current: string): Promise<boolean> {
-    const stored = this.settings.pin;
-
-    if (stored !== null && !(await verifyPin(current, stored))) {
+    if (!(await this.pinMatches(current))) {
       return false;
     }
 
@@ -321,6 +315,18 @@ export class ClipStore {
     if (error !== null) {
       this.error = toError(error);
     }
+  }
+
+  /**
+   * Checks a PIN against the one set; with none set, any PIN does.
+   *
+   * @param pin The PIN entered.
+   * @returns Whether it matches.
+   */
+  private async pinMatches(pin: string): Promise<boolean> {
+    const stored = this.settings.pin;
+
+    return stored === null || verifyPin(pin, stored);
   }
 
   private async markUnlocked(): Promise<void> {

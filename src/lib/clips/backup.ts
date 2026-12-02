@@ -1,10 +1,11 @@
 import type { TClip, TClipFields } from "./model";
 import type { TTheme } from "./settings";
 
-import { isObject } from "@eoussama/core";
+import { isObject, tryCatchSync } from "@eoussama/core";
 
 import { ClipError } from "./errors";
 import { ID_PATTERN, normalizeContent, normalizeTags, normalizeTitle } from "./model";
+import { positiveOr } from "./values";
 
 
 
@@ -94,11 +95,6 @@ function fail(): never {
   throw new ClipError("invalid-backup");
 }
 
-function time(value: unknown, fallback: number): number {
-  // Number.isFinite is false for anything that isn't a number.
-  return Number.isFinite(value) && (value as number) > 0 ? value as number : fallback;
-}
-
 /**
  * Picks the `#words` out of a to-do, which Swift TODO uses as tags.
  *
@@ -110,6 +106,35 @@ export function hashTags(text: string): Array<string> {
 }
 
 /**
+ * Reads what every kind of backup entry has: its content, ID, times and
+ * whether it's kept on the device. The kind of backup supplies the rest.
+ *
+ * @param entry The entry.
+ * @param text Its content, as the backup holds it.
+ * @param now When the import happens, for missing times.
+ * @param rest The title, tags and sensitivity, from the entry and its cleaned content.
+ * @returns The clip, or `null` when it's unusable.
+ */
+function readEntry(entry: Record<string, unknown>, text: unknown, now: number, rest: (content: string) => Pick<TImportClip, "title" | "tags" | "sensitive">): TImportClip | null {
+  const content = typeof text === "string" ? normalizeContent(text) : "";
+
+  if (content.length === 0) {
+    return null;
+  }
+
+  const createdAt = positiveOr(entry.createdAt, now);
+
+  return {
+    id: typeof entry.id === "string" && ID_PATTERN.test(entry.id) ? entry.id : "",
+    content,
+    ...rest(content),
+    createdAt,
+    updatedAt: Math.max(positiveOr(entry.updatedAt, createdAt), createdAt),
+    keepOnDevice: entry.keepOnDevice === true,
+  };
+}
+
+/**
  * Reads a Clave backup entry.
  *
  * @param entry A clip from the backup.
@@ -117,28 +142,13 @@ export function hashTags(text: string): Array<string> {
  * @returns The clip, or `null` when it's unusable.
  */
 function readClaveClip(entry: unknown, now: number): TImportClip | null {
-  if (!isObject(entry) || typeof entry.content !== "string") {
-    return null;
-  }
-
-  const content = normalizeContent(entry.content);
-
-  if (content.length === 0) {
-    return null;
-  }
-
-  const createdAt = time(entry.createdAt, now);
-
-  return {
-    id: typeof entry.id === "string" && ID_PATTERN.test(entry.id) ? entry.id : "",
-    title: typeof entry.title === "string" ? normalizeTitle(entry.title) : "",
-    content,
-    tags: normalizeTags(Array.isArray(entry.tags) ? entry.tags : []),
-    sensitive: entry.sensitive === true,
-    createdAt,
-    updatedAt: Math.max(time(entry.updatedAt, createdAt), createdAt),
-    keepOnDevice: entry.keepOnDevice === true,
-  };
+  return isObject(entry)
+    ? readEntry(entry, entry.content, now, () => ({
+        title: typeof entry.title === "string" ? normalizeTitle(entry.title) : "",
+        tags: normalizeTags(Array.isArray(entry.tags) ? entry.tags : []),
+        sensitive: entry.sensitive === true,
+      }))
+    : null;
 }
 
 /**
@@ -150,28 +160,9 @@ function readClaveClip(entry: unknown, now: number): TImportClip | null {
  * @returns The clip, or `null` when it's unusable.
  */
 function readSwiftTodo(entry: unknown, now: number): TImportClip | null {
-  if (!isObject(entry) || typeof entry.text !== "string") {
-    return null;
-  }
-
-  const content = normalizeContent(entry.text);
-
-  if (content.length === 0) {
-    return null;
-  }
-
-  const createdAt = time(entry.createdAt, now);
-
-  return {
-    id: typeof entry.id === "string" && ID_PATTERN.test(entry.id) ? entry.id : "",
-    title: "",
-    content,
-    tags: normalizeTags(hashTags(content)),
-    sensitive: entry.hidden === true,
-    createdAt,
-    updatedAt: Math.max(time(entry.updatedAt, createdAt), createdAt),
-    keepOnDevice: entry.keepOnDevice === true,
-  };
+  return isObject(entry)
+    ? readEntry(entry, entry.text, now, content => ({ title: "", tags: normalizeTags(hashTags(content)), sensitive: entry.hidden === true }))
+    : null;
 }
 
 /**
@@ -189,14 +180,8 @@ export function parseBackup(text: string, now = Date.now()): TBackupPreview {
     fail();
   }
 
-  let raw: unknown = null;
-
-  try {
-    raw = JSON.parse(text);
-  }
-  catch {
-    // Not JSON: refused just below, like any other file that isn't a backup.
-  }
+  // Not JSON reads as `null`: refused just below, like any other file that isn't a backup.
+  const [, raw] = tryCatchSync<Error, unknown>(() => JSON.parse(text));
 
   if (!isObject(raw) || typeof raw.version !== "number") {
     fail();

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { CLIP_LIMITS } from "~/lib/clips/limits";
-import { clipKey, compareClips, createId, decodeClip, encodeClip, ID_PATTERN, idFromKey, isClipRecord, normalizeContent, normalizeTag, normalizeTags, normalizeTitle, readRecords } from "~/lib/clips/model";
+import { clipKey, compareClips, createId, decodeClip, encodeClip, ID_PATTERN, idFromKey, isClipRecord, maskContent, normalizeContent, normalizeTag, normalizeTags, normalizeTitle, readRecords } from "~/lib/clips/model";
 
 
 
@@ -114,5 +114,12 @@ describe("model edge cases", () => {
     expect(decodeClip("abc", { b: "body", c: 1, u: 1 }, "device").keepOnDevice).toBe(false);
     expect(decodeClip("abc", { b: "body", c: 1, u: 1, k: 1 }, "sync").keepOnDevice).toBe(false);
     expect(decodeClip("abc", { b: "body", c: 1, u: 1, k: 1 }, "device").keepOnDevice).toBe(true);
+  });
+});
+
+describe("hiding sensitive content", () => {
+  it("shows a dot per character, at most 30", () => {
+    expect(maskContent("abc")).toBe("•••");
+    expect(maskContent("x".repeat(80))).toBe("•".repeat(30));
   });
 });

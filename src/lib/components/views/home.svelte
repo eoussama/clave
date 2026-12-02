@@ -7,7 +7,7 @@
   import { tick } from "svelte";
   import { i18n } from "#i18n";
 
-  import { CLIP_LIMITS } from "../../clips/limits";
+  import { normalizeContent } from "../../clips/model";
   import { isTyping, shortcutFor } from "../../shortcuts";
   import Action from "../controls/action.svelte";
   import { createFlip, NEW_CLIP_KEY } from "../flip";
@@ -269,14 +269,14 @@
       return;
     }
 
-    const text = event.clipboardData?.getData("text/plain") ?? "";
+    const content = normalizeContent(event.clipboardData?.getData("text/plain") ?? "");
 
-    if (text.trim().length === 0) {
+    if (content.length === 0) {
       return;
     }
 
     event.preventDefault();
-    onCreate(text.slice(0, CLIP_LIMITS.maxContentLength));
+    onCreate(content);
   }
 
   /**

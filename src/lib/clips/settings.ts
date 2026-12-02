@@ -1,6 +1,6 @@
 import { isObject } from "@eoussama/core";
 
-import { same } from "./values";
+import { isOneOf, same } from "./values";
 
 
 
@@ -55,7 +55,7 @@ export function parseSettings(value: unknown): TSettings {
 
   return {
     pin: isPinHash(stored.pin) ? stored.pin : null,
-    theme: THEMES.includes(stored.theme as TTheme) ? stored.theme as TTheme : DEFAULT_SETTINGS.theme,
+    theme: isOneOf(THEMES, stored.theme) ? stored.theme : DEFAULT_SETTINGS.theme,
   };
 }
 

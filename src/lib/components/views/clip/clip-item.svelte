@@ -9,6 +9,7 @@
 
   import { ripple } from "../../../actions/ripple";
   import { detectKind } from "../../../clips/detect";
+  import { maskContent } from "../../../clips/model";
   import { scrollBehavior } from "../../../motion";
   import { formatAge, formatMoment } from "../../../time";
   import Button from "../../controls/button.svelte";
@@ -64,8 +65,7 @@
   const kind = $derived(clip.sensitive ? "locked" : detectKind(clip.content) ?? "text");
   const age = $derived(formatAge(clip.createdAt, Date.now()) ?? i18n.t("item.justNow"));
 
-  // Sensitive content shows as dots, at most 30.
-  const content = $derived(clip.sensitive && !visible ? "•".repeat(Math.min(clip.content.length, 30)) : clip.content);
+  const content = $derived(clip.sensitive && !visible ? maskContent(clip.content) : clip.content);
 
   /**
    * Asks for the PIN before sensitive content is shown or copied.

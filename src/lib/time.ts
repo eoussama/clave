@@ -6,7 +6,25 @@
  * @returns The date and time, like "Dec 1, 2026, 9:30 AM".
  */
 export function formatMoment(time: number, locale?: string): string {
-  return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(time);
+  return dateFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(time);
+}
+
+const formats = new Map<string, Intl.DateTimeFormat | Intl.NumberFormat>();
+
+/**
+ * A date formatter, built once per language and options.
+ *
+ * @param locale The language.
+ * @param options How to write the date.
+ * @returns The formatter.
+ */
+function dateFormat(locale: string | undefined, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = JSON.stringify(["date", locale, options]);
+  const format = formats.get(key) ?? new Intl.DateTimeFormat(locale, options);
+
+  formats.set(key, format);
+
+  return format as Intl.DateTimeFormat;
 }
 
 /**
@@ -31,7 +49,12 @@ const MINUTE = 60_000;
  * @returns The count with its unit.
  */
 function compact(value: number, unit: "minute" | "hour" | "day", locale: string | undefined): string {
-  return new Intl.NumberFormat(locale, { style: "unit", unit, unitDisplay: "narrow" }).format(value);
+  const key = JSON.stringify(["unit", locale, unit]);
+  const format = formats.get(key) ?? new Intl.NumberFormat(locale, { style: "unit", unit, unitDisplay: "narrow" });
+
+  formats.set(key, format);
+
+  return format.format(value);
 }
 
 /**
@@ -69,5 +92,5 @@ export function formatAge(time: number, now: number, locale?: string): string | 
 
   const sameYear = new Date(time).getFullYear() === new Date(now).getFullYear();
 
-  return new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", ...(sameYear ? {} : { year: "numeric" }) }).format(time);
+  return dateFormat(locale, { month: "short", day: "numeric", ...(sameYear ? {} : { year: "numeric" }) }).format(time);
 }

@@ -3,6 +3,7 @@ import type { TTheme } from "./clips/settings";
 import { tryCatchSync } from "@eoussama/core";
 
 import { THEMES } from "./clips/settings";
+import { isOneOf } from "./clips/values";
 
 
 
@@ -41,7 +42,7 @@ export function applyCachedTheme(root: HTMLElement, cache?: TThemeCache): void {
   // Stryker disable next-line OptionalChaining: with no cache, the throw is caught the same way.
   const [, cached] = tryCatchSync(() => cache?.getItem(CACHE_KEY) ?? null);
 
-  if (THEMES.includes(cached as TTheme)) {
-    applyTheme(root, cached as TTheme);
+  if (isOneOf(THEMES, cached)) {
+    applyTheme(root, cached);
   }
 }

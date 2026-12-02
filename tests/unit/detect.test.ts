@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { detectKind, KIND_TAGS, retag } from "~/lib/clips/detect";
+import { detectKind, retag } from "~/lib/clips/detect";
 
 
 
@@ -51,10 +51,6 @@ describe("detecting what a clip holds", () => {
   it("calls the rest plain text", () => {
     expect(detectKind("Groceries: milk, eggs")).toBeNull();
     expect(detectKind("   ")).toBeNull();
-  });
-
-  it("has a tag for every kind", () => {
-    expect(KIND_TAGS).toEqual(["email", "link", "number", "password"]);
   });
 });
 
