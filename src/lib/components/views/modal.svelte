@@ -1,3 +1,8 @@
+<script module lang="ts">
+  // The open dialogs, the last on top: only the top one answers Escape and Tab.
+  const stack: Array<string> = [];
+</script>
+
 <script lang="ts">
   import type { Snippet } from "svelte";
   import type { TFlip } from "../flip";
@@ -44,9 +49,12 @@
   onMount(() => {
     const previous = document.activeElement;
 
+    stack.push(uid);
     void tick().then(() => (dialog === undefined ? undefined : (firstField(dialog) ?? dialog).focus()));
 
     return () => {
+      stack.splice(stack.indexOf(uid), 1);
+
       if (previous instanceof HTMLElement && previous.isConnected) {
         previous.focus();
       }
@@ -54,11 +62,16 @@
   });
 
   /**
-   * Closes on Escape, and keeps Tab inside the dialog.
+   * Closes on Escape, and keeps Tab inside the dialog. Listens on the whole
+   * page, so it works even when focus fell out (a button that got disabled).
    *
    * @param event The key press.
    */
   function onKeyDown(event: KeyboardEvent): void {
+    if (stack.at(-1) !== uid) {
+      return;
+    }
+
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
@@ -73,6 +86,8 @@
   }
 </script>
 
+<svelte:window onkeydown={onKeyDown} />
+
 <div class="modal">
   <div
     bind:this={dialog}
@@ -81,7 +96,6 @@
     aria-modal="true"
     aria-labelledby={titleId}
     tabindex="-1"
-    onkeydown={onKeyDown}
     out:send|global={{ key: flipKey, duration: 400 }}
     in:receive|global={{ key: flipKey, duration: 400 }}
   >

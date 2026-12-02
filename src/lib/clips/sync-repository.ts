@@ -1,6 +1,7 @@
 import type { TSyncLimits, TSyncQuotaConstants } from "./limits";
 import type { TClip, TClipFields, TClipLocation, TClipRecord } from "./model";
 import type { TChangedArea, TClipPatch, TClipRepository, TClipSnapshot, TStorageMode, TStorageUsage } from "./repository";
+import type { TSettings } from "./settings";
 import type { TBudgetArea } from "./write-budget";
 
 import { isObject, tryCatch } from "@eoussama/core";
@@ -10,6 +11,7 @@ import { classifyStorageError, ClipError } from "./errors";
 import { FLUSH_ALARM, FLUSH_ALARM_DELAY_MINUTES, FLUSH_DEBOUNCE_MS, resolveSyncLimits, SAFETY } from "./limits";
 import { withLock } from "./lock";
 import { clipKey, compareClips, createId, decodeClip, encodeClip, idFromKey, isClipRecord, normalizeContent, normalizeTags, normalizeTitle, readRecords } from "./model";
+import { mergeSettings, mergeSettingsDoc, parseSettings, SETTINGS_KEY } from "./settings";
 import { areaBytes, itemBytes } from "./size";
 import { same } from "./values";
 import { WriteBudget } from "./write-budget";
@@ -46,9 +48,11 @@ export type TRepositoryOptions = {
 
 /**
  * A queued change. A delete notes the version it removes (`u`), so an edit
- * made since on another device isn't wiped out with it.
+ * made since on another device isn't wiped out with it. The settings document
+ * is queued under `@settings` (which can't clash with a clip ID), with the
+ * synced value it was changed from (`base`), to merge with edits made elsewhere.
  */
-type TOutboxEntry = { op: "put"; record: TClipRecord } | { op: "delete"; u?: number };
+type TOutboxEntry = { op: "put"; record: TClipRecord } | { op: "delete"; u?: number } | { op: "doc"; value: unknown; base?: unknown };
 type TOutbox = Record<string, TOutboxEntry>;
 
 type TState = {
@@ -58,6 +62,8 @@ type TState = {
   syncRecords: Map<string, TClipRecord>;
   deviceRecords: Map<string, TClipRecord>;
   outbox: TOutbox;
+  /** The settings document as it stands: pending, else synced, else the device copy. */
+  settings: unknown;
 };
 
 type TChange = {
@@ -86,6 +92,7 @@ type TFlushPlan = {
 };
 
 const OUTBOX_KEY = "outbox";
+const SETTINGS_ENTRY = `@${SETTINGS_KEY}`;
 const META_KEY = "meta";
 const SCHEMA_VERSION = 1;
 const LOCK_NAME = "clave:storage";
@@ -120,9 +127,13 @@ function deleteOvertaken(entry: { u?: number }, synced: TClipRecord | undefined)
   return synced !== undefined && synced.u > (entry.u ?? Number.POSITIVE_INFINITY);
 }
 
-function isOutboxEntry(value: unknown): value is TOutboxEntry {
+function isOutboxEntry(id: string, value: unknown): value is TOutboxEntry {
   if (!isObject(value)) {
     return false;
+  }
+
+  if (id === SETTINGS_ENTRY) {
+    return value.op === "doc" && "value" in value;
   }
 
   return (value.op === "delete" && (value.u === undefined || Number.isFinite(value.u))) || (value.op === "put" && isClipRecord(value.record));
@@ -133,7 +144,7 @@ function readOutbox(value: unknown): TOutbox {
 
   if (isObject(value)) {
     for (const [id, entry] of Object.entries(value)) {
-      if (isOutboxEntry(entry)) {
+      if (isOutboxEntry(id, entry)) {
         outbox[id] = entry;
       }
     }
@@ -316,6 +327,17 @@ export class SyncClipRepository implements TClipRepository {
   }
 
   /**
+   * Changes some settings, keeping any this version doesn't know. They sync
+   * like clips, and are merged key by key with changes made on another device.
+   *
+   * @param patch The settings to change.
+   * @returns Once saved.
+   */
+  async saveSettings(patch: Partial<TSettings>): Promise<void> {
+    await this.mutate(state => ({ settings: mergeSettings(state.settings, patch) }));
+  }
+
+  /**
    * Writes pending changes to sync now, as far as the limits allow, and
    * moves device-only clips to sync when there is room.
    *
@@ -346,7 +368,7 @@ export class SyncClipRepository implements TClipRepository {
         return;
       }
 
-      if (Object.keys(changes).some(key => key === OUTBOX_KEY || idFromKey(key) !== null)) {
+      if (Object.keys(changes).some(key => key === OUTBOX_KEY || key === SETTINGS_KEY || idFromKey(key) !== null)) {
         listener(area);
       }
     };
@@ -382,12 +404,17 @@ export class SyncClipRepository implements TClipRepository {
       }
     }
 
+    const outbox = readOutbox(local[OUTBOX_KEY]);
+    const pending = outbox[SETTINGS_ENTRY];
+
     return {
       mode,
       sync,
       syncRecords: readRecords(sync),
       deviceRecords: readRecords(local),
-      outbox: readOutbox(local[OUTBOX_KEY]),
+      outbox,
+      // A pending change shows merged with whatever another device has synced since.
+      settings: pending?.op === "doc" ? mergeSettingsDoc(pending.value, pending.base, sync[SETTINGS_KEY]) : (SETTINGS_KEY in sync ? sync[SETTINGS_KEY] : local[SETTINGS_KEY]),
     };
   }
 
@@ -428,6 +455,7 @@ export class SyncClipRepository implements TClipRepository {
 
     return {
       clips,
+      settings: parseSettings(state.settings),
       status: {
         mode: state.mode,
         pending: Object.keys(state.outbox).length,
@@ -446,7 +474,7 @@ export class SyncClipRepository implements TClipRepository {
     let items = Object.keys(state.sync).length;
 
     for (const [id, entry] of Object.entries(state.outbox)) {
-      const key = clipKey(id);
+      const key = entry.op === "doc" ? SETTINGS_KEY : clipKey(id);
       const existing = syncedBytes(state, key);
 
       if (entry.op === "delete") {
@@ -454,7 +482,7 @@ export class SyncClipRepository implements TClipRepository {
         items -= existing > 0 ? 1 : 0;
       }
       else {
-        bytes += itemBytes(key, entry.record) - existing;
+        bytes += itemBytes(key, entry.op === "doc" ? entry.value : entry.record) - existing;
         items += existing > 0 ? 0 : 1;
       }
     }
@@ -514,20 +542,35 @@ export class SyncClipRepository implements TClipRepository {
   // Writes
 
   // Applies changes inside the storage lock, then schedules a flush.
-  private async mutate(plan: (state: TState) => Array<TChange>): Promise<void> {
+  private async mutate(plan: (state: TState) => Array<TChange> | { changes?: Array<TChange>; settings?: unknown }): Promise<void> {
     let changed = false;
 
     await withLock(LOCK_NAME, async () => {
       const state = await this.readState();
-      const changes = plan(state);
+      const planned = plan(state);
+      const { changes = [], settings } = Array.isArray(planned) ? { changes: planned } : planned;
 
-      if (changes.length === 0) {
+      if (changes.length === 0 && settings === undefined) {
         return;
       }
 
       const outbox = { ...state.outbox };
       const localSet: Record<string, unknown> = {};
       const localRemove: Array<string> = [];
+
+      if (settings !== undefined) {
+        // With sync off, a device copy too; the queue carries it to sync once sync is back.
+        if (state.mode === "local") {
+          localSet[SETTINGS_KEY] = settings;
+        }
+
+        // The synced value this change is relative to, to merge against at flush time. A change on top
+        // of a pending one was made to a view that already merged in what sync holds now.
+        const previous = state.outbox[SETTINGS_ENTRY];
+        const unknown = state.mode === "local" || (previous?.op === "doc" && previous.base === undefined);
+
+        outbox[SETTINGS_ENTRY] = { op: "doc", value: settings, base: unknown ? undefined : state.sync[SETTINGS_KEY] ?? null };
+      }
 
       for (const { id, record, location } of changes) {
         const key = clipKey(id);
@@ -686,6 +729,18 @@ export class SyncClipRepository implements TClipRepository {
 
     const entries = Object.entries(state.outbox);
 
+    // The settings are tiny and always go to sync, ahead of clips.
+    for (const [, entry] of entries) {
+      if (entry.op === "doc") {
+        const previous = syncedBytes(state, SETTINGS_KEY);
+        const value = mergeSettingsDoc(entry.value, entry.base, state.sync[SETTINGS_KEY]);
+
+        plan.toSet[SETTINGS_KEY] = value;
+        bytes += itemBytes(SETTINGS_KEY, value) - previous;
+        items += previous > 0 ? 0 : 1;
+      }
+    }
+
     // Deletions first, so they free space for the rest.
     for (const [id, entry] of entries) {
       if (entry.op === "delete") {
@@ -800,6 +855,11 @@ export class SyncClipRepository implements TClipRepository {
         localSet[clipKey(id)] = entry.record;
       }
       else {
+        // Deletions and settings wait in the queue for sync to come back; settings get a device copy.
+        if (entry.op === "doc") {
+          localSet[SETTINGS_KEY] = entry.value;
+        }
+
         outbox[id] = entry;
       }
     }

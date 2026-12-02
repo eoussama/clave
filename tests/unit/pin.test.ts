@@ -1,0 +1,98 @@
+import { describe, expect, it } from "vitest";
+
+import { isPinHash, mergeSettings, mergeSettingsDoc, parseSettings } from "~/lib/clips/settings";
+import { hashPin, isValidPin, PIN_LIMITS, verifyPin } from "~/lib/pin";
+import { isUnlocked, lock, unlock, UNLOCK_MS } from "~/lib/unlock";
+
+import { memoryArea } from "./helpers";
+
+
+
+describe("pin", () => {
+  it("accepts PINs within the length limits", () => {
+    expect(isValidPin("1".repeat(PIN_LIMITS.minLength))).toBe(true);
+    expect(isValidPin("1".repeat(PIN_LIMITS.maxLength))).toBe(true);
+    expect(isValidPin("123")).toBe(false);
+    expect(isValidPin("1".repeat(PIN_LIMITS.maxLength + 1))).toBe(false);
+  });
+
+  it("stores a salted hash, never the PIN, and checks PINs against it", async () => {
+    const stored = await hashPin("4821", 1_000);
+
+    expect(stored.iterations).toBe(1_000);
+    expect(JSON.stringify(stored)).not.toContain("4821");
+    expect(await verifyPin("4821", stored)).toBe(true);
+    expect(await verifyPin("4822", stored)).toBe(false);
+    expect(await verifyPin("", stored)).toBe(false);
+  });
+
+  it("salts every hash differently", async () => {
+    const [one, two] = await Promise.all([hashPin("same", 1_000), hashPin("same", 1_000)]);
+
+    expect(one.salt).not.toBe(two.salt);
+    expect(one.hash).not.toBe(two.hash);
+  });
+
+  it("refuses a stored hash of the wrong length", async () => {
+    const stored = await hashPin("4821", 1_000);
+
+    expect(await verifyPin("4821", { ...stored, hash: btoa("short") })).toBe(false);
+    expect(await verifyPin("4821", { ...stored, hash: btoa("x".repeat(40)) })).toBe(false);
+  });
+
+  it("uses a costly hash by default", async () => {
+    expect((await hashPin("4821")).iterations).toBeGreaterThanOrEqual(300_000);
+  }, 20_000);
+});
+
+describe("settings", () => {
+  const pin = { salt: "c2FsdA==", hash: "aGFzaA==", iterations: 10 };
+
+  it("reads settings, with defaults for anything missing or malformed", () => {
+    expect(parseSettings({ pin })).toEqual({ pin });
+    expect(parseSettings({ pin: { salt: 1 } })).toEqual({ pin: null });
+    expect(parseSettings("nonsense")).toEqual({ pin: null });
+    expect(isPinHash({ ...pin, iterations: 0 })).toBe(false);
+    expect(isPinHash({ ...pin, iterations: 1.5 })).toBe(false);
+  });
+
+  it("keeps settings this version doesn't know when changing others", () => {
+    expect(mergeSettings({ future: true, pin }, { pin: null })).toEqual({ future: true, pin: null });
+    expect(mergeSettings(undefined, { pin })).toEqual({ pin });
+  });
+
+  it("merges a change made here with changes made on another device since", () => {
+    const base = { a: 1, b: 1, c: 1 };
+    const local = { a: 2, b: 1 };
+    const remote = { a: 1, b: 3, c: 1, d: 4 };
+
+    // Changed here wins, changed there stays, deleted here goes, added there stays.
+    expect(mergeSettingsDoc(local, base, remote)).toEqual({ a: 2, b: 3, d: 4 });
+  });
+
+  it("writes the local value when there is nothing to merge with", () => {
+    const local = { a: 1 };
+
+    expect(mergeSettingsDoc(local, undefined, { a: 2 })).toBe(local);
+    expect(mergeSettingsDoc(local, {}, undefined)).toBe(local);
+    expect(mergeSettingsDoc(local, { a: 0 }, { a: 0 })).toBe(local);
+    expect(mergeSettingsDoc("broken", { a: 0 }, { a: 2 })).toBe("broken");
+    expect(mergeSettingsDoc(local, null, { a: 2, b: 3 })).toEqual({ a: 1, b: 3 });
+  });
+});
+
+describe("unlock", () => {
+  it("unlocks for a while, then locks again, or on request", async () => {
+    const session = memoryArea("session");
+
+    expect(await isUnlocked(session, 1_000)).toBe(false);
+
+    await unlock(session, 1_000);
+    expect(await isUnlocked(session, 1_000 + UNLOCK_MS - 1)).toBe(true);
+    expect(await isUnlocked(session, 1_000 + UNLOCK_MS)).toBe(false);
+
+    await unlock(session, 1_000);
+    await lock(session);
+    expect(await isUnlocked(session, 1_000)).toBe(false);
+  });
+});

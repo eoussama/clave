@@ -11,6 +11,8 @@
   import ClipDetail from "./clip/clip-detail.svelte";
   import ClipList from "./clip/clip-list.svelte";
   import Overlay from "./overlay.svelte";
+  import PinPrompt from "./pin-prompt.svelte";
+  import Settings from "./settings.svelte";
   import Shortcuts from "./shortcuts.svelte";
 
 
@@ -28,9 +30,37 @@
     oncopy: (clip: TClip) => void;
     /** Shows the keyboard shortcuts. */
     helpOpen?: boolean;
+    /** Shows the settings. */
+    settingsOpen?: boolean;
+    /** Sensitive clips need the PIN before they are shown, copied or edited. */
+    locked?: boolean;
+    /** Whether a PIN is set. */
+    pinSet?: boolean;
+    /** Checks the PIN and unlocks sensitive clips. @returns whether it was right. */
+    onunlock?: (pin: string) => Promise<boolean>;
+    /** Sets or changes the PIN. @returns false when the current PIN is wrong. */
+    onsetpin?: (pin: string, current: string) => Promise<boolean>;
+    /** Removes the PIN. @returns false when the PIN is wrong. */
+    onremovepin?: (current: string) => Promise<boolean>;
+    /** Removes a forgotten PIN with the sensitive clips. */
+    onresetpin?: () => Promise<void>;
   };
 
-  let { clips, oncreate, onupdate, ondelete, oncopy, helpOpen = $bindable(false) }: TProps = $props();
+  let {
+    clips,
+    oncreate,
+    onupdate,
+    ondelete,
+    oncopy,
+    helpOpen = $bindable(false),
+    settingsOpen = $bindable(false),
+    locked = false,
+    pinSet = false,
+    onunlock = async () => true,
+    onsetpin = async () => true,
+    onremovepin = async () => true,
+    onresetpin = async () => {},
+  }: TProps = $props();
 
   /** How long a clip just saved stays highlighted. */
   const HIGHLIGHT_MS = 2_000;
@@ -45,6 +75,31 @@
   // Where focus goes once the detail closes: a clip's row, or the new clip action.
   let focusTarget: string | null = null;
   let root = $state<HTMLElement>();
+  // The answer to an open PIN prompt.
+  let pinResolver = $state<((unlocked: boolean) => void) | null>(null);
+
+  /**
+   * Makes sure sensitive content may be used: right away when unlocked, else once the PIN is entered.
+   *
+   * @returns Whether it may be used.
+   */
+  async function requestReveal(): Promise<boolean> {
+    if (!locked) {
+      return true;
+    }
+
+    return new Promise(resolve => (pinResolver = resolve));
+  }
+
+  /**
+   * Closes the PIN prompt with its answer.
+   *
+   * @param unlocked Whether the PIN was right.
+   */
+  function answerPin(unlocked: boolean): void {
+    pinResolver?.(unlocked);
+    pinResolver = null;
+  }
 
   /**
    * Opens a clip.
@@ -105,7 +160,7 @@
    * @param event The key press.
    */
   function onKeyDown(event: KeyboardEvent): void {
-    const action = shortcutFor(event, { typing: isTyping(document.activeElement), dialog: modalVisible || helpOpen });
+    const action = shortcutFor(event, { typing: isTyping(document.activeElement), dialog: modalVisible || helpOpen || settingsOpen || pinResolver !== null });
 
     switch (action) {
       case "new":
@@ -135,8 +190,7 @@
 
         if (clip !== undefined) {
           event.preventDefault();
-          onView(clip);
-          modalMode = "update";
+          void editClip(clip);
         }
 
         break;
@@ -150,6 +204,21 @@
       default:
         break;
     }
+  }
+
+  /**
+   * Opens a clip to change it; a sensitive one asks for the PIN first.
+   *
+   * @param clip The clip.
+   * @returns Once open, or right away when the PIN wasn't given.
+   */
+  async function editClip(clip: TClip): Promise<void> {
+    if (clip.sensitive && !(await requestReveal())) {
+      return;
+    }
+
+    onView(clip);
+    modalMode = "update";
   }
 
   /** Opens an empty clip to fill in. */
@@ -224,6 +293,7 @@
       openId={modalVisible ? selectedClip?.id ?? null : null}
       onview={onView}
       {oncopy}
+      onreveal={requestReveal}
       {send}
       {receive}
       highlight={highlightId}
@@ -232,7 +302,39 @@
 
   {#if modalVisible}
     <Overlay block>
-      <ClipDetail {receive} {send} bind:mode={modalMode} clip={selectedClip} onsave={onSave} onclose={onClose} ondelete={() => void onDelete()} />
+      <ClipDetail
+        {receive}
+        {send}
+        bind:mode={modalMode}
+        clip={selectedClip}
+        onsave={onSave}
+        onclose={onClose}
+        ondelete={() => void onDelete()}
+        onreveal={requestReveal}
+      />
+    </Overlay>
+  {/if}
+
+  {#if settingsOpen}
+    <Overlay block>
+      <Settings {pinSet} {onsetpin} {onremovepin} {onresetpin} onclose={() => (settingsOpen = false)} />
+    </Overlay>
+  {/if}
+
+  {#if pinResolver !== null}
+    <Overlay block>
+      <PinPrompt
+        onsubmit={async (pin) => {
+          const ok = await onunlock(pin);
+
+          if (ok) {
+            answerPin(true);
+          }
+
+          return ok;
+        }}
+        oncancel={() => answerPin(false)}
+      />
     </Overlay>
   {/if}
 

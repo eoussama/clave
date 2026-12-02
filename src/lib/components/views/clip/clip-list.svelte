@@ -21,6 +21,8 @@
     onview?: (clip: TClip) => void;
     /** Called when a clip's content should be copied. */
     oncopy?: (clip: TClip) => void;
+    /** Asks for the PIN before sensitive content is shown or copied. */
+    onreveal?: () => Promise<boolean>;
     /** The outgoing half of the crossfade from a row into its clip's detail. */
     send?: TFlip;
     /** The incoming half of the crossfade from a clip's detail back into its row. */
@@ -29,7 +31,7 @@
     highlight?: string | null;
   };
 
-  const { clips, openId = null, onview, oncopy, send, receive, highlight = null }: TProps = $props();
+  const { clips, openId = null, onview, oncopy, onreveal, send, receive, highlight = null }: TProps = $props();
 
   let searchTerm = $state("");
 
@@ -70,7 +72,7 @@
         <ul class="clips-items" aria-label={i18n.t("list.label")}>
           {#each shownClips as clip (clip.id)}
             <li class="clips-item" in:slide out:slide>
-              <ClipItem {clip} {onview} {oncopy} {send} {receive} highlighted={clip.id === highlight} />
+              <ClipItem {clip} {onview} {oncopy} {onreveal} {send} {receive} highlighted={clip.id === highlight} />
             </li>
           {/each}
 

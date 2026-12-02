@@ -19,6 +19,8 @@
     onview?: (clip: TClip) => void;
     /** Called when the clip's content should be copied. */
     oncopy?: (clip: TClip) => void;
+    /** Asks for the PIN before sensitive content is shown or copied. @returns whether it may be. */
+    onreveal?: () => Promise<boolean>;
     /** The outgoing half of the crossfade that morphs the row into the clip's detail. */
     send?: TFlip;
     /** The incoming half of the crossfade that morphs the clip's detail back into the row. */
@@ -27,7 +29,7 @@
     highlighted?: boolean;
   };
 
-  const { clip, onview, oncopy, send = NO_FLIP, receive = NO_FLIP, highlighted = false }: TProps = $props();
+  const { clip, onview, oncopy, onreveal, send = NO_FLIP, receive = NO_FLIP, highlighted = false }: TProps = $props();
 
   let visible = $state(false);
   let copied = $state(false);
@@ -46,22 +48,25 @@
   const content = $derived(clip.sensitive && !visible ? "•".repeat(Math.min(clip.content.length, 30)) : clip.content);
 
   /**
-   * Asks for the password before sensitive content is shown or copied.
+   * Asks for the PIN before sensitive content is shown or copied.
    *
    * @returns Whether the content may be used.
    */
-  function canReveal(): boolean {
+  async function canReveal(): Promise<boolean> {
     if (!visible && clip.sensitive) {
-      // eslint-disable-next-line no-alert -- a stopgap until clips get a real PIN.
-      return prompt("Password") === "123";
+      return (await onreveal?.()) ?? true;
     }
 
     return true;
   }
 
-  /** Copies the content, then shows a check for a second. */
-  function onCopy(): void {
-    if (!canReveal()) {
+  /**
+   * Copies the content, then shows a check for a second.
+   *
+   * @returns Once copied, or right away when the PIN wasn't given.
+   */
+  async function onCopy(): Promise<void> {
+    if (!(await canReveal())) {
       return;
     }
 
@@ -71,10 +76,17 @@
     setTimeout(() => (copied = false), 1_000);
   }
 
-  /** Shows or hides sensitive content. */
-  function onVisibilityToggle(): void {
-    if (canReveal()) {
-      visible = !visible;
+  /**
+   * Shows or hides sensitive content; showing it asks for the PIN.
+   *
+   * @returns Once done.
+   */
+  async function onVisibilityToggle(): Promise<void> {
+    if (visible) {
+      visible = false;
+    }
+    else if (await canReveal()) {
+      visible = true;
     }
   }
 </script>
@@ -131,7 +143,7 @@
               color="primary"
               icon={visible ? "visibilityOff" : "visibility"}
               ariaLabel={i18n.t("item.visibility")}
-              onclick={onVisibilityToggle}
+              onclick={() => void onVisibilityToggle()}
             />
           </span>
         </div>
@@ -142,11 +154,11 @@
       <div class="clip__control clip__control--copy">
         {#if copied}
           <span class="clip__control-element" in:fly={{ y: 15, duration: 200 }} out:fly={{ y: -15, duration: 200 }}>
-            <Button ripple icon="check" ariaLabel={i18n.t("item.copied")} size="small" variant="text" color="primary" onclick={onCopy} />
+            <Button ripple icon="check" ariaLabel={i18n.t("item.copied")} size="small" variant="text" color="primary" onclick={() => void onCopy()} />
           </span>
         {:else}
           <span class="clip__control-element" in:fly={{ y: 15, duration: 200 }} out:fly={{ y: -15, duration: 200 }}>
-            <Button ripple icon="contentCopy" ariaLabel={i18n.t("item.copy")} size="small" variant="text" color="primary" onclick={onCopy} />
+            <Button ripple icon="contentCopy" ariaLabel={i18n.t("item.copy")} size="small" variant="text" color="primary" onclick={() => void onCopy()} />
           </span>
         {/if}
       </div>

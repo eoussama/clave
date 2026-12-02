@@ -1,4 +1,5 @@
 import type { TClip, TClipFields } from "./model";
+import type { TSettings } from "./settings";
 
 
 
@@ -33,6 +34,7 @@ export type TStorageStatus = {
 export type TClipSnapshot = {
   /** In display order. */
   clips: Array<TClip>;
+  settings: TSettings;
   status: TStorageStatus;
 };
 
@@ -54,6 +56,8 @@ export type TClipRepository = {
    * device for good; turning it on fails with `sync-full` when it doesn't fit.
    */
   setSynced: (id: string, synced: boolean) => Promise<void>;
+  /** Changes some settings, keeping any this version doesn't know. */
+  saveSettings: (patch: Partial<TSettings>) => Promise<void>;
   /** Writes pending changes to sync now, as far as the limits allow. */
   flush: () => Promise<void>;
   /** Calls `listener` when stored clips change in any extension context or on another device. */

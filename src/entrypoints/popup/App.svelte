@@ -17,12 +17,13 @@
 
 
 
-  const store = new ClipStore(createClipRepository());
+  const store = new ClipStore(createClipRepository(), { session: browser.storage.session });
   const version = browser.runtime.getManifest().version;
 
   // Read out by screen readers when it changes.
   let announcement = $state("");
   let helpOpen = $state(false);
+  let settingsOpen = $state(false);
 
   onMount(() => {
     let stop: (() => void) | undefined;
@@ -85,6 +86,18 @@
   <Loader loading={!store.ready}>
     <Head>
       {#snippet controls()}
+        <Tip message={i18n.t("settings.title")} position="left">
+          <Button
+            ripple
+            icon="settings"
+            ariaLabel={i18n.t("settings.title")}
+            size="small"
+            variant="fill"
+            color="primary"
+            onclick={() => (settingsOpen = true)}
+          />
+        </Tip>
+
         <Tip message={i18n.t("shortcuts.title")} position="left">
           <Button
             ripple
@@ -100,7 +113,21 @@
     </Head>
 
     <main class="body">
-      <Home bind:helpOpen clips={store.clips} oncreate={onCreate} onupdate={onUpdate} ondelete={onDelete} oncopy={onCopy} />
+      <Home
+        bind:helpOpen
+        bind:settingsOpen
+        clips={store.clips}
+        locked={store.locked}
+        pinSet={store.settings.pin !== null}
+        oncreate={onCreate}
+        onupdate={onUpdate}
+        ondelete={onDelete}
+        oncopy={onCopy}
+        onunlock={async pin => store.unlock(pin)}
+        onsetpin={async (pin, current) => store.setPin(pin, current)}
+        onremovepin={async current => store.removePin(current)}
+        onresetpin={async () => store.resetPin()}
+      />
     </main>
   </Loader>
 

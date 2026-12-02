@@ -1,0 +1,238 @@
+<script lang="ts">
+  import type { Snippet } from "svelte";
+
+  import { i18n } from "#i18n";
+
+  import { isValidPin, PIN_LIMITS } from "../../pin";
+  import Button from "../controls/button.svelte";
+  import Input from "../controls/input.svelte";
+  import Modal from "./modal.svelte";
+
+
+
+  type TProps = {
+    /** Whether a PIN guards sensitive clips. */
+    pinSet: boolean;
+    /** Sets or changes the PIN. @returns false when the current PIN is wrong. */
+    onsetpin: (pin: string, current: string) => Promise<boolean>;
+    /** Removes the PIN. @returns false when the PIN is wrong. */
+    onremovepin: (current: string) => Promise<boolean>;
+    /** Removes a forgotten PIN along with the sensitive clips it guarded. */
+    onresetpin: () => Promise<void>;
+    onclose?: () => void;
+    /** More sections, under the PIN. */
+    children?: Snippet;
+  };
+
+  const { pinSet, onsetpin, onremovepin, onresetpin, onclose, children }: TProps = $props();
+
+  let current = $state("");
+  let pin = $state("");
+  let confirm = $state("");
+  let error = $state("");
+  let saved = $state("");
+  let busy = $state(false);
+  let confirmingReset = $state(false);
+
+  /** Empties the fields, after a change. */
+  function clear(): void {
+    current = "";
+    pin = "";
+    confirm = "";
+  }
+
+  /**
+   * Sets or changes the PIN, once the new one is valid and typed twice the same.
+   *
+   * @returns Once done.
+   */
+  async function onSave(): Promise<void> {
+    saved = "";
+
+    if (!isValidPin(pin)) {
+      error = i18n.t("settings.pinLength", [PIN_LIMITS.minLength, PIN_LIMITS.maxLength]);
+
+      return;
+    }
+
+    if (pin !== confirm) {
+      error = i18n.t("settings.pinMismatch");
+
+      return;
+    }
+
+    busy = true;
+
+    // Read before saving: once saved, a PIN is set either way.
+    const changing = pinSet;
+    const ok = await onsetpin(pin, current);
+
+    busy = false;
+    error = ok ? "" : i18n.t("pin.wrong");
+
+    if (ok) {
+      saved = i18n.t(changing ? "settings.pinChanged" : "settings.pinSet");
+      clear();
+    }
+  }
+
+  /**
+   * Removes the PIN, once the current one is given.
+   *
+   * @returns Once done.
+   */
+  async function onRemove(): Promise<void> {
+    saved = "";
+    busy = true;
+
+    const ok = await onremovepin(current);
+
+    busy = false;
+    error = ok ? "" : i18n.t("pin.wrong");
+
+    if (ok) {
+      saved = i18n.t("settings.pinRemoved");
+      clear();
+    }
+  }
+
+  /**
+   * Resets a forgotten PIN on the second click: the sensitive clips go with it.
+   *
+   * @returns Once done.
+   */
+  async function onReset(): Promise<void> {
+    if (!confirmingReset) {
+      confirmingReset = true;
+
+      return;
+    }
+
+    confirmingReset = false;
+    busy = true;
+    await onresetpin();
+    busy = false;
+    error = "";
+    saved = i18n.t("settings.pinRemoved");
+    clear();
+  }
+</script>
+
+<Modal title={i18n.t("settings.title")} onclose={() => onclose?.()}>
+  <section class="settings__section" aria-labelledby="settings-pin">
+    <h3 class="settings__heading" id="settings-pin">{i18n.t("settings.pin")}</h3>
+    <p class="settings__hint">{i18n.t(pinSet ? "settings.pinOn" : "settings.pinOff")}</p>
+
+    <div class="settings__fields">
+      {#if pinSet}
+        <Input name="current-pin" type="password" label={i18n.t("settings.currentPin")} maxlength={PIN_LIMITS.maxLength} disabled={busy} bind:value={current} />
+      {/if}
+
+      <Input name="new-pin" type="password" label={i18n.t("settings.newPin")} maxlength={PIN_LIMITS.maxLength} disabled={busy} bind:value={pin} />
+      <Input
+        name="confirm-pin"
+        type="password"
+        label={i18n.t("settings.confirmPin")}
+        maxlength={PIN_LIMITS.maxLength}
+        disabled={busy}
+        error={error.length > 0}
+        errorMsg={error}
+        bind:value={confirm}
+      />
+    </div>
+
+    {#if saved.length > 0}
+      <p class="settings__saved" role="status">{saved}</p>
+    {/if}
+
+    <div class="settings__actions">
+      {#if pinSet}
+        <Button ripple label={i18n.t("settings.removePin")} variant="outline" color="failure" size="small" disabled={busy || current.length === 0} onclick={() => void onRemove()} />
+      {/if}
+
+      <Button
+        ripple
+        icon="lock"
+        label={i18n.t(pinSet ? "settings.changePin" : "settings.setPin")}
+        variant="fill"
+        color="primary"
+        size="small"
+        loading={busy}
+        disabled={pin.length === 0 || confirm.length === 0}
+        onclick={() => void onSave()}
+      />
+    </div>
+
+    {#if pinSet}
+      <div class="settings__forgot">
+        <Button
+          label={i18n.t(confirmingReset ? "settings.resetConfirm" : "settings.forgotPin")}
+          variant="text"
+          color={confirmingReset ? "failure" : "plain"}
+          size="small"
+          shine={confirmingReset}
+          disabled={busy}
+          onclick={() => void onReset()}
+        />
+      </div>
+    {/if}
+  </section>
+
+  {@render children?.()}
+</Modal>
+
+<style lang="scss">
+  .settings {
+    &__section {
+      margin-bottom: 16px;
+    }
+
+    &__heading {
+      margin-bottom: 2px;
+
+      font-size: 12px;
+      text-transform: uppercase;
+      font-weight: var(--font-weight-bold);
+      color: var(--color-primary-strong);
+    }
+
+    &__hint {
+      margin-bottom: 8px;
+
+      font-size: 12px;
+      color: var(--color-text);
+    }
+
+    &__fields {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+
+      :global(.input) {
+        display: block;
+      }
+    }
+
+    &__saved {
+      margin-top: 6px;
+
+      font-size: 12px;
+      color: var(--color-success-strong);
+    }
+
+    &__actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+
+      margin-top: 10px;
+    }
+
+    &__forgot {
+      display: flex;
+      justify-content: flex-end;
+
+      margin-top: 4px;
+    }
+  }
+</style>

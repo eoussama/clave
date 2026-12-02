@@ -3,6 +3,7 @@ extDescription: The only clipboard manager that matters.
 commandOpen: Open Clave
 
 common:
+  cancel: Cancel
   clickMe: Click Me!
   close: Close
   loading: Loading...
@@ -71,6 +72,33 @@ shortcuts:
   save: Save the clip being written
   help: Show these shortcuts
   open: Open Clave from any page
+
+pin:
+  title: Enter your PIN
+  hint: This clip is sensitive. Enter your PIN to show, copy or edit it.
+  label: PIN
+  unlock: Unlock
+  checking: Checking...
+  wrong: Wrong PIN
+
+settings:
+  title: Settings
+  pin: PIN
+  pinOn: Sensitive clips ask for your PIN before they are shown, copied or edited.
+  pinOff: Set a PIN to lock sensitive clips. They will ask for it before they are shown, copied or edited.
+  currentPin: Current PIN
+  newPin: New PIN
+  confirmPin: New PIN again
+  setPin: Set PIN
+  changePin: Change PIN
+  removePin: Remove PIN
+  pinSet: PIN set. Sensitive clips are locked.
+  pinChanged: PIN changed.
+  pinRemoved: PIN removed.
+  pinLength: Use $1 to $2 characters.
+  pinMismatch: The two PINs are not the same.
+  forgotPin: Forgot your PIN?
+  resetConfirm: Click again to remove the PIN and delete the sensitive clips
 
 tags:
   placeholder: New tag...

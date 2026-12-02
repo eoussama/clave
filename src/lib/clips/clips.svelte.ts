@@ -1,13 +1,27 @@
+import type { TSessionArea } from "../unlock";
 import type { TClip, TClipFields } from "./model";
 import type { TClipPatch, TClipRepository, TStorageStatus } from "./repository";
+import type { TSettings } from "./settings";
 
 import { toError, tryCatch } from "@eoussama/core";
 
+import { hashPin, PIN_ITERATIONS, verifyPin } from "../pin";
+import { isUnlocked, lock, unlock } from "../unlock";
 import { DEFAULT_SYNC_LIMITS } from "./limits";
+import { DEFAULT_SETTINGS } from "./settings";
 
 
 
 const REFRESH_DEBOUNCE_MS = 30;
+
+export type TStoreOptions = {
+  /** Keeps the PIN unlock between openings of the popup; without it, unlocking lasts while the popup is open. */
+  session?: TSessionArea;
+  /** Clock, replaceable in tests. */
+  now?: () => number;
+  /** PBKDF2 rounds for new PINs; lower only in tests. */
+  pinIterations?: number;
+};
 
 const INITIAL_STATUS: TStorageStatus = {
   mode: "sync",
@@ -27,18 +41,28 @@ const INITIAL_STATUS: TStorageStatus = {
 export class ClipStore {
   clips = $state<Array<TClip>>([]);
   status = $state<TStorageStatus>(INITIAL_STATUS);
+  settings = $state<TSettings>({ ...DEFAULT_SETTINGS });
+  /** The PIN was entered recently enough that sensitive clips are open. */
+  unlocked = $state(false);
   /** Loaded from storage at least once: until then, an empty list doesn't mean there are no clips. */
   ready = $state(false);
   error = $state<Error | null>(null);
 
+  /** Sensitive clips need the PIN: one is set, and it wasn't entered recently. */
+  readonly locked = $derived(this.settings.pin !== null && !this.unlocked);
+
   private refreshTimer: ReturnType<typeof setTimeout> | undefined;
+  private readonly now: () => number;
 
   /**
    * Creates a store.
    *
    * @param repository Where the clips are stored.
+   * @param options Where the PIN unlock is kept, the clock and the PIN cost.
    */
-  constructor(private readonly repository: TClipRepository) {}
+  constructor(private readonly repository: TClipRepository, private readonly options: TStoreOptions = {}) {
+    this.now = options.now ?? Date.now;
+  }
 
   /**
    * Loads the clips and starts following storage changes.
@@ -46,6 +70,10 @@ export class ClipStore {
    * @returns A function that stops following them.
    */
   async start(): Promise<() => void> {
+    if (this.options.session !== undefined) {
+      this.unlocked = await isUnlocked(this.options.session, this.now());
+    }
+
     await this.refresh();
     this.ready = true;
 
@@ -81,6 +109,7 @@ export class ClipStore {
     }
 
     this.clips = snapshot.clips;
+    this.settings = snapshot.settings;
     this.status = snapshot.status;
     this.error = null;
   }
@@ -126,6 +155,93 @@ export class ClipStore {
   }
 
   /**
+   * Opens sensitive clips with the PIN, for a while.
+   *
+   * @param pin The PIN typed.
+   * @returns Whether the PIN was right (always true when there is no PIN).
+   */
+  async unlock(pin: string): Promise<boolean> {
+    const stored = this.settings.pin;
+
+    if (stored !== null && !(await verifyPin(pin, stored))) {
+      return false;
+    }
+
+    await this.markUnlocked();
+
+    return true;
+  }
+
+  /**
+   * Closes sensitive clips until the PIN is entered again.
+   *
+   * @returns Once locked.
+   */
+  async lock(): Promise<void> {
+    this.unlocked = false;
+
+    if (this.options.session !== undefined) {
+      await lock(this.options.session);
+    }
+  }
+
+  /**
+   * Sets or changes the PIN. Changing it needs the current one.
+   *
+   * @param pin The new PIN.
+   * @param current The current PIN, when one is set.
+   * @returns Whether it was set (false when the current PIN is wrong).
+   */
+  async setPin(pin: string, current = ""): Promise<boolean> {
+    const stored = this.settings.pin;
+
+    if (stored !== null && !(await verifyPin(current, stored))) {
+      return false;
+    }
+
+    await this.repository.saveSettings({ pin: await hashPin(pin, this.options.pinIterations ?? PIN_ITERATIONS) });
+    await this.markUnlocked();
+    await this.refresh();
+
+    return true;
+  }
+
+  /**
+   * Removes the PIN, which needs it once more.
+   *
+   * @param current The current PIN.
+   * @returns Whether it was removed (false when the PIN is wrong).
+   */
+  async removePin(current: string): Promise<boolean> {
+    const stored = this.settings.pin;
+
+    if (stored !== null && !(await verifyPin(current, stored))) {
+      return false;
+    }
+
+    await this.repository.saveSettings({ pin: null });
+    await this.refresh();
+
+    return true;
+  }
+
+  /**
+   * Removes a forgotten PIN. The sensitive clips it guarded are deleted with
+   * it, so a reset never opens them to whoever is at the keyboard.
+   *
+   * @returns Once done.
+   */
+  async resetPin(): Promise<void> {
+    for (const clip of this.clips.filter(item => item.sensitive)) {
+      await this.repository.remove(clip.id);
+    }
+
+    await this.repository.saveSettings({ pin: null });
+    await this.lock();
+    await this.refresh();
+  }
+
+  /**
    * Writes pending changes to sync now.
    *
    * @returns Once written, or once the next attempt is planned.
@@ -138,6 +254,14 @@ export class ClipStore {
     // After the refresh, which clears the error of a load that worked.
     if (error !== null) {
       this.error = toError(error);
+    }
+  }
+
+  private async markUnlocked(): Promise<void> {
+    this.unlocked = true;
+
+    if (this.options.session !== undefined) {
+      await unlock(this.options.session, this.now());
     }
   }
 

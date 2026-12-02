@@ -32,7 +32,8 @@
     onsave?: (fields: TClipFields) => Promise<void>;
     onclose?: () => void;
     ondelete?: () => void;
-    onvisibility?: () => void;
+    /** Asks for the PIN before sensitive content is shown. @returns whether it may be. */
+    onreveal?: () => Promise<boolean>;
   };
 
   let {
@@ -43,7 +44,7 @@
     onsave,
     onclose,
     ondelete,
-    onvisibility,
+    onreveal,
   }: TProps = $props();
 
   /**
@@ -62,6 +63,15 @@
 
   const initial = initialFields();
 
+  /**
+   * Whether sensitive content starts out shown: only when opened to be changed, which already asked for the PIN.
+   *
+   * @returns Whether it is shown.
+   */
+  function initiallyRevealed(): boolean {
+    return mode !== "view";
+  }
+
   let title = $state(initial.title);
   let content = $state(initial.content);
   let tags = $state([...initial.tags]);
@@ -70,6 +80,7 @@
   let loading = $state(false);
   let validated = $state(false);
   let confirmingDelete = $state(false);
+  let revealed = $state(initiallyRevealed());
   let confirmTimer: ReturnType<typeof setTimeout> | undefined;
 
   /** How long the delete button waits for the second click. */
@@ -88,6 +99,8 @@
   };
 
   const readonly = $derived(mode === "view");
+  // Sensitive content shows as dots, at most 30, until revealed.
+  const hidden = $derived(initial.sensitive && !revealed);
   const contentInvalid = $derived(validated && normalizeContent(content).length === 0);
   const dirty = $derived(title !== initial.title
     || content !== initial.content
@@ -96,6 +109,34 @@
     || newTagText.length > 0);
   // A new clip can be saved right away (empty content gets its error); a change needs something changed.
   const valid = $derived(mode === "creation" || dirty);
+
+  /**
+   * Shows or hides sensitive content; showing it asks for the PIN.
+   *
+   * @returns Once done.
+   */
+  async function onToggleReveal(): Promise<void> {
+    if (revealed) {
+      revealed = false;
+    }
+    else {
+      revealed = (await onreveal?.()) ?? true;
+    }
+  }
+
+  /**
+   * Switches to editing; a hidden sensitive clip asks for the PIN first.
+   *
+   * @returns Once switched, or right away when the PIN wasn't given.
+   */
+  async function onEdit(): Promise<void> {
+    if (hidden && !((await onreveal?.()) ?? true)) {
+      return;
+    }
+
+    revealed = true;
+    mode = "update";
+  }
 
   /**
    * Deletes the clip on a second click: the first one only asks to confirm.
@@ -208,22 +249,22 @@
 
       <div class="modal__control modal__control--edit" transition:fly={{ x: -5, duration: 200, delay: 50 }}>
         <Tip message={i18n.t("detail.edit")} position="top">
-          <Button ripple icon="edit" ariaLabel={i18n.t("detail.edit")} size="small" variant="fill" color="primary" onclick={() => (mode = "update")} />
+          <Button ripple icon="edit" ariaLabel={i18n.t("detail.edit")} size="small" variant="fill" color="primary" onclick={() => void onEdit()} />
         </Tip>
       </div>
 
-      {#if sensitive}
+      {#if initial.sensitive}
         <div class="modal__control modal__control--visibility" transition:fly={{ x: -5, duration: 200, delay: 150 }}>
           <Tip message={i18n.t("item.visibility")} position="top">
             <Button
               ripple
               disabled={loading}
-              icon="visibility"
+              icon={revealed ? "visibilityOff" : "visibility"}
               ariaLabel={i18n.t("item.visibility")}
               size="small"
               variant="fill"
               color="primary"
-              onclick={() => onvisibility?.()}
+              onclick={() => void onToggleReveal()}
             />
           </Tip>
         </div>
@@ -244,17 +285,21 @@
     </div>
 
     <div class="detail__input detail__input--content">
-      <Input
-        name="content"
-        disabled={loading}
-        {readonly}
-        type="editor"
-        error={contentInvalid}
-        errorMsg={i18n.t("detail.contentRequired")}
-        label={i18n.t("detail.contentLabel")}
-        maxlength={CLIP_LIMITS.maxContentLength}
-        bind:value={content}
-      />
+      {#if hidden}
+        <Input name="content" readonly type="editor" label={i18n.t("item.hiddenContent")} value={"•".repeat(Math.min(initial.content.length, 30))} />
+      {:else}
+        <Input
+          name="content"
+          disabled={loading}
+          {readonly}
+          type="editor"
+          error={contentInvalid}
+          errorMsg={i18n.t("detail.contentRequired")}
+          label={i18n.t("detail.contentLabel")}
+          maxlength={CLIP_LIMITS.maxContentLength}
+          bind:value={content}
+        />
+      {/if}
     </div>
 
     {#if !readonly}
