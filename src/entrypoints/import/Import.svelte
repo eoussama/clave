@@ -8,9 +8,10 @@
 
 
 
-  // The popup, if open, picks the imported clips up from the storage change.
   const repository = createClipRepository();
 </script>
+
+<!-- The popup, if open, picks the imported clips up from the storage change. -->
 
 <ImportView
   parse={text => parseBackup(text)}
