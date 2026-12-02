@@ -65,6 +65,8 @@ type TState = {
   outbox: TOutbox;
   /** The settings document as it stands: pending, else synced, else the device copy. */
   settings: unknown;
+  /** The device copy of the settings: the last synced document, with changes made while sync was off. */
+  deviceSettings: unknown;
 };
 
 type TChange = {
@@ -466,6 +468,7 @@ export class SyncClipRepository implements TClipRepository {
       outbox,
       // A pending change shows merged with whatever another device has synced since.
       settings: pending?.op === "doc" ? mergeSettingsDoc(pending.value, pending.base, sync[SETTINGS_KEY]) : (SETTINGS_KEY in sync ? sync[SETTINGS_KEY] : local[SETTINGS_KEY]),
+      deviceSettings: local[SETTINGS_KEY],
     };
   }
 
@@ -609,12 +612,16 @@ export class SyncClipRepository implements TClipRepository {
           localSet[SETTINGS_KEY] = settings;
         }
 
-        // The synced value this change is relative to, to merge against at flush time. A change on top
-        // of a pending one was made to a view that already merged in what sync holds now.
+        // The synced value this change is relative to, to merge against at flush time, so only the keys
+        // changed here replace what another device synced. A change on top of a pending one was made to
+        // a view that already merged in what sync holds now; with sync off, that is the device copy of
+        // the last synced document (kept by every flush), or what the pending change was relative to.
         const previous = state.outbox[SETTINGS_ENTRY];
-        const unknown = state.mode === "local" || (previous?.op === "doc" && previous.base === undefined);
+        const base = state.mode === "local"
+          ? (previous?.op === "doc" ? previous.base : state.deviceSettings ?? null)
+          : state.sync[SETTINGS_KEY] ?? null;
 
-        outbox[SETTINGS_ENTRY] = { op: "doc", value: settings, base: unknown ? undefined : state.sync[SETTINGS_KEY] ?? null };
+        outbox[SETTINGS_ENTRY] = { op: "doc", value: settings, base };
       }
 
       for (const { id, record, location } of changes) {
@@ -747,6 +754,13 @@ export class SyncClipRepository implements TClipRepository {
 
     if (plan.localRemove.length > 0) {
       await this.options.local.remove(plan.localRemove);
+    }
+
+    // A device copy of the synced settings, so the PIN still holds if sync stops working later.
+    const synced = SETTINGS_KEY in plan.toSet ? plan.toSet[SETTINGS_KEY] : state.sync[SETTINGS_KEY];
+
+    if (synced !== undefined && !same(synced, state.deviceSettings)) {
+      await this.options.local.set({ [SETTINGS_KEY]: synced });
     }
 
     this.retryAt = null;

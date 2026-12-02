@@ -1018,3 +1018,50 @@ describe("usage when another device got there first", () => {
     expect(usage.bytes).toBe(areaBytes(Object.fromEntries(device.sync.data)));
   });
 });
+
+describe("settings when sync goes away and comes back", () => {
+  const PIN = { salt: "s", hash: "h", iterations: 1 };
+  const NEW_PIN = { salt: "t", hash: "i", iterations: 1 };
+
+  it("keeps the PIN once sync stops working", async () => {
+    const online = createDevice();
+
+    await online.repository.saveSettings({ pin: PIN });
+    await online.repository.flush();
+    expect(online.local.data.get("settings")).toEqual(online.sync.data.get("settings"));
+
+    // The same device, with sync turned off since.
+    const offline = createDevice({ noSync: true, local: online.local });
+
+    expect((await offline.repository.load()).settings.pin).toEqual(PIN);
+  });
+
+  it("merges a change made with sync off into what another device synced since, key by key", async () => {
+    const online = createDevice();
+
+    await online.repository.saveSettings({ pin: PIN });
+    await online.repository.flush();
+
+    const offline = createDevice({ noSync: true, local: online.local });
+
+    await offline.repository.saveSettings({ theme: "dark" });
+
+    // Meanwhile, another device changed the PIN.
+    online.sync.data.set("settings", { pin: NEW_PIN });
+
+    await online.repository.flush();
+    expect(online.sync.data.get("settings")).toEqual({ pin: NEW_PIN, theme: "dark" });
+  });
+
+  it("merges changes made one after another with sync off, on a device that never had synced settings", async () => {
+    const online = createDevice();
+    const offline = createDevice({ noSync: true, local: online.local });
+
+    await offline.repository.saveSettings({ theme: "dark" });
+    await offline.repository.saveSettings({ theme: "light" });
+    online.sync.data.set("settings", { pin: NEW_PIN });
+
+    await online.repository.flush();
+    expect(online.sync.data.get("settings")).toEqual({ pin: NEW_PIN, theme: "light" });
+  });
+});
