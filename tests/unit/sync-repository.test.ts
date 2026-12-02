@@ -995,3 +995,19 @@ describe("importing clips without an ID", () => {
     expect(loaded.every(clip => ID_PATTERN.test(clip.id))).toBe(true);
   });
 });
+
+describe("settings without sync", () => {
+  it("keeps a copy on the device only when sync is off", async () => {
+    const offline = createDevice({ noSync: true });
+
+    await offline.repository.saveSettings({ theme: "dark" });
+    expect((await offline.repository.load()).settings.theme).toBe("dark");
+    expect(offline.local.data.has("settings")).toBe(true);
+
+    const online = createDevice();
+
+    await online.repository.saveSettings({ theme: "dark" });
+    expect((await online.repository.load()).settings.theme).toBe("dark");
+    expect(online.local.data.has("settings")).toBe(false);
+  });
+});
