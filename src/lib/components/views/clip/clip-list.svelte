@@ -4,6 +4,7 @@
   import { slide } from "svelte/transition";
   import { i18n } from "#i18n";
 
+  import { searchClips } from "../../../clips/search";
   import Empty from "../empty.svelte";
   import ClipItem from "./clip-item.svelte";
   import ClipSearch from "./clip-search.svelte";
@@ -23,15 +24,13 @@
 
   const { clips, unfocused = false, onview, oncopy }: TProps = $props();
 
-  const searchTerm = "";
+  let searchTerm = $state("");
 
-  const filteredClips = $derived(clips.filter(clip => searchTerm.length === 0
-    || searchTerm.toLowerCase().includes(clip.title.toLowerCase())
-    || clip.title.toLowerCase().includes(searchTerm.toLowerCase())));
+  const filteredClips = $derived(searchClips(clips, searchTerm));
 </script>
 
 <div class="clips">
-  <Empty empty={filteredClips.length === 0}>
+  <Empty empty={clips.length === 0}>
     {#snippet note()}
       <div class="clips-empty">
         <div class="clips-empty__icon">
@@ -48,7 +47,7 @@
     {#snippet content()}
       <ul class="clips-list">
         <li class="clips-item clips-item--search" class:clips-item--unfocused={unfocused}>
-          <ClipSearch />
+          <ClipSearch bind:value={searchTerm} />
         </li>
 
         <div class="clips-items">
@@ -56,6 +55,8 @@
             <li class="clips-item" class:clips-item--unfocused={unfocused} in:slide out:slide>
               <ClipItem {clip} {onview} {oncopy} />
             </li>
+          {:else}
+            <li class="clips-item clips-item--none">{i18n.t("list.noMatch")}</li>
           {/each}
         </div>
       </ul>
@@ -119,6 +120,14 @@
           position: sticky;
 
           background-color: hsl(var(--color-primary-hsl), 97%);
+        }
+
+        &--none {
+          padding: var(--spacing-padding);
+
+          text-align: center;
+          font-size: 12px;
+          color: hsl(var(--color-primary-hsl), 70%);
         }
 
         &--unfocused {

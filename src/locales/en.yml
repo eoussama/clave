@@ -24,6 +24,7 @@ list:
   emptyAlt: No clips
   emptyTitle: No clips saved!
   emptyHint: Save your clipboard with
+  noMatch: No clips match your search.
 
 item:
   copy: Copy

@@ -16,6 +16,35 @@ test("copies a clip's content to the clipboard", async ({ context, seed, openPop
   expect(await shownContents(popup)).toEqual(["Copy me"]);
 });
 
+test("searches clips by title, tag and content, and says when nothing matches", async ({ seed, openPopup }) => {
+  await seed({
+    sync: {
+      "c:aaaaaaaaaa": record("hunter2", 1, { t: "Wi-Fi", s: 1 }),
+      "c:bbbbbbbbbb": record("me@example.com", 2, { t: "Email", g: ["work"] }),
+      "c:cccccccccc": record("Groceries: milk, eggs", 3),
+    },
+  });
+
+  const popup = await openPopup();
+  const search = popup.getByPlaceholder("Search...");
+
+  await search.fill("#work");
+  await expect(clipRows(popup)).toHaveCount(1);
+  expect(await shownContents(popup)).toEqual(["me@example.com"]);
+
+  await search.fill("milk");
+  await expect(clipRows(popup)).toHaveCount(1);
+  expect(await shownContents(popup)).toEqual(["Groceries: milk, eggs"]);
+
+  // A sensitive clip's hidden content isn't searched.
+  await search.fill("hunter2");
+  await expect(popup.getByText("No clips match your search.")).toBeVisible();
+  await expect(search).toBeVisible();
+
+  await search.fill("");
+  await expect(clipRows(popup)).toHaveCount(3);
+});
+
 test("deletes a clip once the delete is confirmed", async ({ seed, openPopup, storage }) => {
   await seed({ sync: { "c:aaaaaaaaaa": record("Keep", 1), "c:bbbbbbbbbb": record("Delete me", 2) } });
 
