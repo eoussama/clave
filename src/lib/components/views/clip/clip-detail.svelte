@@ -9,6 +9,7 @@
   import { CLIP_LIMITS } from "../../../clips/limits";
   import { normalizeContent } from "../../../clips/model";
   import { shortcutFor } from "../../../shortcuts";
+  import { formatMoment, wasEdited } from "../../../time";
   import Button from "../../controls/button.svelte";
   import Input from "../../controls/input.svelte";
   import Tags from "../../controls/tags.svelte";
@@ -311,6 +312,15 @@
     <div class="detail__input detail__input--tags">
       <Tags label={i18n.t("detail.tags")} disabled={loading} {readonly} bind:newTagText bind:value={tags} />
     </div>
+
+    {#if readonly && clip !== null}
+      <p class="detail__meta">
+        <span>{i18n.t("detail.saved", [formatMoment(clip.createdAt)])}</span>
+        {#if wasEdited(clip.createdAt, clip.updatedAt)}
+          <span>{i18n.t("detail.edited", [formatMoment(clip.updatedAt)])}</span>
+        {/if}
+      </p>
+    {/if}
   </div>
 
 </Modal>
@@ -331,6 +341,16 @@
       &--content {
         margin-bottom: $spacing * 0.5;
       }
+    }
+
+    &__meta {
+      display: flex;
+      flex-direction: column;
+
+      margin: -6px 0 $spacing 0;
+
+      font-size: 11px;
+      color: var(--color-primary-text);
     }
   }
 </style>

@@ -30,7 +30,7 @@
     loadingLabel?: string | null;
     /** A light sweeping across the button. */
     shine?: boolean;
-    /** A ripple from where the button is pressed. */
+    /** A ripple from where the button is pressed; on by default, like every button. */
     ripple?: boolean;
     onclick?: (event: MouseEvent) => void;
   };
@@ -47,7 +47,7 @@
     loading = false,
     loadingLabel = null,
     shine = false,
-    ripple = false,
+    ripple = true,
     onclick,
   }: TProps = $props();
 

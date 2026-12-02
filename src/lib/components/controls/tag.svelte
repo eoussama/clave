@@ -2,6 +2,7 @@
   import { fly } from "svelte/transition";
   import { i18n } from "#i18n";
 
+  import { ripple } from "../../actions/ripple";
   import Icon from "../icons/icon.svelte";
   import Tip from "../layout/tip.svelte";
 
@@ -34,6 +35,7 @@
     class:tag--readonly={readonly}
     aria-label={readonly ? tag : i18n.t("tags.remove", [tag])}
     disabled={disabled || readonly}
+    use:ripple={{ disabled: disabled || readonly }}
     onclick={onClick}
   >
     <span class="tag__text">

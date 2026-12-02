@@ -53,6 +53,8 @@ detail:
   sensitive: Sensitive
   tags: Tags
   reset: Reset
+  saved: Saved $1
+  edited: Edited $1
 
 announce:
   copied: Copied to the clipboard

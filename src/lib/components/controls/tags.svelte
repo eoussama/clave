@@ -157,13 +157,17 @@
     }
 
     &__list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+
       padding: 0;
-      margin: 4px 0 0 0;
+      margin: 6px 0 0 0;
 
       list-style-type: none;
 
       #{$root}__item {
-        display: inline;
+        display: flex;
       }
     }
 

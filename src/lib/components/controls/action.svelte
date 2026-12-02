@@ -13,12 +13,12 @@
     /** A light sweeping across the action. */
     shine?: boolean;
     icon?: TIconName | null;
-    /** A ripple from where the action is pressed. */
+    /** A ripple from where the action is pressed; on by default. */
     ripple?: boolean;
     onclick?: (event: MouseEvent) => void;
   };
 
-  const { label = "Action", disabled = false, shine = false, icon = null, ripple = false, onclick }: TProps = $props();
+  const { label = "Action", disabled = false, shine = false, icon = null, ripple = true, onclick }: TProps = $props();
 </script>
 
 <div class="add" class:add--disabled={disabled} class:add--shine={shine}>

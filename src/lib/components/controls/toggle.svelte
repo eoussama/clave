@@ -1,6 +1,8 @@
 <script lang="ts">
   import { i18n } from "#i18n";
 
+  import { ripple } from "../../actions/ripple";
+
 
 
   type TProps = {
@@ -33,6 +35,7 @@
     aria-checked={value}
     aria-label={label ?? i18n.t("common.toggle")}
     disabled={disabled || readonly}
+    use:ripple={{ disabled: disabled || readonly }}
     onclick={onClick}
   >
     <div class="toggle__lobe" class:toggle__lobe--on={value}></div>

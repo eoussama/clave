@@ -13,13 +13,13 @@
     label?: string | null;
     disabled?: boolean;
     readonly?: boolean;
-    /** A ripple from where the box is pressed. */
+    /** A ripple from where the box is pressed; on by default. */
     ripple?: boolean;
     /** Called with the new value once the box is checked or cleared. */
     oncheck?: (value: boolean) => void;
   };
 
-  let { value = $bindable(false), label = null, disabled = false, readonly = false, ripple = false, oncheck }: TProps = $props();
+  let { value = $bindable(false), label = null, disabled = false, readonly = false, ripple = true, oncheck }: TProps = $props();
 
   /** Flips the value. */
   function onClick(): void {

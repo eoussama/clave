@@ -186,10 +186,12 @@
       min-width: 0;
 
       display: flex;
+      align-items: center;
       position: relative;
       cursor: pointer;
 
-      padding: 2px var(--spacing-padding);
+      height: var(--clip-row-height, 48px);
+      padding: 0 var(--spacing-padding);
       box-sizing: border-box;
 
       &:focus-visible {
@@ -204,6 +206,9 @@
 
       display: flex;
       flex-direction: column;
+      justify-content: center;
+
+      line-height: 1.4;
 
       color: var(--color-primary-text);
     }
