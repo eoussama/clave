@@ -24,6 +24,8 @@
     onresetpin: () => Promise<void>;
     /** Where the clips stand with sync. */
     status?: TStorageStatus | null;
+    /** Exports every clip to a file. */
+    onexport?: () => void;
     /** The color scheme. */
     theme?: TTheme;
     /** Picks the color scheme. */
@@ -33,7 +35,7 @@
     children?: Snippet;
   };
 
-  const { pinSet, onsetpin, onremovepin, onresetpin, status = null, theme = "system", ontheme, onclose, children }: TProps = $props();
+  const { pinSet, onsetpin, onremovepin, onresetpin, status = null, onexport, theme = "system", ontheme, onclose, children }: TProps = $props();
 
   const usedPercent = $derived(status === null ? 0 : Math.round(status.usage.ratio * 100));
 
@@ -171,6 +173,15 @@
       {/if}
     </section>
   {/if}
+
+  <section class="settings__section" aria-labelledby="settings-backup">
+    <h3 class="settings__heading" id="settings-backup">{i18n.t("settings.backup")}</h3>
+
+    <div class="settings__row">
+      <p class="settings__hint">{i18n.t("settings.backupHint")}</p>
+      <Button icon="fileDownload" label={i18n.t("settings.export")} size="small" variant="outline" color="primary" onclick={() => onexport?.()} />
+    </div>
+  </section>
 
   <section class="settings__section" aria-labelledby="settings-pin">
     <h3 class="settings__heading" id="settings-pin">{i18n.t("settings.pin")}</h3>

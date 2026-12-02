@@ -70,6 +70,10 @@ announce:
   saved: Clip saved
   updated: Clip updated
   deleted: Clip deleted
+  exported:
+    0: No clips to export
+    1: 1 clip exported
+    n: $1 clips exported
 
 shortcuts:
   title: Keyboard shortcuts
@@ -93,6 +97,9 @@ pin:
 
 settings:
   title: Settings
+  backup: Backup
+  backupHint: Save every clip to a file, to keep or to move to another browser.
+  export: Export
   sync: Sync
   syncOn: Clips sync through your browser account, to your devices with the same browser. To move them to another browser, export and import them.
   syncUsage: $1% of the sync space used

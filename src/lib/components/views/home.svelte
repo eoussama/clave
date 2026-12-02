@@ -50,6 +50,8 @@
     onsynced?: (id: string, synced: boolean) => Promise<"sync-full" | "sync-unavailable" | null>;
     /** Where the clips stand with sync. */
     status?: TStorageStatus | null;
+    /** Exports clips to a file. */
+    onexport?: (clips: ReadonlyArray<TClip>) => void;
     /** The color scheme. */
     theme?: TTheme;
     /** Picks the color scheme. */
@@ -72,6 +74,7 @@
     onresetpin = async () => {},
     onsynced = async () => null,
     status = null,
+    onexport,
     theme = "system",
     ontheme,
   }: TProps = $props();
@@ -221,6 +224,17 @@
   }
 
   /**
+   * Exports the clips; sensitive ones only once the PIN is given, and left out when it isn't.
+   *
+   * @returns Once exported.
+   */
+  async function exportClips(): Promise<void> {
+    const withSensitive = !clips.some(clip => clip.sensitive) || (await requestReveal());
+
+    onexport?.(withSensitive ? clips : clips.filter(clip => !clip.sensitive));
+  }
+
+  /**
    * Opens a clip to change it; a sensitive one asks for the PIN first.
    *
    * @param clip The clip.
@@ -332,7 +346,7 @@
 
   {#if settingsOpen}
     <Overlay block>
-      <Settings {pinSet} {onsetpin} {onremovepin} {onresetpin} {theme} {ontheme} {status} onclose={() => (settingsOpen = false)} />
+      <Settings {pinSet} {onsetpin} {onremovepin} {onresetpin} {theme} {ontheme} {status} onexport={() => void exportClips()} onclose={() => (settingsOpen = false)} />
     </Overlay>
   {/if}
 

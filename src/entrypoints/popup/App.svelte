@@ -6,6 +6,7 @@
   import { i18n } from "#i18n";
 
   import { copyText } from "~/lib/clipboard";
+  import { backupName, toBackup } from "~/lib/clips/backup";
   import { ClipStore } from "~/lib/clips/clips.svelte";
   import { createClipRepository } from "~/lib/clips/sync-repository";
   import Button from "~/lib/components/controls/button.svelte";
@@ -15,6 +16,7 @@
   import SyncButton from "~/lib/components/layout/sync-button.svelte";
   import Tip from "~/lib/components/layout/tip.svelte";
   import Home from "~/lib/components/views/home.svelte";
+  import { downloadText } from "~/lib/download";
   import { applyTheme } from "~/lib/theme";
 
 
@@ -80,6 +82,18 @@
   }
 
   /**
+   * Downloads a backup of the clips.
+   *
+   * @param clips The clips to export.
+   */
+  function onExport(clips: ReadonlyArray<TClip>): void {
+    const now = new Date();
+
+    downloadText(backupName(now), `${JSON.stringify(toBackup(clips, store.settings, now), null, 2)}\n`, "application/json");
+    announcement = i18n.t("announce.exported", clips.length);
+  }
+
+  /**
    * Copies a clip's content to the clipboard.
    *
    * @param clip The clip to copy.
@@ -139,6 +153,7 @@
         onremovepin={async current => store.removePin(current)}
         onresetpin={async () => store.resetPin()}
         status={store.status}
+        onexport={onExport}
         onsynced={async (id, synced) => store.setSynced(id, synced)}
         theme={store.settings.theme}
         ontheme={theme => void store.setTheme(theme)}

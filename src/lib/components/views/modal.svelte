@@ -53,13 +53,22 @@
     void tick().then(() => (dialog === undefined ? undefined : (firstField(dialog) ?? dialog).focus()));
 
     return () => {
-      stack.splice(stack.indexOf(uid), 1);
+      leave();
 
       if (previous instanceof HTMLElement && previous.isConnected) {
         previous.focus();
       }
     };
   });
+
+  /** Steps off the stack: once the dialog starts closing, keys go to the one beneath. */
+  function leave(): void {
+    const index = stack.indexOf(uid);
+
+    if (index !== -1) {
+      stack.splice(index, 1);
+    }
+  }
 
   /**
    * Closes on Escape, and keeps Tab inside the dialog. Listens on the whole
@@ -96,6 +105,7 @@
     aria-modal="true"
     aria-labelledby={titleId}
     tabindex="-1"
+    onoutrostart={leave}
     out:send|global={{ key: flipKey }}
     in:receive|global={{ key: flipKey }}
   >
@@ -154,6 +164,7 @@
 
       width: 100%;
       height: auto;
+      max-height: calc(100% - 2 * var(--spacing-padding));
 
       outline: none;
 
@@ -188,9 +199,12 @@
 
       #{$root}__body {
         flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        scrollbar-width: thin;
+
         display: flex;
         flex-direction: column;
-        justify-content: center;
 
         padding: $spacing $spacing 0 $spacing;
       }
