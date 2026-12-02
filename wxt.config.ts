@@ -33,6 +33,10 @@ export default defineConfig({
     // None shows an install warning: clips live in extension storage, the alarm flushes them to sync,
     // and the context menu saves selected text (Firefox for Android has no context menus, and goes without).
     permissions: ["storage", "alarms", "contextMenus"],
+    // Tighter than the default: scripts only from the extension itself, and no plugins or base URL.
+    content_security_policy: {
+      extension_pages: "script-src 'self'; object-src 'none'; base-uri 'none'",
+    },
     commands: {
       _execute_action: {
         description: "__MSG_commandOpen__",
