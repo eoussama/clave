@@ -20,7 +20,7 @@ export default defineConfig({
   },
   zip: {
     // The sources zip is for Firefox reviewers rebuilding the add-on; leave out local reports and Storybook.
-    excludeSources: ["coverage/**", "playwright-report/**", "test-results/**", "storybook-static/**", ".vscode/**"],
+    excludeSources: ["coverage/**", "playwright-report/**", "test-results/**", "storybook-static/**", "reports/**", ".stryker-tmp/**", ".vscode/**"],
   },
   manifest: ({ browser }) => ({
     name: "__MSG_extName__",
