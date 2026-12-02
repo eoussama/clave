@@ -56,7 +56,7 @@ test("deletes a clip once the delete is confirmed", async ({ seed, openPopup, st
   const remove = popup.locator(".modal__control--delete button");
 
   await remove.click();
-  await expect(popup.getByText("Click again to delete")).toBeVisible();
+  await expect(remove).toHaveAccessibleName("Click again to delete");
   await expect(popup.getByRole("heading", { name: "Clip Detail" })).toBeVisible();
 
   await remove.click();
@@ -195,4 +195,41 @@ test("shows how much of the sync space is used", async ({ seed, openPopup }) => 
 
   await expect(settings.getByRole("progressbar")).toHaveAttribute("value", "5");
   await expect(settings.getByText("1 synced, 0 on this device only.")).toBeVisible();
+});
+
+test("tags a new clip with what it holds, and makes a password sensitive", async ({ popup }) => {
+  await popup.getByRole("button", { name: /save a new clip/i }).click();
+
+  const detail = popup.getByRole("dialog", { name: "Create Clip" });
+  const content = detail.getByPlaceholder("Enter the content to save...");
+
+  await content.fill("someone@example.com");
+  await expect(detail.getByRole("button", { name: "Remove the email tag" })).toBeVisible();
+
+  await content.fill("https://example.com");
+  await expect(detail.getByRole("button", { name: "Remove the email tag" })).toBeHidden();
+  await expect(detail.getByRole("button", { name: "Remove the link tag" })).toBeVisible();
+
+  await content.fill("Tr0ub4dor&3");
+  await expect(detail.getByRole("button", { name: "Remove the password tag" })).toBeVisible();
+  await expect(detail.getByRole("switch", { name: "Sensitive" })).toHaveAttribute("aria-checked", "true");
+
+  await detail.getByRole("button", { name: "Create" }).click();
+  await expect(clipRows(popup).first()).toContainText("password");
+  await expect(clipRows(popup).first()).not.toContainText("Tr0ub4dor&3");
+});
+
+test("leaves the sensitive switch alone once it was set by hand", async ({ popup }) => {
+  await popup.getByRole("button", { name: /save a new clip/i }).click();
+
+  const detail = popup.getByRole("dialog", { name: "Create Clip" });
+  const sensitive = detail.getByRole("switch", { name: "Sensitive" });
+
+  await sensitive.click();
+  await sensitive.click();
+  await expect(sensitive).toHaveAttribute("aria-checked", "false");
+
+  await detail.getByPlaceholder("Enter the content to save...").fill("Tr0ub4dor&3");
+  await expect(detail.getByRole("button", { name: "Remove the password tag" })).toBeVisible();
+  await expect(sensitive).toHaveAttribute("aria-checked", "false");
 });

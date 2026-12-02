@@ -18,6 +18,7 @@ Clave is a browser extension that keeps the things you copy at hand: save a piec
 
 - Save clips with an optional title and tags, and edit them later. The newest are on top.
 - Search them by title, tag or content, and copy one with a click.
+- Clips are tagged as they're written with what they hold: an email address, a link, a number or a password (which also starts out sensitive).
 - Mark a clip as sensitive to keep its content out of sight, and set a PIN in the settings so it takes the PIN to show, copy or edit one. The PIN is never stored, only a slow salted hash of it, and it stays unlocked for 15 minutes once entered.
 - Export every clip to a JSON file from the settings (sensitive clips only once the PIN is given), and import it back, here or in another browser, adding to the clips there or replacing them. Swift TODO backups import too, each to-do as a clip with its hashtags as tags.
 - Light and dark, following the system or as picked in the settings.

@@ -3,9 +3,11 @@
   import type { TFlip } from "../../flip";
   import type { TInteraction } from "../../types";
 
+  import { untrack } from "svelte";
   import { fly } from "svelte/transition";
   import { i18n } from "#i18n";
 
+  import { detectKind, retag } from "../../../clips/detect";
   import { CLIP_LIMITS } from "../../../clips/limits";
   import { normalizeContent } from "../../../clips/model";
   import { shortcutFor } from "../../../shortcuts";
@@ -87,6 +89,9 @@
   let syncProblem = $state<"sync-full" | "sync-unavailable" | null>(null);
   let movingSync = $state(false);
   let revealed = $state(initiallyRevealed());
+  // What the content holds, as last detected; its tag is the one detection may take back off.
+  let detected = $state(detectKind(initial.content));
+  let sensitiveTouched = $state(false);
   let confirmTimer: ReturnType<typeof setTimeout> | undefined;
 
   /** How long the delete button waits for the second click. */
@@ -115,6 +120,29 @@
     || newTagText.length > 0);
   // A new clip can be saved right away (empty content gets its error); a change needs something changed.
   const valid = $derived(mode === "creation" || dirty);
+
+  // While writing, the content's kind becomes a tag (and a new password becomes sensitive).
+  $effect(() => {
+    if (readonly) {
+      return;
+    }
+
+    const next = detectKind(content);
+
+    untrack(() => {
+      if (next === detected) {
+        return;
+      }
+
+      tags = retag(tags, detected, next);
+
+      if (next === "password" && mode === "creation" && !sensitiveTouched) {
+        sensitive = true;
+      }
+
+      detected = next;
+    });
+  });
 
   /**
    * Shows or hides sensitive content; showing it asks for the PIN.
@@ -322,7 +350,7 @@
 
     {#if !readonly}
       <div class="detail__input detail__input--sensitive" transition:fly={{ x: 5, duration: 200 }}>
-        <Toggle label={i18n.t("detail.sensitive")} disabled={loading} {readonly} bind:value={sensitive} />
+        <Toggle label={i18n.t("detail.sensitive")} disabled={loading} {readonly} bind:value={sensitive} ontoggle={() => (sensitiveTouched = true)} />
       </div>
     {/if}
 
