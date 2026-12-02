@@ -154,6 +154,7 @@
         onresetpin={async () => store.resetPin()}
         status={store.status}
         onexport={onExport}
+        onimport={() => void browser.tabs.create({ url: browser.runtime.getURL("/import.html") })}
         onsynced={async (id, synced) => store.setSynced(id, synced)}
         theme={store.settings.theme}
         ontheme={theme => void store.setTheme(theme)}

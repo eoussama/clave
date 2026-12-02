@@ -26,6 +26,8 @@
     status?: TStorageStatus | null;
     /** Exports every clip to a file. */
     onexport?: () => void;
+    /** Opens the import page. */
+    onimport?: () => void;
     /** The color scheme. */
     theme?: TTheme;
     /** Picks the color scheme. */
@@ -35,7 +37,7 @@
     children?: Snippet;
   };
 
-  const { pinSet, onsetpin, onremovepin, onresetpin, status = null, onexport, theme = "system", ontheme, onclose, children }: TProps = $props();
+  const { pinSet, onsetpin, onremovepin, onresetpin, status = null, onexport, onimport, theme = "system", ontheme, onclose, children }: TProps = $props();
 
   const usedPercent = $derived(status === null ? 0 : Math.round(status.usage.ratio * 100));
 
@@ -179,7 +181,10 @@
 
     <div class="settings__row">
       <p class="settings__hint">{i18n.t("settings.backupHint")}</p>
-      <Button icon="fileDownload" label={i18n.t("settings.export")} size="small" variant="outline" color="primary" onclick={() => onexport?.()} />
+      <div class="settings__buttons">
+        <Button icon="fileDownload" label={i18n.t("settings.export")} size="small" variant="outline" color="primary" onclick={() => onexport?.()} />
+        <Button icon="fileUpload" label={i18n.t("settings.import")} ariaLabel={i18n.t("settings.importLabel")} size="small" variant="outline" color="primary" onclick={() => onimport?.()} />
+      </div>
     </div>
   </section>
 
@@ -269,6 +274,12 @@
       #{"&"} > p {
         margin: 0;
       }
+    }
+
+    &__buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
     }
 
     &__hint {

@@ -14,7 +14,7 @@ Your clips are stored with your browser's extension storage:
 
 Your settings are synced like your clips. If you set a PIN, Clave never stores the PIN itself, only a salted PBKDF2-SHA-256 hash of it. Clips marked as sensitive are hidden on screen and need the PIN to be shown, copied or edited, but they are stored like any other clip: the PIN keeps them from prying eyes, not from someone with access to your browser's storage.
 
-Exports are files saved on your device, and never include your PIN; nothing is sent anywhere.
+Exports are files saved on your device, and never include your PIN. Imports are read on your device. Neither is sent anywhere.
 
 Uninstalling the extension removes its storage from that browser. What happens to synced copies is up to your browser's sync.
 

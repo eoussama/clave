@@ -100,6 +100,8 @@ settings:
   backup: Backup
   backupHint: Save every clip to a file, to keep or to move to another browser.
   export: Export
+  import: Import
+  importLabel: Import clips, in a new tab
   sync: Sync
   syncOn: Clips sync through your browser account, to your devices with the same browser. To move them to another browser, export and import them.
   syncUsage: $1% of the sync space used
@@ -134,6 +136,45 @@ sync:
     1: 1 change waiting to sync.
     n: $1 changes waiting to sync.
   off: Sync is off in this browser, so clips stay on this device.
+
+import:
+  title: Import clips
+  hint: From a Clave backup, or a Swift TODO one (each to-do becomes a clip, its hashtags its tags).
+  pick: Choose a backup file, or drop it here
+  picked: $1, choose another file, or drop it here
+  invalid: This file is not a Clave or Swift TODO backup.
+  foundClave:
+    0: No clips in this Clave backup.
+    1: 1 clip in this Clave backup.
+    n: $1 clips in this Clave backup.
+  foundSwiftTodo:
+    0: No to-dos in this Swift TODO backup.
+    1: 1 to-do in this Swift TODO backup.
+    n: $1 to-dos in this Swift TODO backup.
+  unreadable:
+    1: 1 entry could not be read.
+    n: $1 entries could not be read.
+  how: How to import
+  merge: Add them
+  mergeHint: to the clips here, skipping those already here.
+  replace: Replace
+  replaceHint: the clips here with them. The current clips are deleted.
+  go:
+    0: Import
+    1: Import 1 clip
+    n: Import $1 clips
+  replaceConfirm: Click again to delete the current clips and import
+  added:
+    0: Nothing imported.
+    1: 1 clip imported.
+    n: $1 clips imported.
+  skipped:
+    1: 1 was already here.
+    n: $1 were already here.
+  removed:
+    1: 1 clip deleted.
+    n: $1 clips deleted.
+  back: They are in Clave now.
 
 tags:
   placeholder: New tag...

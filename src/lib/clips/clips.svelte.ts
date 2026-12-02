@@ -1,6 +1,7 @@
 import type { TSessionArea } from "../unlock";
+import type { TImportClip } from "./backup";
 import type { TClip, TClipFields } from "./model";
-import type { TClipPatch, TClipRepository, TStorageStatus } from "./repository";
+import type { TClipPatch, TClipRepository, TImportMode, TImportResult, TStorageStatus } from "./repository";
 import type { TSettings, TTheme } from "./settings";
 
 import { toError, tryCatch } from "@eoussama/core";
@@ -156,6 +157,21 @@ export class ClipStore {
     await this.refresh();
 
     return removed;
+  }
+
+  /**
+   * Imports clips from a backup.
+   *
+   * @param clips The clips, read from a backup.
+   * @param mode Merge with or replace the current clips.
+   * @returns What was added, skipped and removed.
+   */
+  async importClips(clips: ReadonlyArray<TImportClip>, mode: TImportMode): Promise<TImportResult> {
+    const result = await this.repository.importClips(clips, mode);
+
+    await this.refresh();
+
+    return result;
   }
 
   /**

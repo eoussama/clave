@@ -1,3 +1,4 @@
+import type { TImportClip } from "./backup";
 import type { TClip, TClipFields } from "./model";
 import type { TSettings } from "./settings";
 
@@ -41,6 +42,17 @@ export type TClipSnapshot = {
 /** What `update` can change. */
 export type TClipPatch = Partial<TClipFields>;
 
+/** Merging adds the clips that aren't here yet; replacing deletes the current ones first. */
+export type TImportMode = "merge" | "replace";
+
+export type TImportResult = {
+  added: number;
+  /** Clips already here, left as they are when merging. */
+  skipped: number;
+  /** Current clips deleted when replacing. */
+  removed: number;
+};
+
 /** Which storage area changed, as reported to subscribers. */
 export type TChangedArea = "sync" | "local";
 
@@ -58,6 +70,8 @@ export type TClipRepository = {
   setSynced: (id: string, synced: boolean) => Promise<void>;
   /** Changes some settings, keeping any this version doesn't know. */
   saveSettings: (patch: Partial<TSettings>) => Promise<void>;
+  /** Imports clips from a backup, merging with or replacing the current ones. */
+  importClips: (clips: ReadonlyArray<TImportClip>, mode: TImportMode) => Promise<TImportResult>;
   /** Writes pending changes to sync now, as far as the limits allow. */
   flush: () => Promise<void>;
   /** Calls `listener` when stored clips change in any extension context or on another device. */

@@ -1,7 +1,8 @@
 // The popup is a fixed 380×520 frame. Browsers size popups from their content
 // (Firefox most strictly), so nothing is allowed to scroll the document itself:
 // the clip list scrolls inside its own box.
-html {
+// The popup only: other pages (the import page) take the whole tab.
+html.popup {
   width: 380px;
   height: 520px;
   overflow: hidden;

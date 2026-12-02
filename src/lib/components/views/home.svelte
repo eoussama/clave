@@ -52,6 +52,8 @@
     status?: TStorageStatus | null;
     /** Exports clips to a file. */
     onexport?: (clips: ReadonlyArray<TClip>) => void;
+    /** Opens the import page. */
+    onimport?: () => void;
     /** The color scheme. */
     theme?: TTheme;
     /** Picks the color scheme. */
@@ -75,6 +77,7 @@
     onsynced = async () => null,
     status = null,
     onexport,
+    onimport,
     theme = "system",
     ontheme,
   }: TProps = $props();
@@ -346,7 +349,7 @@
 
   {#if settingsOpen}
     <Overlay block>
-      <Settings {pinSet} {onsetpin} {onremovepin} {onresetpin} {theme} {ontheme} {status} onexport={() => void exportClips()} onclose={() => (settingsOpen = false)} />
+      <Settings {pinSet} {onsetpin} {onremovepin} {onresetpin} {theme} {ontheme} {status} onexport={() => void exportClips()} {onimport} onclose={() => (settingsOpen = false)} />
     </Overlay>
   {/if}
 

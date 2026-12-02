@@ -73,6 +73,7 @@ describe("clip store", () => {
       remove: vi.fn(),
       setSynced: vi.fn(),
       saveSettings: vi.fn(),
+      importClips: vi.fn(),
       flush: vi.fn().mockRejectedValue("Flush failed"),
       subscribe: vi.fn(() => () => {}),
     };

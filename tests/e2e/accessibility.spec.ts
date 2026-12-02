@@ -1,5 +1,7 @@
 import type { Page } from "@playwright/test";
 
+import { Buffer } from "node:buffer";
+
 import { AxeBuilder } from "@axe-core/playwright";
 
 import { clipRows, expect, record, test } from "./fixtures";
@@ -142,4 +144,16 @@ test("has no accessibility violations in the settings and the PIN prompt", async
   await row.getByRole("button", { name: "Copy" }).click();
   await expect(popup.getByRole("dialog", { name: "Enter your PIN" })).toBeVisible();
   expect(await violations(popup)).toEqual([]);
+});
+
+test("has no accessibility violations on the import page", async ({ context, extensionId }) => {
+  const page = await context.newPage();
+
+  await page.goto(`chrome-extension://${extensionId}/import.html`);
+  await expect(page.getByRole("heading", { name: "Import clips" })).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+
+  await page.locator("input[type=file]").setInputFiles({ name: "backup.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ app: "clave", version: 1, clips: [{ id: "a", content: "x" }] })) });
+  await expect(page.getByText("1 clip in this Clave backup.")).toBeVisible();
+  expect(await violations(page)).toEqual([]);
 });

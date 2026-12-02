@@ -1,6 +1,7 @@
+import type { TImportClip } from "./backup";
 import type { TSyncLimits, TSyncQuotaConstants } from "./limits";
 import type { TClip, TClipFields, TClipLocation, TClipRecord } from "./model";
-import type { TChangedArea, TClipPatch, TClipRepository, TClipSnapshot, TStorageMode, TStorageUsage } from "./repository";
+import type { TChangedArea, TClipPatch, TClipRepository, TClipSnapshot, TImportMode, TImportResult, TStorageMode, TStorageUsage } from "./repository";
 import type { TSettings } from "./settings";
 import type { TBudgetArea } from "./write-budget";
 
@@ -324,6 +325,51 @@ export class SyncClipRepository implements TClipRepository {
 
       return [{ id, record, location: "sync" }];
     });
+  }
+
+  /**
+   * Imports clips from a backup. Merging adds those that aren't here yet (by
+   * ID); replacing deletes the current clips first. Imported clips queue for
+   * sync like new ones, and those that don't fit stay on the device.
+   *
+   * @param clips The clips, read from a backup.
+   * @param mode Merge with or replace the current clips.
+   * @returns What was added, skipped and removed.
+   */
+  async importClips(clips: ReadonlyArray<TImportClip>, mode: TImportMode): Promise<TImportResult> {
+    const result: TImportResult = { added: 0, skipped: 0, removed: 0 };
+
+    await this.mutate((state) => {
+      const current = this.view(state);
+      const existing = new Set(current.map(clip => clip.id));
+      const used = new Set<string>();
+      const changes: Array<TChange> = [];
+
+      if (mode === "replace") {
+        changes.push(...current.map(clip => ({ id: clip.id, record: null, location: this.locationOf(state, clip) })));
+        result.removed = current.length;
+      }
+
+      for (const clip of clips) {
+        if (mode === "merge" && existing.has(clip.id)) {
+          result.skipped += 1;
+          continue;
+        }
+
+        // A clip without an ID, or one taken (replacing, by a clip being deleted), gets a new one.
+        const id = clip.id === "" || existing.has(clip.id) || used.has(clip.id) ? createId() : clip.id;
+        const record = encodeClip({ ...clip, ...cleanFields(clip) });
+        const fits = itemBytes(clipKey(id), record) <= this.limits.quotaBytesPerItem;
+
+        used.add(id);
+        changes.push({ id, record, location: state.mode === "local" || clip.keepOnDevice || !fits ? "device" : "sync" });
+        result.added += 1;
+      }
+
+      return changes;
+    });
+
+    return result;
   }
 
   /**
