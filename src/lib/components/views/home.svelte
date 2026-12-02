@@ -8,6 +8,7 @@
   import { i18n } from "#i18n";
 
   import { normalizeContent } from "../../clips/model";
+  import { overlayDelay } from "../../motion";
   import { isTyping, shortcutFor } from "../../shortcuts";
   import Action from "../controls/action.svelte";
   import { createFlip, NEW_CLIP_KEY } from "../flip";
@@ -345,7 +346,7 @@
 <div class="home" bind:this={root}>
   <div class="home__head">
     {#if !modalVisible}
-      <div class="add-wrapper" out:send={{ key: NEW_CLIP_KEY }} in:receive={{ key: NEW_CLIP_KEY }}>
+      <div class="add-wrapper" out:send={{ key: NEW_CLIP_KEY, delay: overlayDelay() }} in:receive={{ key: NEW_CLIP_KEY }}>
         <Action icon="add" shine ripple label={i18n.t("action.newClip")} onclick={() => onCreate()} />
       </div>
     {/if}

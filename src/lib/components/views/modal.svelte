@@ -12,8 +12,9 @@
   import { i18n } from "#i18n";
 
   import { firstField, trapTab } from "../../focus";
+  import { overlayDelay } from "../../motion";
   import Button from "../controls/button.svelte";
-  import { NO_FLIP } from "../flip";
+  import { FADE_IN, NO_FLIP } from "../flip";
   import Tip from "../layout/tip.svelte";
 
 
@@ -31,18 +32,20 @@
     foot?: Snippet;
     /** The outgoing half of a crossfade with what opened the modal. */
     send?: TFlip;
-    /** The incoming half of a crossfade with what opened the modal. */
+    /** The incoming half of a crossfade with what opened the modal; without one, it fades in. */
     receive?: TFlip;
     /** Pairs the modal with what opened it in the crossfade. */
     flipKey?: string;
   };
 
-  const { title, onclose, controls, children, foot, send = NO_FLIP, receive = NO_FLIP, flipKey = "" }: TProps = $props();
+  const { title, onclose, controls, children, foot, send = NO_FLIP, receive = FADE_IN, flipKey = "" }: TProps = $props();
 
   const uid = $props.id();
   const titleId = `modal-title-${uid}`;
 
   let dialog = $state<HTMLElement>();
+  // It waits for the overlay to slide in, unseen; clicks pass it by until it's there.
+  let entering = $state(true);
 
   // Focus moves into the dialog, on its first field when there is one, and
   // back to where it was once the dialog closes (if that is still on the page).
@@ -101,13 +104,15 @@
   <div
     bind:this={dialog}
     class="modal__element"
+    class:modal__element--entering={entering}
     role="dialog"
     aria-modal="true"
     aria-labelledby={titleId}
     tabindex="-1"
     onoutrostart={leave}
+    onintroend={() => (entering = false)}
     out:send|global={{ key: flipKey }}
-    in:receive|global={{ key: flipKey }}
+    in:receive|global={{ key: flipKey, delay: overlayDelay() }}
   >
     <div class="modal__head">
       <h2 class="modal__title" id={titleId}>{title}</h2>
@@ -169,6 +174,10 @@
       max-height: calc(100% - 2 * var(--spacing-padding));
 
       outline: none;
+
+      &--entering {
+        pointer-events: none;
+      }
 
       #{$root}__head {
         padding: $spacing $spacing 0 $spacing;

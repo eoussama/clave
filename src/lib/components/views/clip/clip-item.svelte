@@ -10,7 +10,7 @@
   import { ripple } from "../../../actions/ripple";
   import { detectKind } from "../../../clips/detect";
   import { maskContent } from "../../../clips/model";
-  import { scrollBehavior } from "../../../motion";
+  import { overlayDelay, scrollBehavior } from "../../../motion";
   import { formatAge } from "../../../time";
   import Button from "../../controls/button.svelte";
   import { NO_FLIP } from "../../flip";
@@ -117,7 +117,7 @@
   class="clip"
   class:clip--sensitive={clip.sensitive}
   class:clip--highlighted={highlighted}
-  out:send|global={{ key: clip.id }}
+  out:send|global={{ key: clip.id, delay: overlayDelay() }}
   in:receive|global={{ key: clip.id }}
 >
   <button

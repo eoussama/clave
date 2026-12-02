@@ -4,6 +4,8 @@
   import { quadOut } from "svelte/easing";
   import { fly } from "svelte/transition";
 
+  import { OVERLAY_LAYER_MS, OVERLAY_STEP_MS } from "../../motion";
+
 
 
   type TProps = {
@@ -14,10 +16,6 @@
   };
 
   const { block = false, children }: TProps = $props();
-
-  /** How long each layer takes to slide, and the step between them, in milliseconds. */
-  const LAYER_MS = 280;
-  const STEP_MS = 50;
 
   /**
    * The slide of one background layer.
@@ -30,7 +28,7 @@
     return {
       easing: quadOut,
       delay: block ? delay : 0,
-      duration: LAYER_MS,
+      duration: OVERLAY_LAYER_MS,
       y: entering ? "100%" : "-100%",
     };
   }
@@ -38,12 +36,12 @@
 
 <div class="overlay" class:overlay--block={block}>
   <div class="overlay__backgrounds">
-    <div class="overlay__background overlay__background--1" in:fly={layer(0, true)} out:fly={layer(STEP_MS * 2, false)}></div>
-    <div class="overlay__background overlay__background--2" in:fly={layer(STEP_MS, true)} out:fly={layer(STEP_MS, false)}></div>
-    <div class="overlay__background overlay__background--3" in:fly={layer(STEP_MS * 2, true)} out:fly={layer(0, false)}></div>
+    <div class="overlay__background overlay__background--1" in:fly={layer(0, true)} out:fly={layer(OVERLAY_STEP_MS * 2, false)}></div>
+    <div class="overlay__background overlay__background--2" in:fly={layer(OVERLAY_STEP_MS, true)} out:fly={layer(OVERLAY_STEP_MS, false)}></div>
+    <div class="overlay__background overlay__background--3" in:fly={layer(OVERLAY_STEP_MS * 2, true)} out:fly={layer(0, false)}></div>
   </div>
 
-  <!-- No fade of its own: what shows on top animates itself (the dialog morphs from what opened it). -->
+  <!-- No fade of its own: what shows on top animates itself, once the layers are in (the dialog morphs from what opened it). -->
   <div class="overlay__content">
     {@render children?.()}
   </div>
