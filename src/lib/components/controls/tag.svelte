@@ -53,7 +53,7 @@
     $root: &;
 
     --tag-bg-color: transparent;
-    --tag-text-color: hsl(var(--color-primary-hsl), 70%);
+    --tag-text-color: var(--color-primary-text);
     --tag-border-color: hsl(var(--color-primary-hsl), 80%);
 
     cursor: pointer;
@@ -109,7 +109,7 @@
 
     &:hover:not(:disabled) {
       --tag-bg-color: hsl(var(--color-failure-hsl), 96%);
-      --tag-text-color: hsl(var(--color-failure-hsl), 70%);
+      --tag-text-color: var(--color-failure-strong);
       --tag-border-color: hsl(var(--color-failure-hsl), 80%);
     }
   }

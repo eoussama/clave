@@ -122,7 +122,7 @@
   .tags {
     $root: &;
 
-    --tags-label-color: hsl(var(--color-primary-hsl), 70%);
+    --tags-label-color: var(--color-primary-text);
 
     &__input {
       position: relative;

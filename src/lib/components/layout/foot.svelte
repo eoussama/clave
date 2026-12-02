@@ -48,7 +48,7 @@
       display: inline-block;
 
       text-decoration: none;
-      color: hsl(var(--color-primary-hsl), 70%);
+      color: var(--color-primary-text);
     }
 
     &:hover {

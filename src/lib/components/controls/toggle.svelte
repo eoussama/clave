@@ -47,7 +47,7 @@
 
     --toggle-bg-color: transparent;
     --toggle-lobe-color: hsl(var(--color-primary-hsl), 80%);
-    --toggle-label-color: hsl(var(--color-primary-hsl), 70%);
+    --toggle-label-color: var(--color-primary-text);
     --toggle-border-color: hsl(var(--color-primary-hsl), 80%);
 
     display: inline-flex;

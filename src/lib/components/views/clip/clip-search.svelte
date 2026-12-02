@@ -108,7 +108,7 @@
         border: none;
         outline: none;
 
-        color: var(--color-primary);
+        color: var(--color-primary-strong);
         background-color: transparent;
 
         font-size: 14px;
@@ -122,7 +122,7 @@
 
         &::placeholder {
           font-size: 12px;
-          color: var(--color-primary);
+          color: var(--color-primary-text);
           font-weight: var(--font-weight-light);
         }
       }

@@ -92,7 +92,7 @@
         font-size: 12px;
         font-weight: var(--font-weight-light);
 
-        color: hsl(var(--color-text-hsl), 70%);
+        color: var(--color-text-muted);
       }
     }
   }

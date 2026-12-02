@@ -82,8 +82,8 @@
       border-radius: 5px;
       background: linear-gradient(
         to right,
-        hsl(var(--add-bg-color-hsl), 55%),
-        hsl(var(--add-bg-color-hsl), 70%)
+        hsl(var(--add-bg-color-hsl), 32%),
+        hsl(var(--add-bg-color-hsl), 42%)
       );
 
       #{$root}__icon,

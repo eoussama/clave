@@ -205,7 +205,7 @@
       display: flex;
       flex-direction: column;
 
-      color: hsl(var(--color-primary-hsl), 40%);
+      color: var(--color-primary-text);
     }
 
     &__head {
@@ -242,7 +242,7 @@
       text-transform: uppercase;
       font-weight: var(--font-weight-light);
 
-      color: hsl(var(--color-primary-hsl), 60%);
+      color: var(--color-primary-text);
       border-radius: 10px;
       border: 1px solid hsl(var(--color-primary-hsl), 85%);
     }

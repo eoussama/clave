@@ -6,15 +6,24 @@ import { clipRows, expect, record, test } from "./fixtures";
 
 
 
+// The part of the extension API used inside `worker.evaluate`.
+declare const chrome: { storage: { session: { remove: (key: string) => Promise<void> } } };
+
+
+
 /**
- * Runs axe on the popup. Color contrast is left out: Clave's pale palette
- * (light labels on tinted fields) is part of its look, and is tracked apart.
+ * Runs axe on the popup, color contrast included, once transitions have
+ * settled (the endless shine aside), so colors are measured as they end up.
  *
  * @param page The popup.
  * @returns The violations, by rule.
  */
 async function violations(page: Page): Promise<Array<string>> {
-  const results = await new AxeBuilder({ page }).disableRules(["color-contrast"]).analyze();
+  // Two frames first, so a transition that is about to start has started.
+  await page.evaluate(async () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await page.waitForFunction(() => document.getAnimations().every(animation => animation.effect?.getTiming().iterations === Number.POSITIVE_INFINITY || animation.playState !== "running"));
+
+  const results = await new AxeBuilder({ page }).analyze();
 
   return results.violations.map(violation => `${violation.id}: ${violation.nodes.map(node => node.target.join(" ")).join(", ")}`);
 }
@@ -79,4 +88,58 @@ test("starts a new clip on its first field, and returns to the new clip action",
   await popup.keyboard.press("Escape");
   await expect(popup.getByRole("dialog")).toBeHidden();
   await expect(popup.getByRole("button", { name: /save a new clip/i })).toBeFocused();
+});
+
+test("has no accessibility violations on hover, with no match, or with an error", async ({ seed, openPopup }) => {
+  await seed({ sync: { "c:aaaaaaaaaa": record("hunter2", 1, { t: "Wi-Fi", s: 1, g: ["password"] }) } });
+
+  const popup = await openPopup();
+
+  await clipRows(popup).first().hover();
+  expect(await violations(popup)).toEqual([]);
+
+  await popup.getByPlaceholder("Search...").fill("nothing like this");
+  await expect(popup.getByText("No clips match your search.")).toBeVisible();
+  expect(await violations(popup)).toEqual([]);
+  await popup.getByPlaceholder("Search...").fill("");
+
+  await popup.getByRole("button", { name: /save a new clip/i }).click();
+  await popup.getByRole("button", { name: "Create" }).click();
+  await expect(popup.getByText("Content is required")).toBeVisible();
+  expect(await violations(popup)).toEqual([]);
+});
+
+test("has no accessibility violations in the shortcuts", async ({ popup }) => {
+  await popup.getByRole("button", { name: "Keyboard shortcuts" }).click();
+  await expect(popup.getByRole("dialog", { name: "Keyboard shortcuts" })).toBeVisible();
+  expect(await violations(popup)).toEqual([]);
+});
+
+test("has no accessibility violations in the settings and the PIN prompt", async ({ seed, openPopup, worker }) => {
+  await seed({ sync: { "c:aaaaaaaaaa": record("hunter2", 1, { t: "Wi-Fi", s: 1 }) } });
+
+  const popup = await openPopup();
+
+  await popup.getByRole("button", { name: "Settings" }).click();
+
+  const settings = popup.getByRole("dialog", { name: "Settings" });
+
+  await expect(settings).toBeVisible();
+  expect(await violations(popup)).toEqual([]);
+
+  await settings.getByPlaceholder("New PIN", { exact: true }).fill("4821");
+  await settings.getByPlaceholder("New PIN again").fill("4821");
+  await settings.getByRole("button", { name: "Set PIN" }).click();
+  await expect(settings.getByText("PIN set. Sensitive clips are locked.")).toBeVisible();
+  expect(await violations(popup)).toEqual([]);
+
+  await worker.evaluate(async () => chrome.storage.session.remove("unlockedUntil"));
+  await popup.reload();
+
+  const row = clipRows(popup).first();
+
+  await row.hover();
+  await row.getByRole("button", { name: "Copy" }).click();
+  await expect(popup.getByRole("dialog", { name: "Enter your PIN" })).toBeVisible();
+  expect(await violations(popup)).toEqual([]);
 });

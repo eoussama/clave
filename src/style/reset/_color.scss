@@ -31,10 +31,16 @@
   --color-warning-rgb: #{color.$color-warning-rgb-light};
   --color-warning-hsl: #{color.$color-warning-hsl-light};
 
-  // Darker shades of the palette for text, readable on white and on the tinted fields.
+  // Darker shades of the palette for text, readable (4.5:1 or more) on white and on the
+  // tinted fields: strong for values, titles and buttons, text for labels and hints.
   --color-primary-strong: hsl(var(--color-primary-hsl), 30%);
+  --color-primary-text: hsl(var(--color-primary-hsl), 34%);
+  --color-secondary-strong: hsl(var(--color-secondary-hsl), 20%);
+  --color-text-muted: hsl(var(--color-text-hsl), 45%);
+  --color-plain-strong: hsl(var(--color-plain-hsl), 40%);
   --color-success-strong: hsl(var(--color-success-hsl), 28%);
   --color-failure-strong: hsl(var(--color-failure-hsl), 40%);
+  --color-warning-strong: hsl(var(--color-warning-hsl), 28%);
 
   .dark {
     --color-plain: #{color.$color-plain-dark};

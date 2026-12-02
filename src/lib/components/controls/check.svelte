@@ -66,7 +66,7 @@
 
     --check-bg-color: transparent;
     --check-mark-color: hsl(var(--color-primary-hsl), 80%);
-    --check-label-color: hsl(var(--color-primary-hsl), 70%);
+    --check-label-color: var(--color-primary-text);
     --check-border-color: hsl(var(--color-primary-hsl), 80%);
 
     display: inline-flex;

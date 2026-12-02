@@ -169,7 +169,7 @@
           text-transform: capitalize;
           font-weight: var(--font-weight-bold);
 
-          color: var(--color-primary);
+          color: var(--color-primary-strong);
         }
 
         #{$root}__controls {

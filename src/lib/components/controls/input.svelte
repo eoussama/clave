@@ -96,9 +96,9 @@
   .input {
     $root: &;
 
-    --input-value-color: var(--color-primary);
+    --input-value-color: var(--color-primary-strong);
     --input-bg-color: hsl(var(--color-primary-hsl), 95%);
-    --input-label-color: hsl(var(--color-primary-hsl), 70%);
+    --input-label-color: var(--color-primary-text);
     --input-border-color: hsl(var(--color-primary-hsl), 93%);
 
     cursor: text;
@@ -134,13 +134,13 @@
       margin-top: 2px;
 
       font-size: 12px;
-      color: var(--color-failure);
+      color: var(--color-failure-strong);
     }
 
     &--error {
-      --input-value-color: var(--color-failure);
+      --input-value-color: var(--color-failure-strong);
       --input-bg-color: hsl(var(--color-failure-hsl), 95%);
-      --input-label-color: hsl(var(--color-failure-hsl), 70%);
+      --input-label-color: var(--color-failure-strong);
       --input-border-color: hsl(var(--color-failure-hsl), 93%);
     }
 

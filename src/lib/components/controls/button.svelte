@@ -163,7 +163,7 @@
       --button-border-color: transparent;
 
       &#{$root}--plain {
-        --button-text-color: var(--color-plain);
+        --button-text-color: var(--color-plain-strong);
         --button-shine-color: var(--color-plain-rgb);
 
         &:hover:not(:disabled) {
@@ -172,7 +172,7 @@
       }
 
       &#{$root}--primary {
-        --button-text-color: var(--color-primary);
+        --button-text-color: var(--color-primary-strong);
         --button-shine-color: var(--color-primary-rgb);
 
         &:hover:not(:disabled) {
@@ -182,7 +182,7 @@
 
       &#{$root}--secondary {
         --button-shine-alpha: 0.6;
-        --button-text-color: hsl(var(--color-secondary-hsl), 34%);
+        --button-text-color: var(--color-secondary-strong);
         --button-shine-color: var(--color-secondary-rgb);
 
         &:hover:not(:disabled) {
@@ -192,7 +192,7 @@
 
       &#{$root}--failure {
         --button-shine-alpha: 0.06;
-        --button-text-color: var(--color-failure);
+        --button-text-color: var(--color-failure-strong);
         --button-shine-color: var(--color-failure-rgb);
 
         &:hover:not(:disabled) {
@@ -202,7 +202,7 @@
 
       &#{$root}--warning {
         --button-shine-alpha: 0.1;
-        --button-text-color: var(--color-warning);
+        --button-text-color: var(--color-warning-strong);
         --button-shine-color: var(--color-warning-rgb);
 
         &:hover:not(:disabled) {
@@ -212,7 +212,7 @@
 
       &#{$root}--success {
         --button-shine-alpha: 0.1;
-        --button-text-color: var(--color-success);
+        --button-text-color: var(--color-success-strong);
         --button-shine-color: var(--color-success-rgb);
 
         &:hover:not(:disabled) {
@@ -230,7 +230,7 @@
       --button-bg-color: transparent;
 
       &#{$root}--plain {
-        --button-text-color: var(--color-plain);
+        --button-text-color: var(--color-plain-strong);
         --button-shine-color: var(--color-plain-rgb);
         --button-border-color: hsl(var(--color-plain-hsl), 85%);
 
@@ -240,7 +240,7 @@
       }
 
       &#{$root}--primary {
-        --button-text-color: var(--color-primary);
+        --button-text-color: var(--color-primary-strong);
         --button-shine-color: var(--color-primary-rgb);
         --button-border-color: hsl(var(--color-primary-hsl), 80%);
 
@@ -252,7 +252,7 @@
       &#{$root}--secondary {
         --button-shine-alpha: 0.6;
         --button-shine-color: var(--color-secondary-rgb);
-        --button-text-color: hsl(var(--color-secondary-hsl), 34%);
+        --button-text-color: var(--color-secondary-strong);
         --button-border-color: hsl(var(--color-secondary-hsl), 48%);
 
         &:hover:not(:disabled) {
@@ -261,7 +261,7 @@
       }
 
       &#{$root}--failure {
-        --button-text-color: var(--color-failure);
+        --button-text-color: var(--color-failure-strong);
         --button-shine-color: var(--color-failure-rgb);
         --button-border-color: hsl(var(--color-failure-hsl), 88%);
 
@@ -271,7 +271,7 @@
       }
 
       &#{$root}--warning {
-        --button-text-color: var(--color-warning);
+        --button-text-color: var(--color-warning-strong);
         --button-shine-color: var(--color-warning-rgb);
         --button-border-color: hsl(var(--color-warning-hsl), 88%);
 
@@ -281,7 +281,7 @@
       }
 
       &#{$root}--success {
-        --button-text-color: var(--color-success);
+        --button-text-color: var(--color-success-strong);
         --button-shine-color: var(--color-success-rgb);
         --button-border-color: hsl(var(--color-success-hsl), 88%);
 
@@ -300,7 +300,7 @@
       --button-shine-alpha: 0.15;
 
       &#{$root}--plain {
-        --button-text-color: var(--color-plain);
+        --button-text-color: var(--color-plain-strong);
         --button-shine-color: var(--color-plain-rgb);
         --button-bg-color: hsl(var(--color-plain-hsl), 92%);
         --button-border-color: hsl(var(--color-plain-hsl), 92%);
@@ -311,7 +311,7 @@
       }
 
       &#{$root}--primary {
-        --button-text-color: var(--color-primary);
+        --button-text-color: var(--color-primary-strong);
         --button-shine-color: var(--color-primary-rgb);
         --button-bg-color: hsl(var(--color-primary-hsl), 92%);
         --button-border-color: hsl(var(--color-primary-hsl), 92%);
@@ -324,7 +324,7 @@
       &#{$root}--secondary {
         --button-shine-alpha: 0.7;
         --button-shine-color: var(--color-secondary-rgb);
-        --button-text-color: hsl(var(--color-secondary-hsl), 30%);
+        --button-text-color: var(--color-secondary-strong);
         --button-bg-color: hsl(var(--color-secondary-hsl), 88%);
         --button-border-color: hsl(var(--color-secondary-hsl), 88%);
 
@@ -334,7 +334,7 @@
       }
 
       &#{$root}--failure {
-        --button-text-color: var(--color-failure);
+        --button-text-color: var(--color-failure-strong);
         --button-shine-color: var(--color-failure-rgb);
         --button-bg-color: hsl(var(--color-failure-hsl), 92%);
         --button-border-color: hsl(var(--color-failure-hsl), 92%);
@@ -349,7 +349,7 @@
 
         --button-shine-color: var(--color-warning-rgb);
         --button-bg-color: hsl(var(--color-warning-hsl), 92%);
-        --button-text-color: hsl(var(--color-warning-hsl), 50%);
+        --button-text-color: var(--color-warning-strong);
         --button-border-color: hsl(var(--color-warning-hsl), 92%);
 
         &:hover:not(:disabled) {
@@ -358,7 +358,7 @@
       }
 
       &#{$root}--success {
-        --button-text-color: var(--color-success);
+        --button-text-color: var(--color-success-strong);
         --button-shine-color: var(--color-success-rgb);
         --button-bg-color: hsl(var(--color-success-hsl), 92%);
         --button-border-color: hsl(var(--color-success-hsl), 92%);

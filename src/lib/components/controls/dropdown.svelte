@@ -61,9 +61,9 @@
   .dropdown {
     $root: &;
 
-    --dropdown-value-color: var(--color-primary);
+    --dropdown-value-color: var(--color-primary-strong);
     --dropdown-bg-color: hsl(var(--color-primary-hsl), 95%);
-    --dropdown-label-color: hsl(var(--color-primary-hsl), 70%);
+    --dropdown-label-color: var(--color-primary-text);
     --dropdown-border-color: hsl(var(--color-primary-hsl), 93%);
 
     display: inline;
@@ -104,7 +104,7 @@
       margin-top: 2px;
 
       font-size: 12px;
-      color: var(--color-failure);
+      color: var(--color-failure-strong);
     }
 
     &--disabled {
@@ -123,9 +123,9 @@
     }
 
     &--error {
-      --dropdown-value-color: var(--color-failure);
+      --dropdown-value-color: var(--color-failure-strong);
       --dropdown-bg-color: hsl(var(--color-failure-hsl), 95%);
-      --dropdown-label-color: hsl(var(--color-failure-hsl), 70%);
+      --dropdown-label-color: var(--color-failure-strong);
       --dropdown-border-color: hsl(var(--color-failure-hsl), 93%);
     }
   }

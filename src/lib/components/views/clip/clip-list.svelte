@@ -150,7 +150,7 @@
 
         text-align: center;
         font-size: 12px;
-        color: hsl(var(--color-primary-hsl), 70%);
+        color: var(--color-primary-text);
       }
 
       &:not(:last-of-type) {

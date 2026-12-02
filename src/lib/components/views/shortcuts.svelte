@@ -70,14 +70,14 @@
       margin: 0 3px;
 
       font-size: 10px;
-      color: hsl(var(--color-primary-hsl), 70%);
+      color: var(--color-primary-text);
     }
 
     &__action {
       margin: 0;
 
       font-size: 12px;
-      color: hsl(var(--color-primary-hsl), 40%);
+      color: var(--color-primary-text);
     }
   }
 </style>
