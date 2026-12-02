@@ -39,6 +39,7 @@
     text-align: center;
 
     background-color: transparent;
+    border-top: 1px solid var(--card-border);
 
     transition-duration: 0.2s;
     transition-property: background-color;
