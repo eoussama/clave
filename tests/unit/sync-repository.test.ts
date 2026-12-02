@@ -4,9 +4,10 @@ import type { TClip } from "~/lib/clips/model";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
+import { parseBackup } from "~/lib/clips/backup";
 import { ClipError } from "~/lib/clips/errors";
 import { DEFAULT_SYNC_LIMITS, FLUSH_ALARM, SAFETY } from "~/lib/clips/limits";
-import { encodeClip } from "~/lib/clips/model";
+import { encodeClip, ID_PATTERN } from "~/lib/clips/model";
 import { areaBytes, itemBytes } from "~/lib/clips/size";
 import { createClipRepository, stampAfter } from "~/lib/clips/sync-repository";
 
@@ -924,5 +925,73 @@ describe("status counts", () => {
     const { status } = await device.repository.load();
 
     expect([status.synced, status.deviceOnly, status.keptOnDevice]).toEqual([2, 2, 1]);
+  });
+});
+
+describe("flush bookkeeping", () => {
+  it("writes nothing on the device when there is nothing to send", async () => {
+    const device = createDevice();
+
+    await addAll(device, ["one"]);
+    await device.repository.flush();
+
+    const set = vi.spyOn(device.local, "set");
+    const remove = vi.spyOn(device.local, "remove");
+
+    await device.repository.flush();
+
+    expect(set).not.toHaveBeenCalled();
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it("writes the schema version once, and never over another version's", async () => {
+    const fresh = createDevice();
+
+    await addAll(fresh, ["one"]);
+    await fresh.repository.flush();
+    expect(fresh.sync.data.get("meta")).toEqual({ v: 1 });
+
+    const broken = createDevice();
+
+    await broken.sync.set({ meta: "garbage" });
+    await addAll(broken, ["one"]);
+    await broken.repository.flush();
+    expect(broken.sync.data.get("meta")).toEqual({ v: 1 });
+
+    const newer = createDevice();
+
+    await newer.sync.set({ meta: { v: 2 } });
+    await addAll(newer, ["one"]);
+    await newer.repository.flush();
+    expect(newer.sync.data.get("meta")).toEqual({ v: 2 });
+  });
+
+  it("counts a write and a removal as two writes against the budget", async () => {
+    // One write a minute, with the margin.
+    const device = createDevice({ limits: { ...DEFAULT_SYNC_LIMITS, writesPerMinute: 2 } });
+    const [gone] = await addAll(device, ["gone"]);
+
+    await device.repository.flush();
+    device.clock.now += 61_000;
+
+    await device.repository.remove(gone!.id);
+    await addAll(device, ["new"]);
+    await device.repository.flush();
+
+    expect(device.sync.data.has(`c:${gone!.id}`)).toBe(true);
+  });
+});
+
+describe("importing clips without an ID", () => {
+  it("gives each one a new ID of its own", async () => {
+    const device = createDevice();
+    const { clips } = parseBackup(JSON.stringify({ app: "clave", version: 1, clips: [{ content: "a" }, { content: "b" }] }));
+
+    await device.repository.importClips(clips, "merge");
+
+    const loaded = (await device.repository.load()).clips;
+
+    expect(loaded).toHaveLength(2);
+    expect(loaded.every(clip => ID_PATTERN.test(clip.id))).toBe(true);
   });
 });
