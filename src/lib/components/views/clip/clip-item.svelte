@@ -23,12 +23,21 @@
     send?: TFlip;
     /** The incoming half of the crossfade that morphs the clip's detail back into the row. */
     receive?: TFlip;
+    /** Brings the row into view and flashes it, for a clip just saved. */
+    highlighted?: boolean;
   };
 
-  const { clip, onview, oncopy, send = NO_FLIP, receive = NO_FLIP }: TProps = $props();
+  const { clip, onview, oncopy, send = NO_FLIP, receive = NO_FLIP, highlighted = false }: TProps = $props();
 
   let visible = $state(false);
   let copied = $state(false);
+  let element = $state<HTMLElement>();
+
+  $effect(() => {
+    if (highlighted) {
+      element?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+  });
 
   // Sensitive content shows as dots, at most 30.
   const content = $derived(clip.sensitive && !visible ? "•".repeat(Math.min(clip.content.length, 30)) : clip.content);
@@ -68,8 +77,10 @@
 </script>
 
 <div
+  bind:this={element}
   class="clip"
   class:clip--sensitive={clip.sensitive}
+  class:clip--highlighted={highlighted}
   out:send|global={{ key: clip.id, duration: 400 }}
   in:receive|global={{ key: clip.id, duration: 400 }}
 >
@@ -129,6 +140,17 @@
 <style lang="scss">
   .clip {
     $root: &;
+
+    &--highlighted #{$root}__box {
+      animation: clip-highlight 1.6s ease-out;
+    }
+
+    @keyframes clip-highlight {
+      from,
+      30% {
+        background-color: hsl(var(--color-primary-hsl), 92%);
+      }
+    }
 
     &__box {
       all: unset;

@@ -27,6 +27,11 @@
   let modalVisible = $state(false);
   let modalMode = $state<TInteraction>("view");
   let unfocus = $state(false);
+  let highlightId = $state<string | null>(null);
+  let highlightTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /** How long a clip just saved stays highlighted. */
+  const HIGHLIGHT_MS = 2_000;
 
   const [send, receive] = createFlip();
 
@@ -104,7 +109,11 @@
    */
   async function onSave(fields: TClipFields): Promise<void> {
     if (selectedClip === null) {
-      await store.add(fields);
+      const clip = await store.add(fields);
+
+      clearTimeout(highlightTimer);
+      highlightId = clip.id;
+      highlightTimer = setTimeout(() => (highlightId = null), HIGHLIGHT_MS);
     }
     else {
       await store.update(selectedClip.id, fields);
@@ -128,7 +137,7 @@
 
         <div class="home__content">
           {#if !modalVisible}
-            <ClipList clips={store.clips} unfocused={unfocus} onview={onView} oncopy={onCopy} {send} {receive} />
+            <ClipList clips={store.clips} unfocused={unfocus} onview={onView} oncopy={onCopy} {send} {receive} highlight={highlightId} />
           {/if}
         </div>
       </div>

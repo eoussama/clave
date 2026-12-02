@@ -25,9 +25,11 @@
     send?: TFlip;
     /** The incoming half of the crossfade from a clip's detail back into its row. */
     receive?: TFlip;
+    /** The ID of a clip just saved, brought into view and flashed. */
+    highlight?: string | null;
   };
 
-  const { clips, unfocused = false, onview, oncopy, send, receive }: TProps = $props();
+  const { clips, unfocused = false, onview, oncopy, send, receive, highlight = null }: TProps = $props();
 
   let searchTerm = $state("");
 
@@ -58,7 +60,7 @@
         <div class="clips-items">
           {#each filteredClips as clip (clip.id)}
             <li class="clips-item" class:clips-item--unfocused={unfocused} in:slide out:slide>
-              <ClipItem {clip} {onview} {oncopy} {send} {receive} />
+              <ClipItem {clip} {onview} {oncopy} {send} {receive} highlighted={clip.id === highlight} />
             </li>
           {:else}
             <li class="clips-item clips-item--none">{i18n.t("list.noMatch")}</li>

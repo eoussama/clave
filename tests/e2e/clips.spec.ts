@@ -102,3 +102,27 @@ test("shows the newest clips first, and puts a new one on top", async ({ seed, o
   await expect(clipRows(popup)).toHaveCount(4);
   expect(await shownContents(popup)).toEqual(["Brand new", "Newest", "Middle", "Oldest"]);
 });
+
+test("brings a clip just saved into view and flashes it", async ({ seed, openPopup }) => {
+  const many: Record<string, unknown> = {};
+
+  for (let i = 0; i < 15; i++) {
+    many[`c:${String(i).padStart(10, "0")}`] = record(`Clip ${i}`, i + 1);
+  }
+
+  await seed({ sync: many });
+
+  const popup = await openPopup();
+
+  await popup.getByRole("button", { name: /save a new clip/i }).click();
+  await popup.getByPlaceholder("Enter the content to save...").fill("Just saved");
+  await popup.getByRole("button", { name: "Create" }).click();
+
+  const row = popup.locator(".clip--highlighted");
+
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText("Just saved");
+  await expect(row).toBeInViewport();
+  // The flash wears off.
+  await expect(popup.locator(".clip--highlighted")).toHaveCount(0, { timeout: 5_000 });
+});
