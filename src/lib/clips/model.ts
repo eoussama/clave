@@ -1,0 +1,265 @@
+import { isObject } from "@eoussama/core";
+import { customAlphabet } from "nanoid";
+
+import { CLIP_LIMITS } from "./limits";
+
+
+
+/** Where a clip is stored: synced with the browser account, or on this device only. */
+export type TClipLocation = "sync" | "device";
+
+/** What the user writes into a clip. */
+export type TClipFields = {
+  /** Optional title; empty when not set. */
+  title: string;
+  /** The saved text. Never blank. */
+  content: string;
+  /** Lowercase, unique, in the order they were added. */
+  tags: ReadonlyArray<string>;
+  /** Kept out of sight (a password, a secret) until revealed. */
+  sensitive: boolean;
+};
+
+export type TClip = TClipFields & {
+  id: string;
+  createdAt: number;
+  updatedAt: number;
+  location: TClipLocation;
+  /**
+   * True when the user chose to keep this clip on the device. Otherwise a
+   * device-only clip is just waiting for sync space and moves there on its own.
+   */
+  keepOnDevice: boolean;
+  /** True while the change is waiting to be written to sync. */
+  pending: boolean;
+  /**
+   * Stored fields this version doesn't know, kept as they are so an older
+   * version on another device never wipes what a newer one wrote.
+   */
+  extra: Record<string, unknown>;
+};
+
+/**
+ * Stored shape of a clip. Short field names keep each item small, since
+ * sync storage counts every byte of keys and JSON values. Optional fields are
+ * only written when set.
+ */
+export type TClipRecord = {
+  /** Content (body) */
+  b: string;
+  /** Title */
+  t?: string;
+  /** Tags */
+  g?: Array<string>;
+  /** Sensitive: 1 */
+  s?: 1;
+  /** Created at (ms) */
+  c: number;
+  /** Updated at (ms) */
+  u: number;
+  /** Kept on the device by the user. Only set on device records, never synced. */
+  k?: 1;
+};
+
+/** Record fields this version understands; anything else is kept in `extra`. */
+const KNOWN_FIELDS = new Set(["b", "t", "g", "s", "c", "u", "k"]);
+
+const CLIP_KEY_PREFIX = "c:";
+
+/** Creates a clip ID. IDs only need to be unique per user, so 10 characters out of 36 are plenty. */
+export const createId = customAlphabet("0123456789abcdefghijklmnopqrstuvwxyz", 10);
+
+/** What a valid clip ID looks like, in storage keys and in backups. */
+export const ID_PATTERN = /^[0-9a-z]{1,32}$/;
+
+/**
+ * Builds the storage key of a clip.
+ *
+ * @param id The clip ID.
+ * @returns The key, `c:<id>`.
+ */
+export function clipKey(id: string): string {
+  return `${CLIP_KEY_PREFIX}${id}`;
+}
+
+/**
+ * Reads the clip ID out of a storage key.
+ *
+ * @param key A storage key.
+ * @returns The ID, or `null` when the key isn't a clip key.
+ */
+export function idFromKey(key: string): string | null {
+  return key.startsWith(CLIP_KEY_PREFIX) && key.length > CLIP_KEY_PREFIX.length ? key.slice(CLIP_KEY_PREFIX.length) : null;
+}
+
+/**
+ * Cleans up a title: one line, no surrounding spaces, at most the title limit.
+ *
+ * @param title The title as typed.
+ * @returns The title to store.
+ */
+export function normalizeTitle(title: string): string {
+  return title.replace(/\s+/g, " ").trim().slice(0, CLIP_LIMITS.maxTitleLength);
+}
+
+/**
+ * Cleans up content. Clipboard text is kept exactly as it is (spaces and
+ * line breaks included), only cut at the content limit; text that is
+ * nothing but white space counts as empty.
+ *
+ * @param content The content as typed or pasted.
+ * @returns The content to store, or an empty string when there is none.
+ */
+export function normalizeContent(content: string): string {
+  return content.trim().length === 0 ? "" : content.slice(0, CLIP_LIMITS.maxContentLength);
+}
+
+/**
+ * Cleans up one tag: lowercase, without the separators that end a tag as it's typed.
+ *
+ * @param tag The tag as typed.
+ * @returns The tag, or an empty string when nothing is left.
+ */
+export function normalizeTag(tag: string): string {
+  return tag.replace(/[,;]/g, "").replace(/\s+/g, " ").trim().toLowerCase().slice(0, CLIP_LIMITS.maxTagLength);
+}
+
+/**
+ * Cleans up a set of tags: each one normalized, blanks and repeats dropped, at most the tag limit.
+ *
+ * @param tags The tags.
+ * @returns The tags to store, in their first order.
+ */
+export function normalizeTags(tags: ReadonlyArray<unknown>): Array<string> {
+  const seen = new Set<string>();
+
+  for (const tag of tags) {
+    const clean = typeof tag === "string" ? normalizeTag(tag) : "";
+
+    if (clean.length > 0 && seen.size < CLIP_LIMITS.maxTags) {
+      seen.add(clean);
+    }
+  }
+
+  return [...seen];
+}
+
+/**
+ * Checks that a stored value is a well-formed clip record.
+ *
+ * @param value A value read from storage.
+ * @returns Whether the value is a clip record.
+ */
+export function isClipRecord(value: unknown): value is TClipRecord {
+  return isObject(value)
+    && typeof value.b === "string"
+    && typeof value.c === "number"
+    && typeof value.u === "number"
+    && (value.t === undefined || typeof value.t === "string")
+    && (value.g === undefined || Array.isArray(value.g))
+    && (value.s === undefined || value.s === 1)
+    && (value.k === undefined || value.k === 1);
+}
+
+function readExtra(record: TClipRecord): Record<string, unknown> {
+  const extra: Record<string, unknown> = {};
+
+  for (const [key, value] of Object.entries(record)) {
+    if (!KNOWN_FIELDS.has(key)) {
+      extra[key] = value;
+    }
+  }
+
+  return extra;
+}
+
+/**
+ * Converts a clip to its stored record. Fields this version doesn't know are written back as they were.
+ *
+ * @param clip The clip's fields, times and extras.
+ * @returns The record.
+ */
+export function encodeClip(clip: TClipFields & Pick<TClip, "createdAt" | "updatedAt"> & Partial<Pick<TClip, "keepOnDevice" | "extra">>): TClipRecord {
+  const record: TClipRecord = { ...clip.extra, b: clip.content, c: clip.createdAt, u: clip.updatedAt };
+
+  if (clip.title.length > 0) {
+    record.t = clip.title;
+  }
+
+  if (clip.tags.length > 0) {
+    record.g = [...clip.tags];
+  }
+
+  if (clip.sensitive) {
+    record.s = 1;
+  }
+
+  if (clip.keepOnDevice === true) {
+    record.k = 1;
+  }
+
+  return record;
+}
+
+/**
+ * Converts a stored record back to a clip.
+ *
+ * @param id The clip ID.
+ * @param record The stored record.
+ * @param location Where the record is stored.
+ * @param pending Whether the record is still waiting to be written to sync.
+ * @returns The clip.
+ */
+export function decodeClip(id: string, record: TClipRecord, location: TClipLocation, pending = false): TClip {
+  return {
+    id,
+    title: typeof record.t === "string" ? record.t : "",
+    content: record.b,
+    tags: normalizeTags(record.g ?? []),
+    sensitive: record.s === 1,
+    createdAt: record.c,
+    updatedAt: record.u,
+    location,
+    keepOnDevice: location === "device" && record.k === 1,
+    pending,
+    extra: readExtra(record),
+  };
+}
+
+type TSortable = Pick<TClip, "id" | "createdAt">;
+
+/**
+ * Orders clips by creation time, then by ID, so ties between clips saved on
+ * two devices at once stay stable.
+ *
+ * @param a The first clip.
+ * @param b The second clip.
+ * @returns A negative number when `a` comes first, positive when `b` does.
+ */
+export function compareClips(a: TSortable, b: TSortable): number {
+  if (a.createdAt !== b.createdAt) {
+    return a.createdAt - b.createdAt;
+  }
+
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+}
+
+/**
+ * Collects the clip records in a storage area dump, skipping anything malformed.
+ *
+ * @param items Everything stored in one area.
+ * @returns The records by clip ID.
+ */
+export function readRecords(items: Record<string, unknown>): Map<string, TClipRecord> {
+  const records = new Map<string, TClipRecord>();
+
+  for (const [key, value] of Object.entries(items)) {
+    const id = idFromKey(key);
+
+    if (id !== null && isClipRecord(value)) {
+      records.set(id, value);
+    }
+  }
+
+  return records;
+}

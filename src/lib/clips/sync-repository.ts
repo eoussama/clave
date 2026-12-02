@@ -1,0 +1,827 @@
+import type { TSyncLimits, TSyncQuotaConstants } from "./limits";
+import type { TClip, TClipFields, TClipLocation, TClipRecord } from "./model";
+import type { TChangedArea, TClipPatch, TClipRepository, TClipSnapshot, TStorageMode, TStorageUsage } from "./repository";
+import type { TBudgetArea } from "./write-budget";
+
+import { isObject, tryCatch } from "@eoussama/core";
+import { browser } from "wxt/browser";
+
+import { classifyStorageError, ClipError } from "./errors";
+import { FLUSH_ALARM, FLUSH_ALARM_DELAY_MINUTES, FLUSH_DEBOUNCE_MS, resolveSyncLimits, SAFETY } from "./limits";
+import { withLock } from "./lock";
+import { clipKey, compareClips, createId, decodeClip, encodeClip, idFromKey, isClipRecord, normalizeContent, normalizeTags, normalizeTitle, readRecords } from "./model";
+import { areaBytes, itemBytes } from "./size";
+import { same } from "./values";
+import { WriteBudget } from "./write-budget";
+
+
+
+/** The part of a storage area the repository uses. */
+export type TStorageArea = {
+  get: (keys?: null | string | Array<string>) => Promise<Record<string, unknown>>;
+  set: (items: Record<string, unknown>) => Promise<void>;
+  remove: (keys: string | Array<string>) => Promise<void>;
+};
+
+type TStorageChangeListener = (changes: Record<string, unknown>, area: string) => void;
+
+export type TRepositoryOptions = {
+  /** `undefined` when the browser has no sync storage. */
+  sync: TStorageArea | undefined;
+  local: TStorageArea;
+  /** Holds the write log shared by every extension context. */
+  session: TBudgetArea;
+  /** The extension always has the `alarms` permission. */
+  alarms: {
+    create: (name: string, info: { delayInMinutes: number }) => unknown;
+    clear: (name: string) => unknown;
+  };
+  onChanged?: {
+    addListener: (listener: TStorageChangeListener) => void;
+    removeListener: (listener: TStorageChangeListener) => void;
+  };
+  limits?: TSyncLimits;
+  now?: () => number;
+};
+
+/**
+ * A queued change. A delete notes the version it removes (`u`), so an edit
+ * made since on another device isn't wiped out with it.
+ */
+type TOutboxEntry = { op: "put"; record: TClipRecord } | { op: "delete"; u?: number };
+type TOutbox = Record<string, TOutboxEntry>;
+
+type TState = {
+  mode: TStorageMode;
+  /** Raw dump of the sync area. */
+  sync: Record<string, unknown>;
+  syncRecords: Map<string, TClipRecord>;
+  deviceRecords: Map<string, TClipRecord>;
+  outbox: TOutbox;
+};
+
+type TChange = {
+  id: string;
+  /** The new record, or `null` when the clip is deleted. */
+  record: TClipRecord | null;
+  location: TClipLocation;
+};
+
+type TFlushStrategy = {
+  /** Move device-only clips to sync when there is room. */
+  promote: boolean;
+  /** Keep clips that are not in sync yet on the device (after a quota error). */
+  demoteNew: boolean;
+  /** Keep every pending clip on the device (after a second quota error). */
+  demoteAll: boolean;
+};
+
+type TFlushPlan = {
+  toSet: Record<string, unknown>;
+  toRemove: Array<string>;
+  /** Clips that go to the device instead of sync. */
+  demoted: Map<string, TClipRecord>;
+  /** Device keys to delete once sync has been written. */
+  localRemove: Array<string>;
+};
+
+const OUTBOX_KEY = "outbox";
+const META_KEY = "meta";
+const SCHEMA_VERSION = 1;
+const LOCK_NAME = "clave:storage";
+const RETRY_AFTER_FAILURE_MS = 60_000;
+const FIRST_STRATEGY: TFlushStrategy = { promote: true, demoteNew: false, demoteAll: false };
+
+/**
+ * The time to stamp on an edit: now, but never earlier than the version it
+ * replaces. Another device's clock may run ahead of this one's; without this,
+ * an edit made here would look older than the one it changes and lose to it.
+ *
+ * @param previous The edited version's `updatedAt`.
+ * @param now This device's clock.
+ * @returns The new `updatedAt`.
+ */
+export function stampAfter(previous: number, now: number): number {
+  return Math.max(now, previous + 1);
+}
+
+// What a key takes up in sync now, or nothing when it isn't there.
+function syncedBytes(state: TState, key: string): number {
+  return key in state.sync ? itemBytes(key, state.sync[key]) : 0;
+}
+
+// A queued change overtaken by a newer copy in sync, written by another device since.
+function isStale(queued: TClipRecord, synced: TClipRecord | undefined): boolean {
+  return synced !== undefined && synced.u > queued.u;
+}
+
+// A queued delete that another device's later edit overtook: the edit stays.
+function deleteOvertaken(entry: { u?: number }, synced: TClipRecord | undefined): boolean {
+  return synced !== undefined && synced.u > (entry.u ?? Number.POSITIVE_INFINITY);
+}
+
+function isOutboxEntry(value: unknown): value is TOutboxEntry {
+  if (!isObject(value)) {
+    return false;
+  }
+
+  return (value.op === "delete" && (value.u === undefined || Number.isFinite(value.u))) || (value.op === "put" && isClipRecord(value.record));
+}
+
+function readOutbox(value: unknown): TOutbox {
+  const outbox: TOutbox = {};
+
+  if (isObject(value)) {
+    for (const [id, entry] of Object.entries(value)) {
+      if (isOutboxEntry(entry)) {
+        outbox[id] = entry;
+      }
+    }
+  }
+
+  return outbox;
+}
+
+// Newest first: when sync can't hold every clip, the recent ones get the room.
+function newestFirst([idA, a]: [string, TClipRecord], [idB, b]: [string, TClipRecord]): number {
+  return compareClips({ id: idB, createdAt: b.c }, { id: idA, createdAt: a.c });
+}
+
+/**
+ * Cleans up a clip's fields before they are stored.
+ *
+ * @param fields The fields as typed.
+ * @returns The fields to store.
+ * @throws {ClipError} `empty` when there is no content.
+ */
+function cleanFields(fields: TClipFields): TClipFields {
+  const content = normalizeContent(fields.content);
+
+  if (content.length === 0) {
+    throw new ClipError("empty");
+  }
+
+  return {
+    title: normalizeTitle(fields.title),
+    content,
+    tags: normalizeTags(fields.tags),
+    sensitive: fields.sensitive,
+  };
+}
+
+/**
+ * Stores clips in `browser.storage.sync`, working around its limits:
+ *
+ * - Every change is first saved to a queue (the outbox) in `storage.local`,
+ *   so nothing is lost when the popup closes, then written to sync in batches.
+ * - Writes stay under the per-minute and per-hour limits ({@link WriteBudget});
+ *   when they can't, the queue waits and an alarm retries from the background.
+ * - Clips that don't fit in sync stay on the device and move to sync once
+ *   space frees up. When sync is off or unsupported, everything stays local.
+ */
+export class SyncClipRepository implements TClipRepository {
+  private readonly limits: TSyncLimits;
+  private readonly budget: WriteBudget;
+  private readonly now: () => number;
+  private syncDisabled: boolean;
+  private flushTimer: ReturnType<typeof setTimeout> | undefined;
+  private retryAt: number | null = null;
+
+  /**
+   * Creates a repository.
+   *
+   * @param options The storage areas and browser APIs to use.
+   */
+  constructor(private readonly options: TRepositoryOptions) {
+    this.limits = options.limits ?? resolveSyncLimits(undefined);
+    this.now = options.now ?? Date.now;
+    this.budget = new WriteBudget(options.session, this.limits, this.now);
+    this.syncDisabled = options.sync === undefined;
+  }
+
+  /**
+   * Reads the clips and the storage status.
+   *
+   * @returns The current snapshot.
+   */
+  async load(): Promise<TClipSnapshot> {
+    return this.snapshot(await this.readState());
+  }
+
+  /**
+   * Saves a new clip.
+   *
+   * @param fields The clip's title, content, tags and sensitivity.
+   * @returns The new clip.
+   * @throws {ClipError} `empty` when there is no content.
+   */
+  async add(fields: TClipFields): Promise<TClip> {
+    const clean = cleanFields(fields);
+    const added: Array<TClip> = [];
+
+    await this.mutate((state) => {
+      const now = this.now();
+      const id = createId();
+      const record = encodeClip({ ...clean, createdAt: now, updatedAt: now });
+      const location = this.placeNew(state, [[id, record]]);
+
+      added.push(decodeClip(id, record, location, location === "sync"));
+
+      return [{ id, record, location }];
+    });
+
+    return added[0]!;
+  }
+
+  /**
+   * Changes a clip's title, content, tags or sensitivity.
+   *
+   * @param id The clip ID.
+   * @param patch The fields to change.
+   * @returns Once the change is saved.
+   * @throws {ClipError} `not-found` when the clip is gone, `empty` when the content would be blank.
+   */
+  async update(id: string, patch: TClipPatch): Promise<void> {
+    await this.mutate((state) => {
+      const clip = this.find(state, id);
+      const next = { ...clip, ...cleanFields({ ...clip, ...patch }) };
+
+      // Nothing to write when the stored record would be the same.
+      if (same(encodeClip(next), encodeClip(clip))) {
+        return [];
+      }
+
+      return [{ id, record: encodeClip({ ...next, updatedAt: stampAfter(clip.updatedAt, this.now()) }), location: this.locationOf(state, clip) }];
+    });
+  }
+
+  /**
+   * Deletes a clip, from this device and from sync.
+   *
+   * @param id The clip ID.
+   * @returns The removed clip, or `null` when it didn't exist.
+   */
+  async remove(id: string): Promise<TClip | null> {
+    let removed: TClip | null = null;
+
+    await this.mutate((state) => {
+      const clip = this.view(state).find(item => item.id === id);
+
+      if (clip === undefined) {
+        return [];
+      }
+
+      removed = clip;
+
+      return [{ id, record: null, location: this.locationOf(state, clip) }];
+    });
+
+    return removed;
+  }
+
+  /**
+   * Chooses whether a clip is synced. Turning sync off keeps it on the device
+   * and frees its sync space; automatic moves leave it there. Turning sync on
+   * moves it to sync when it fits.
+   *
+   * @param id The clip ID.
+   * @param synced Whether the clip should be synced.
+   * @returns Once the choice is saved.
+   * @throws {ClipError} `sync-unavailable` when sync is off, `sync-full` when the clip doesn't fit.
+   */
+  async setSynced(id: string, synced: boolean): Promise<void> {
+    await this.mutate((state) => {
+      const clip = this.find(state, id);
+
+      if (synced && state.mode === "local") {
+        throw new ClipError("sync-unavailable");
+      }
+
+      if (synced ? clip.location === "sync" : clip.keepOnDevice) {
+        return [];
+      }
+
+      const record = encodeClip({ ...clip, keepOnDevice: !synced, updatedAt: stampAfter(clip.updatedAt, this.now()) });
+
+      if (!synced) {
+        return [{ id, record, location: "device" }];
+      }
+
+      if (this.placeNew(state, [[id, record]]) !== "sync") {
+        throw new ClipError("sync-full");
+      }
+
+      return [{ id, record, location: "sync" }];
+    });
+  }
+
+  /**
+   * Writes pending changes to sync now, as far as the limits allow, and
+   * moves device-only clips to sync when there is room.
+   *
+   * @returns Once done, or once the next attempt is scheduled.
+   */
+  async flush(): Promise<void> {
+    clearTimeout(this.flushTimer);
+    this.flushTimer = undefined;
+
+    await withLock(LOCK_NAME, async () => this.flushLocked(FIRST_STRATEGY));
+  }
+
+  /**
+   * Follows changes to stored clips, from any extension context or another device.
+   *
+   * @param listener Called with the area that changed.
+   * @returns A function that stops following.
+   */
+  subscribe(listener: (area: TChangedArea) => void): () => void {
+    const onChanged = this.options.onChanged;
+
+    if (onChanged === undefined) {
+      return () => {};
+    }
+
+    const handler: TStorageChangeListener = (changes, area) => {
+      if (area !== "sync" && area !== "local") {
+        return;
+      }
+
+      if (Object.keys(changes).some(key => key === OUTBOX_KEY || idFromKey(key) !== null)) {
+        listener(area);
+      }
+    };
+
+    onChanged.addListener(handler);
+
+    return () => onChanged.removeListener(handler);
+  }
+
+  // State
+
+  private async readState(): Promise<TState> {
+    let mode: TStorageMode = this.syncDisabled ? "local" : "sync";
+    let sync: Record<string, unknown> = {};
+    // Both areas at once: they don't depend on each other.
+    const [read, local] = await Promise.all([
+      mode === "sync" ? tryCatch(async () => this.options.sync!.get(null)) : null,
+      this.options.local.get(null),
+    ]);
+
+    if (read !== null) {
+      const [error, items] = read;
+
+      if (error === null) {
+        sync = items;
+      }
+      else if (classifyStorageError(error) === "unavailable") {
+        this.syncDisabled = true;
+        mode = "local";
+      }
+      else {
+        throw error;
+      }
+    }
+
+    return {
+      mode,
+      sync,
+      syncRecords: readRecords(sync),
+      deviceRecords: readRecords(local),
+      outbox: readOutbox(local[OUTBOX_KEY]),
+    };
+  }
+
+  // The clips as the user sees them: device and sync records, with pending changes applied.
+  private view(state: TState): Array<TClip> {
+    const clips = new Map<string, TClip>();
+
+    for (const [id, record] of state.deviceRecords) {
+      clips.set(id, decodeClip(id, record, "device"));
+    }
+
+    // A clip in both areas is mid-move between them; the newer copy wins.
+    // A pending delete removes the sync copy only; a device copy stays.
+    for (const [id, record] of state.syncRecords) {
+      const device = clips.get(id);
+      const pending = state.outbox[id];
+
+      if (pending?.op === "delete" && !deleteOvertaken(pending, record)) {
+        continue;
+      }
+
+      if (device === undefined || device.updatedAt <= record.u) {
+        clips.set(id, decodeClip(id, record, "sync"));
+      }
+    }
+
+    for (const [id, entry] of Object.entries(state.outbox)) {
+      if (entry.op === "put" && !isStale(entry.record, state.syncRecords.get(id))) {
+        clips.set(id, decodeClip(id, entry.record, "sync", true));
+      }
+    }
+
+    return [...clips.values()].sort(compareClips);
+  }
+
+  private snapshot(state: TState): TClipSnapshot {
+    const clips = this.view(state);
+
+    return {
+      clips,
+      status: {
+        mode: state.mode,
+        pending: Object.keys(state.outbox).length,
+        synced: clips.filter(clip => clip.location === "sync").length,
+        deviceOnly: clips.filter(clip => clip.location === "device").length,
+        keptOnDevice: clips.filter(clip => clip.keepOnDevice).length,
+        usage: this.usage(state),
+        retryAt: this.retryAt,
+      },
+    };
+  }
+
+  // Sync usage once every pending change is written.
+  private usage(state: TState): TStorageUsage {
+    let bytes = areaBytes(state.sync);
+    let items = Object.keys(state.sync).length;
+
+    for (const [id, entry] of Object.entries(state.outbox)) {
+      const key = clipKey(id);
+      const existing = syncedBytes(state, key);
+
+      if (entry.op === "delete") {
+        bytes -= existing;
+        items -= existing > 0 ? 1 : 0;
+      }
+      else {
+        bytes += itemBytes(key, entry.record) - existing;
+        items += existing > 0 ? 0 : 1;
+      }
+    }
+
+    const { quotaBytes, maxItems } = this.limits;
+
+    return {
+      bytes,
+      quotaBytes,
+      items,
+      maxItems,
+      ratio: Math.min(1, Math.max(bytes / quotaBytes, items / maxItems)),
+    };
+  }
+
+  private find(state: TState, id: string): TClip {
+    const clip = this.view(state).find(item => item.id === id);
+
+    if (clip === undefined) {
+      throw new ClipError("not-found");
+    }
+
+    return clip;
+  }
+
+  private locationOf(state: TState, clip: TClip): TClipLocation {
+    return state.mode === "local" ? "device" : clip.location;
+  }
+
+  // Sync when the new clips fit within the safety margin, otherwise the device.
+  private placeNew(state: TState, entries: ReadonlyArray<[string, TClipRecord]>): TClipLocation {
+    if (state.mode === "local") {
+      return "device";
+    }
+
+    const usage = this.usage(state);
+    let bytes = usage.bytes;
+    let items = usage.items;
+
+    for (const [id, record] of entries) {
+      const size = itemBytes(clipKey(id), record);
+
+      if (size > this.limits.quotaBytesPerItem) {
+        return "device";
+      }
+
+      bytes += size;
+      items += 1;
+    }
+
+    const fits = bytes <= this.limits.quotaBytes * SAFETY.quotaRatio
+      && items <= this.limits.maxItems - SAFETY.reservedItems;
+
+    return fits ? "sync" : "device";
+  }
+
+  // Writes
+
+  // Applies changes inside the storage lock, then schedules a flush.
+  private async mutate(plan: (state: TState) => Array<TChange>): Promise<void> {
+    let changed = false;
+
+    await withLock(LOCK_NAME, async () => {
+      const state = await this.readState();
+      const changes = plan(state);
+
+      if (changes.length === 0) {
+        return;
+      }
+
+      const outbox = { ...state.outbox };
+      const localSet: Record<string, unknown> = {};
+      const localRemove: Array<string> = [];
+
+      for (const { id, record, location } of changes) {
+        const key = clipKey(id);
+        const inSync = state.syncRecords.has(id);
+
+        if (record === null && state.deviceRecords.has(id)) {
+          localRemove.push(key);
+        }
+
+        if (record !== null && location === "sync") {
+          outbox[id] = { op: "put", record };
+
+          // Moving from the device to sync: the queued put now holds the clip.
+          if (state.deviceRecords.has(id)) {
+            localRemove.push(key);
+          }
+
+          continue;
+        }
+
+        if (record !== null) {
+          localSet[key] = record;
+        }
+
+        // The sync copy, if any, has to go; otherwise there is nothing left to send.
+        if (inSync) {
+          const pending = state.outbox[id];
+
+          // The version on screen: the queued edit or the sync copy, whichever is newer.
+          outbox[id] = { op: "delete", u: Math.max(pending?.op === "put" ? pending.record.u : 0, state.syncRecords.get(id)!.u) };
+        }
+        else {
+          delete outbox[id];
+        }
+      }
+
+      await this.options.local.set({ ...localSet, [OUTBOX_KEY]: outbox });
+
+      if (localRemove.length > 0) {
+        await this.options.local.remove(localRemove);
+      }
+
+      changed = true;
+    });
+
+    if (changed) {
+      this.scheduleFlush();
+    }
+  }
+
+  private scheduleFlush(): void {
+    clearTimeout(this.flushTimer);
+    this.flushTimer = setTimeout(() => this.flushInBackground(), FLUSH_DEBOUNCE_MS);
+
+    // Covers the popup closing before the timer fires.
+    void tryCatch(async () => this.options.alarms.create(FLUSH_ALARM, { delayInMinutes: FLUSH_ALARM_DELAY_MINUTES }));
+  }
+
+  private scheduleRetry(delayMs: number): void {
+    this.retryAt = this.now() + delayMs;
+
+    clearTimeout(this.flushTimer);
+    this.flushTimer = setTimeout(() => this.flushInBackground(), delayMs);
+
+    void tryCatch(async () => this.options.alarms.create(FLUSH_ALARM, {
+      delayInMinutes: Math.max(FLUSH_ALARM_DELAY_MINUTES, delayMs / 60_000),
+    }));
+  }
+
+  private flushInBackground(): void {
+    this.flush().catch((error: unknown) => console.error("[clave] Could not write pending changes.", error));
+  }
+
+  private async flushLocked(strategy: TFlushStrategy): Promise<void> {
+    const state = await this.readState();
+
+    if (state.mode === "local") {
+      await this.settleLocally(state);
+
+      return;
+    }
+
+    const plan = this.planFlush(state, strategy);
+    const hasSet = Object.keys(plan.toSet).length > 0;
+    const hasRemove = plan.toRemove.length > 0;
+    const ops = (hasSet ? 1 : 0) + (hasRemove ? 1 : 0);
+
+    const wait = await this.budget.reserve(ops);
+
+    if (wait > 0) {
+      this.scheduleRetry(wait);
+
+      return;
+    }
+
+    // Save demoted clips on the device before removing them from sync.
+    if (plan.demoted.size > 0) {
+      await this.options.local.set(Object.fromEntries([...plan.demoted].map(([id, record]) => [clipKey(id), record])));
+    }
+
+    // Removals first: the plan counts the room they free, so writing first could
+    // fail on the quota for nothing. (Demoted clips are already saved above.)
+    if (hasRemove) {
+      const [error] = await tryCatch(async () => this.options.sync!.remove(plan.toRemove));
+
+      if (error !== null) {
+        await this.recover(error, strategy);
+
+        return;
+      }
+    }
+
+    if (hasSet) {
+      const [error] = await tryCatch(async () => this.options.sync!.set(plan.toSet));
+
+      if (error !== null) {
+        await this.recover(error, strategy);
+
+        return;
+      }
+    }
+
+    // The plan takes care of every queued entry, so the outbox is now empty. (Already empty, it isn't
+    // written again: every write would wake listeners, like the background, for nothing.)
+    if (Object.keys(state.outbox).length > 0) {
+      await this.options.local.set({ [OUTBOX_KEY]: {} });
+    }
+
+    if (plan.localRemove.length > 0) {
+      await this.options.local.remove(plan.localRemove);
+    }
+
+    this.retryAt = null;
+    void tryCatch(async () => this.options.alarms.clear(FLUSH_ALARM));
+  }
+
+  // Decides what to write to sync, what to keep on the device, and what to clean up.
+  private planFlush(state: TState, strategy: TFlushStrategy): TFlushPlan {
+    const plan: TFlushPlan = { toSet: {}, toRemove: [], demoted: new Map(), localRemove: [] };
+    const maxBytes = this.limits.quotaBytes * SAFETY.quotaRatio;
+    const promoteBytes = this.limits.quotaBytes * SAFETY.promoteRatio;
+    const maxItems = this.limits.maxItems - SAFETY.reservedItems;
+    let bytes = areaBytes(state.sync);
+    let items = Object.keys(state.sync).length;
+
+    const meta = state.sync[META_KEY];
+
+    // Written once; never over another version's number.
+    if (!isObject(meta) || typeof meta.v !== "number") {
+      const value = { v: SCHEMA_VERSION };
+
+      plan.toSet[META_KEY] = value;
+      bytes += itemBytes(META_KEY, value) - (meta === undefined ? 0 : itemBytes(META_KEY, meta));
+      items += meta === undefined ? 1 : 0;
+    }
+
+    const entries = Object.entries(state.outbox);
+
+    // Deletions first, so they free space for the rest.
+    for (const [id, entry] of entries) {
+      if (entry.op === "delete") {
+        const key = clipKey(id);
+
+        if (key in state.sync && !deleteOvertaken(entry, state.syncRecords.get(id))) {
+          plan.toRemove.push(key);
+          bytes -= itemBytes(key, state.sync[key]);
+          items -= 1;
+        }
+      }
+    }
+
+    // A queued change older than the sync copy was overtaken on another device; the newer one stays.
+    const puts = entries
+      .flatMap(([id, entry]) => entry.op === "put" && !isStale(entry.record, state.syncRecords.get(id)) ? [[id, entry.record] as [string, TClipRecord]] : [])
+      .sort(newestFirst);
+
+    for (const [id, record] of puts) {
+      const key = clipKey(id);
+      const inSync = key in state.sync;
+      const previous = inSync ? itemBytes(key, state.sync[key]) : 0;
+      const size = itemBytes(key, record);
+      const fits = size <= this.limits.quotaBytesPerItem
+        && bytes - previous + size <= maxBytes
+        && (inSync || items + 1 <= maxItems);
+
+      if (strategy.demoteAll || (strategy.demoteNew && !inSync) || !fits) {
+        plan.demoted.set(id, record);
+
+        if (inSync) {
+          plan.toRemove.push(key);
+          bytes -= previous;
+          items -= 1;
+        }
+      }
+      else {
+        plan.toSet[key] = record;
+        bytes += size - previous;
+        items += inSync ? 0 : 1;
+      }
+    }
+
+    for (const [id, record] of [...state.deviceRecords].sort(newestFirst)) {
+      const key = clipKey(id);
+      const synced = state.syncRecords.get(id);
+
+      if (id in state.outbox || plan.demoted.has(id)) {
+        continue;
+      }
+
+      // Left over from an interrupted move between areas: keep the newer copy.
+      if (synced !== undefined) {
+        if (record.u > synced.u) {
+          plan.toRemove.push(key);
+        }
+        else {
+          plan.localRemove.push(key);
+        }
+
+        continue;
+      }
+
+      // The user chose to keep this one on the device.
+      if (record.k === 1) {
+        continue;
+      }
+
+      const size = itemBytes(key, record);
+
+      if (strategy.promote && size <= this.limits.quotaBytesPerItem && bytes + size <= promoteBytes && items + 1 <= maxItems) {
+        plan.toSet[key] = record;
+        plan.localRemove.push(key);
+        bytes += size;
+        items += 1;
+      }
+    }
+
+    return plan;
+  }
+
+  // Handles a failed sync write: wait, fall back to the device, or stop using sync.
+  private async recover(error: unknown, strategy: TFlushStrategy): Promise<void> {
+    const failure = classifyStorageError(error);
+
+    if (failure === "unavailable") {
+      this.syncDisabled = true;
+      await this.settleLocally(await this.readState());
+
+      return;
+    }
+
+    if (failure === "quota" && !strategy.demoteAll) {
+      // Sync filled up behind our back (another device): retry, keeping new clips local,
+      // then everything local if that still doesn't fit.
+      await this.flushLocked({ promote: false, demoteNew: true, demoteAll: strategy.demoteNew });
+
+      return;
+    }
+
+    console.warn("[clave] Sync write failed, retrying later.", error);
+    this.scheduleRetry(RETRY_AFTER_FAILURE_MS);
+  }
+
+  // Without sync, pending clips move to the device. Deletions wait for sync to come back.
+  private async settleLocally(state: TState): Promise<void> {
+    const outbox: TOutbox = {};
+    const localSet: Record<string, unknown> = {};
+
+    for (const [id, entry] of Object.entries(state.outbox)) {
+      if (entry.op === "put") {
+        localSet[clipKey(id)] = entry.record;
+      }
+      else {
+        outbox[id] = entry;
+      }
+    }
+
+    await this.options.local.set({ ...localSet, [OUTBOX_KEY]: outbox });
+  }
+}
+
+/**
+ * Creates the repository wired to the real browser APIs.
+ *
+ * @returns The repository.
+ */
+export function createClipRepository(): SyncClipRepository {
+  const sync = browser.storage.sync as unknown as (TStorageArea & TSyncQuotaConstants) | undefined;
+
+  return new SyncClipRepository({
+    sync,
+    local: browser.storage.local as unknown as TStorageArea,
+    session: browser.storage.session as unknown as TBudgetArea,
+    alarms: browser.alarms,
+    onChanged: browser.storage.onChanged as unknown as TRepositoryOptions["onChanged"],
+    limits: resolveSyncLimits(sync),
+  });
+}

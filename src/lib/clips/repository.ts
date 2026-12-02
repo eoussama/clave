@@ -1,0 +1,61 @@
+import type { TClip, TClipFields } from "./model";
+
+
+
+/** `sync` while browser sync storage works; `local` when it is off or unsupported. */
+export type TStorageMode = "sync" | "local";
+
+/** Projected use of the sync quotas, counting changes that are still waiting to be written. */
+export type TStorageUsage = {
+  bytes: number;
+  quotaBytes: number;
+  items: number;
+  maxItems: number;
+  /** Highest share of the byte or item quota in use, from 0 to 1. */
+  ratio: number;
+};
+
+export type TStorageStatus = {
+  mode: TStorageMode;
+  /** Changes waiting to be written to sync. */
+  pending: number;
+  /** Clips in sync, counting those waiting to be written. */
+  synced: number;
+  /** Clips on this device only: kept there by the user, or waiting for sync space. */
+  deviceOnly: number;
+  /** Device-only clips the user chose to keep there; the rest move to sync once space frees up. */
+  keptOnDevice: number;
+  usage: TStorageUsage;
+  /** When the next attempt to write pending changes is planned, if any. */
+  retryAt: number | null;
+};
+
+export type TClipSnapshot = {
+  /** In display order. */
+  clips: Array<TClip>;
+  status: TStorageStatus;
+};
+
+/** What `update` can change. */
+export type TClipPatch = Partial<TClipFields>;
+
+/** Which storage area changed, as reported to subscribers. */
+export type TChangedArea = "sync" | "local";
+
+export type TClipRepository = {
+  load: () => Promise<TClipSnapshot>;
+  /** Saves a new clip. */
+  add: (fields: TClipFields) => Promise<TClip>;
+  update: (id: string, patch: TClipPatch) => Promise<void>;
+  /** Deletes a clip. @returns the removed clip, or `null` when it was already gone. */
+  remove: (id: string) => Promise<TClip | null>;
+  /**
+   * Chooses whether a clip is synced. Turning sync off keeps it on the
+   * device for good; turning it on fails with `sync-full` when it doesn't fit.
+   */
+  setSynced: (id: string, synced: boolean) => Promise<void>;
+  /** Writes pending changes to sync now, as far as the limits allow. */
+  flush: () => Promise<void>;
+  /** Calls `listener` when stored clips change in any extension context or on another device. */
+  subscribe: (listener: (area: TChangedArea) => void) => () => void;
+};
