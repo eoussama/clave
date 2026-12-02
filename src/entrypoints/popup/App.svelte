@@ -79,6 +79,19 @@
     modalVisible = true;
   }
 
+  /**
+   * Deletes the open clip, then closes it.
+   *
+   * @returns Once deleted.
+   */
+  async function onDelete(): Promise<void> {
+    if (selectedClip !== null) {
+      await store.remove(selectedClip.id);
+    }
+
+    modalVisible = false;
+  }
+
   /** Closes the open clip. */
   function onClose(): void {
     modalVisible = false;
@@ -123,7 +136,7 @@
 
       {#if modalVisible}
         <div class="overlay" in:fade={{ duration: 200 }} out:fade={{ duration: 200 }}>
-          <ClipDetail {receive} {send} bind:mode={modalMode} clip={selectedClip} onsave={onSave} onclose={onClose} />
+          <ClipDetail {receive} {send} bind:mode={modalMode} clip={selectedClip} onsave={onSave} onclose={onClose} ondelete={() => void onDelete()} />
         </div>
       {/if}
     </main>

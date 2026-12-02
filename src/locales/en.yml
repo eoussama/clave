@@ -37,6 +37,7 @@ detail:
   actionUpdate: Update
   actionView: View
   delete: Delete
+  deleteConfirm: Click again to delete
   edit: Edit
   titleLabel: Optional title...
   contentLabel: Enter the content to save...

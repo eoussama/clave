@@ -68,6 +68,11 @@
   let newTagText = $state("");
   let loading = $state(false);
   let validated = $state(false);
+  let confirmingDelete = $state(false);
+  let confirmTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /** How long the delete button waits for the second click. */
+  const CONFIRM_MS = 4_000;
 
   const TITLES: Record<TInteraction, string> = {
     creation: i18n.t("detail.titleCreate"),
@@ -89,6 +94,23 @@
     || tags.join("\n") !== initial.tags.join("\n")
     || newTagText.length > 0);
   const valid = $derived(mode === "creation" ? true : !dirty);
+
+  /**
+   * Deletes the clip on a second click: the first one only asks to confirm.
+   */
+  function onDelete(): void {
+    clearTimeout(confirmTimer);
+
+    if (confirmingDelete) {
+      confirmingDelete = false;
+      ondelete?.();
+
+      return;
+    }
+
+    confirmingDelete = true;
+    confirmTimer = setTimeout(() => (confirmingDelete = false), CONFIRM_MS);
+  }
 
   /** Puts the form back the way it started. */
   function onReset(): void {
@@ -131,8 +153,8 @@
       <div class="modal__controls">
         {#if readonly}
           <div class="modal__control modal__control--delete" transition:fly={{ x: -5, duration: 200 }}>
-            <Tip message={i18n.t("detail.delete")} position="top">
-              <Button ripple icon="delete" size="small" variant="fill" color="failure" onclick={() => ondelete?.()} />
+            <Tip message={i18n.t(confirmingDelete ? "detail.deleteConfirm" : "detail.delete")} position="top">
+              <Button ripple shine={confirmingDelete} icon="delete" size="small" variant="fill" color="failure" onclick={onDelete} />
             </Tip>
           </div>
 
