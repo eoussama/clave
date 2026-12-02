@@ -778,3 +778,94 @@ describe("usage with changes waiting", () => {
     expect(usage.ratio).toBeLessThan(1);
   });
 });
+
+describe("quota boundaries with settings and moves back to sync", () => {
+  /**
+   * Counts the clips in sync.
+   *
+   * @param device The device.
+   * @returns How many.
+   */
+  function syncedClips(device: TDevice): number {
+    return [...device.sync.data.keys()].filter(key => key.startsWith("c:")).length;
+  }
+
+  it("counts the settings as one sync item, new or already there", async () => {
+    const limits = { ...DEFAULT_SYNC_LIMITS, maxItems: SAFETY.reservedItems + 3 };
+    const fresh = createDevice({ limits });
+
+    await fresh.repository.saveSettings({ theme: "dark" });
+    await addAll(fresh, ["older", "newer"]);
+    await fresh.repository.flush();
+    expect(syncedClips(fresh)).toBe(1);
+
+    const again = createDevice({ limits });
+
+    await again.repository.saveSettings({ theme: "dark" });
+    await again.repository.flush();
+    await again.repository.saveSettings({ theme: "light" });
+    await addAll(again, ["older", "newer"]);
+    await again.repository.flush();
+    expect(syncedClips(again)).toBe(1);
+  });
+
+  it("moves device-only clips back to sync one item at a time, as space allows", async () => {
+    const device = createDevice({ limits: { ...DEFAULT_SYNC_LIMITS, maxItems: SAFETY.reservedItems + 2 } });
+    const [, , newest] = await addAll(device, ["oldest", "middle", "newest"]);
+
+    await device.repository.flush();
+    expect(syncedClips(device)).toBe(1);
+
+    await device.repository.remove(newest!.id);
+    await device.repository.flush();
+
+    const { clips } = await device.repository.load();
+
+    expect(clips.map(clip => [clip.content, clip.location])).toEqual([["middle", "sync"], ["oldest", "device"]]);
+  });
+
+  it("moves device-only clips back to sync only below the move-back share of the byte quota", async () => {
+    const limits = { ...DEFAULT_SYNC_LIMITS, quotaBytes: 2_000 };
+    const promoteBytes = limits.quotaBytes * SAFETY.promoteRatio;
+    const probe = createDevice();
+    const [probed] = await addAll(probe, ["x"]);
+
+    await probe.repository.flush();
+
+    const key = `c:${probed!.id}`;
+    const oneLetter = itemBytes(key, probe.sync.data.get(key));
+    const meta = itemBytes("meta", { v: 1 });
+
+    expect(promoteBytes).toBe(1_700);
+
+    for (const [extra, expected] of [[0, "sync"], [1, "device"]] as const) {
+      const device = createDevice({ limits });
+      // A big clip takes sync first; the next one, filling the room it leaves give or take one byte, waits on the device.
+      const [big, waiting] = await addAll(device, ["b".repeat(600), "w".repeat(promoteBytes - meta - oneLetter + 1 + extra)]);
+
+      await device.repository.flush();
+      expect((await device.repository.load()).clips.find(clip => clip.id === waiting!.id)?.location).toBe("device");
+
+      await device.repository.remove(big!.id);
+      await device.repository.flush();
+      expect((await device.repository.load()).clips.find(clip => clip.id === waiting!.id)?.location).toBe(expected);
+    }
+  });
+
+  it("moves back only as many clips as fit under the move-back share", async () => {
+    const limits = { ...DEFAULT_SYNC_LIMITS, quotaBytes: 2_000 };
+    const device = createDevice({ limits });
+    // A big clip takes sync first, so the next ones wait on the device. Each takes a little over a
+    // third of what may be moved back, so once the big one is gone two fit and the third doesn't.
+    const [big, a, b, c] = await addAll(device, ["d".repeat(1_500), "a".repeat(560), "b".repeat(560), "c".repeat(560)]);
+
+    await device.repository.flush();
+    await device.repository.remove(big!.id);
+    await device.repository.flush();
+
+    const { clips } = await device.repository.load();
+    const where = (id: string): string | undefined => clips.find(clip => clip.id === id)?.location;
+
+    expect([where(c!.id), where(b!.id), where(a!.id)]).toEqual(["sync", "sync", "device"]);
+  });
+});
