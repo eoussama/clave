@@ -1,12 +1,76 @@
 <p align="center">
-  <img width="100" src="./static/images/logo.png">
+  <img width="100" src="./src/assets/icon.png" alt="Clave logo">
 </p>
 
 <h1 align="center">Clave</h1>
-<p align="center">The only clipboard manager than matters.</p>
+<p align="center">The only clipboard manager that matters.</p>
 
 <p align="center">
-    <img src="https://img.shields.io/github/license/eoussama/clave" />
-    <img src="https://img.shields.io/github/v/tag/eoussama/clave" />
-    <img src="https://img.shields.io/github/languages/code-size/eoussama/clave" />
+    <a href="https://github.com/eoussama/clave/actions/workflows/ci.yml" target="_blank"><img src="https://github.com/eoussama/clave/actions/workflows/ci.yml/badge.svg" alt="CI status" /></a>
+    <a href="https://github.com/eoussama/clave/releases" target="_blank"><img src="https://img.shields.io/github/v/tag/eoussama/clave" alt="Latest tag" /></a>
+    <a href="https://github.com/eoussama/clave/blob/main/LICENSE" target="_blank"><img src="https://img.shields.io/github/license/eoussama/clave" alt="License" /></a>
+    <img src="https://img.shields.io/github/languages/code-size/eoussama/clave" alt="Code size" />
 </p>
+
+## Description
+
+Clave is a browser extension that keeps the things you copy at hand: save a piece of text once, find it again in a second, and copy it back with a click.
+
+- Save clips with an optional title and tags, and edit them later.
+- Mark a clip as sensitive to keep its content out of sight in the list.
+- Synced across your devices through your browser account, with no sign-up and no server of ours.
+- No limit on the number of clips. Browser sync holds about 100 KB; past that, and for clips too large to sync, clips are kept on the device. When sync isn't available, everything is kept on the device.
+
+Works in **Chrome**, **Edge** and **Firefox** (140 or later). Clave collects no data; see the [privacy policy](PRIVACY.md).
+
+## Installation
+
+Download the zip for your browser from the [latest release](https://github.com/eoussama/clave/releases) and load it:
+
+- **Chrome / Edge**: unzip it, open `chrome://extensions` (or `edge://extensions`), turn on *Developer mode*, then click *Load unpacked* and pick the unzipped folder.
+- **Firefox**: open `about:debugging#/runtime/this-firefox`, click *Load Temporary Add-on…* and pick the zip.
+
+## Development
+
+Requires Node.js 24 or later and pnpm 12.
+
+```bash
+git clone https://github.com/eoussama/clave.git
+cd clave
+pnpm install
+pnpm dev            # Chrome, with hot reload
+pnpm dev:edge       # Edge
+pnpm dev:firefox    # Firefox
+```
+
+### Scripts
+
+- `pnpm check` – Run every check: dependency audit, lint, type check, unit tests with 100% coverage required, builds for all browsers, Mozilla's add-on linter, the end-to-end tests and the Storybook build
+- `pnpm build` / `build:edge` / `build:firefox` / `build:all` – Build the extension into `.output/`
+- `pnpm zip` / `zip:edge` / `zip:firefox` / `zip:all` – Build and package store-ready zips
+- `pnpm lint` – Lint the codebase with [@eoussama/dx](https://github.com/eoussama/dx)
+- `pnpm fix` – Lint and auto-fix issues
+- `pnpm lint:firefox` – Run Mozilla's add-on linter on the Firefox build
+- `pnpm typecheck` – Type check the codebase, Svelte components included
+- `pnpm test` – Run the unit tests (`test:watch` to rerun them on changes, `test:coverage` for a coverage report)
+- `pnpm test:e2e` – Build the Chrome extension and run the end-to-end tests on it in Chromium (run `pnpm exec playwright install chromium` once first)
+- `pnpm storybook` – Browse every component in [Storybook](https://storybook.js.org) at `http://localhost:6006`; `storybook:build` builds it into `storybook-static/`
+
+### Releasing
+
+1. Update `version` in `package.json`.
+2. Commit, then tag and push: `git tag v0.1.0 && git push origin main v0.1.0`.
+3. The [release workflow](.github/workflows/release.yml) runs every check, builds the Chrome, Edge and Firefox zips (plus the sources zip Firefox reviewers ask for) in a job that can only read the repository, then a separate job, the only one allowed to write, publishes them in a GitHub release.
+4. Upload the zips to the stores.
+
+### Stack
+
+[WXT](https://wxt.dev), [Svelte 5](https://svelte.dev), [Sass](https://sass-lang.com), [@eoussama/core](https://github.com/eoussama/core), [Storybook](https://storybook.js.org), [Vitest](https://vitest.dev) and [Playwright](https://playwright.dev).
+
+## Contributing
+
+Contributions are welcome. Please read the [contributing guidelines](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md) first, and report security issues as described in the [security policy](SECURITY.md).
+
+## License
+
+This project is licensed under the Apache License 2.0 - see the [LICENSE](LICENSE) file for details.

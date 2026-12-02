@@ -10,8 +10,7 @@ We have a [Code of Conduct](CODE_OF_CONDUCT.md) that we expect all contributors 
 
 ## Getting Started
 
-- If you are new to our project, please review our [README](README.md) for an overview of the project and how to get started.
-
+- If you are new to our project, please review our [README](README.md) for an overview of the project and how to set it up.
 - Check our [Issues](https://github.com/eoussama/clave/issues) to find tasks that need assistance or to report any bugs or feature requests.
 
 ## How to Contribute
@@ -23,3 +22,15 @@ We have a [Code of Conduct](CODE_OF_CONDUCT.md) that we expect all contributors 
    ```bash
    git checkout -b feat/your-feature-name
    ```
+
+3. Make your changes. All user-facing text goes through `i18n.t()`, with the English text in [`src/locales/en.yml`](src/locales/en.yml). New components get a story in [`src/stories/`](src/stories/).
+
+4. Run every check before you push:
+
+   ```bash
+   pnpm check
+   ```
+
+5. Commit with a [Conventional Commit](https://www.conventionalcommits.org) message (`feat:`, `fix:`, `chore:`), and reference the issue it works on (`, #12`) or closes (`, resolves #12`).
+
+6. Open a pull request against `main`.
