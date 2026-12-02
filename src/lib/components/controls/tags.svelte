@@ -1,12 +1,25 @@
 <script lang="ts">
-  import { v4 as uuid } from 'uuid';
+	import Tag from './tag.svelte';
+	import Input from './input.svelte';
+	import Button from './button.svelte';
+
+	import MdAdd from 'svelte-icons/md/MdAdd.svelte';
+
+	import { TagHelper } from '$lib/core/helpers/tag.helper';
+
 	import type { TTag } from '$lib/core/types/tag.type';
+	import { ButtonSize } from '$lib/core/enums/button-size.enum';
+	import { ButtonStyle } from '$lib/core/enums/button-style.enum';
+	import Tip from '../layout/tip.svelte';
+	import { TipPositiion } from '$lib/core/enums/tip-position.enum';
+	import { ButtonColor } from '$lib/core/enums/button-color.enum';
+	import { fade, fly } from 'svelte/transition';
 
 	/**
 	 * @description
 	 * The label of the toggle input
 	 */
-	export let placeholder: string = 'New tag...';
+	export let label: string = 'New tag...';
 
 	/**
 	 * @description
@@ -16,9 +29,33 @@
 
 	/**
 	 * @description
-	 * The tag name to create
+	 * The tag text to create
 	 */
-	let newTagName: string = '';
+	export let newTagtext: string = '';
+
+	/**
+	 * @description
+	 * If the component is disabled
+	 */
+	export let disabled: boolean = false;
+
+	/**
+	 * @description
+	 * If the component is readonly
+	 */
+	export let readonly: boolean = false;
+
+	/**
+	 * @description
+	 * If the input is in error state
+	 */
+	let error: boolean = false;
+
+	/**
+	 * @description
+	 * The error message
+	 */
+	let errorMsg: string = '';
 
 	/**
 	 * @description
@@ -27,10 +64,12 @@
 	 * @param name The name of the tag
 	 */
 	const createTag = (name: string): void => {
-		if (name.length > 0) {
-			const tag = { id: uuid(), name };
-			value = [...value, tag];
+		if (value.find((e) => e.text === name.toLowerCase())) {
+			throw new Error('Tag already exists');
 		}
+
+		const tag = TagHelper.create(name);
+		value = [...value, tag];
 	};
 
 	/**
@@ -43,88 +82,166 @@
 
 	/**
 	 * @description
-	 * Deletes the latest inserted tag
+	 * Clears the tag input
 	 */
-	const deleteLastTag = (): void => {
-		if (value.length > 0) {
-			value.pop();
-			value = [...value];
+	const clearInput = (): void => {
+		newTagtext = '';
+	};
+
+	/**
+	 * @description
+	 * Key up event
+	 *
+	 * @param e Event object
+	 */
+	const onKeyUp = (e: CustomEvent<string>): void => {
+		switch (e.detail) {
+			case ',':
+			case ';':
+			case 'enter': {
+				newTagtext = newTagtext.replace(/[,;]/g, '');
+				onAdd();
+
+				break;
+			}
+		}
+	};
+
+	/**
+	 * @decription
+	 * Adds a tag
+	 */
+	const onAdd = () => {
+		if (newTagtext.length > 0) {
+			try {
+				createTag(newTagtext);
+				clearInput();
+				errorMsg = '';
+			} catch (err: any) {
+				errorMsg = err.message;
+			} finally {
+				error = errorMsg.length > 0;
+			}
 		}
 	};
 
 	/**
 	 * @description
-	 * Clears the tag input
+	 * Deletes a tag
 	 */
-	const clearInput = (): void => {
-		newTagName = '';
-	};
-
-	const onKeyUp = (e: KeyboardEvent) => {
-		switch (e.code.toLowerCase()) {
-			case 'backspace': {
-				if (newTagName.length === 0) {
-					deleteLastTag();
-				}
-
-				break;
-			}
-			case 'keym':
-			case 'keym': {
-				if (newTagName) {
-					createTag(newTagName.substring(0, newTagName.length - 1));
-					clearInput();
-				}
-
-				break;
-			}
-		}
+	const onDelete = (e: CustomEvent<TTag>): void => {
+		deleteTag(e.detail);
 	};
 </script>
 
-<ul class="tags">
-	{#each value as tag}
-		<li class="tag-item">
-			<button class="tag" type="button" on:click={() => deleteTag(tag)}>{tag.name}</button>
-		</li>
-	{/each}
+<span class="tags" class:tags--readonly={readonly}>
+	<div class="tags__wrapper">
+		{#if !readonly}
+			<div
+				class="tags__input"
+				out:fly={{ x: -5, duration: 200 }}
+				in:fly={{ x: 5, duration: 200, delay: 200 }}
+			>
+				<Input
+					{label}
+					{error}
+					{errorMsg}
+					{disabled}
+					name="tags-input"
+					on:keyup={onKeyUp}
+					bind:value={newTagtext}
+				/>
 
-	<li class="tag-item">
-		<input
-			class="tag-input"
-			type="text"
-			{placeholder}
-			bind:value={newTagName}
-			on:keyup|preventDefault={onKeyUp}
-		/>
-	</li>
-</ul>
+				<div class="tags__btn">
+					<Tip
+						message="Add a new tag"
+						position={TipPositiion.Left}
+						disabled={disabled || newTagtext.length === 0}
+					>
+						<Button
+							icon={MdAdd}
+							ripple={true}
+							size={ButtonSize.Small}
+							style={ButtonStyle.Text}
+							color={ButtonColor.Primary}
+							disabled={disabled || newTagtext.length === 0}
+							on:click={onAdd}
+						/>
+					</Tip>
+				</div>
+			</div>
+		{:else}
+			<h2
+				class="tags__label"
+				out:fly={{ x: -5, duration: 200 }}
+				in:fly={{ x: 5, duration: 200, delay: 200 }}
+			>
+				{label}
+			</h2>
+		{/if}
+	</div>
+
+	<ul class="tags__list">
+		{#each value as tag}
+			<li class="tags__item">
+				<Tag {tag} {disabled} {readonly} on:remove={onDelete} />
+			</li>
+		{/each}
+	</ul>
+</span>
 
 <style lang="scss">
 	.tags {
-		margin: 0;
-		padding: 0;
-		list-style-type: none;
+		$root: &;
 
-		display: flex;
-		flex-wrap: wrap;
-		flex-direction: row;
+		--tags-label-color: hsl(var(--color-primary-hsl), 70%);
 
-		.tag {
-			cursor: pointer;
-			padding: 2px 6px;
-			font-size: 12px;
-			border-radius: 10px;
-			border: 1px solid grey;
+		&__input {
+			position: relative;
+			width: 100%;
 
-			&:hover {
-				background-color: rgb(255, 117, 117);
+			#{$root}__btn {
+				position: absolute;
+				right: 7px;
+				top: 7px;
 			}
 
-			&-item {
-				&:not(:first-of-type) {
-					margin-left: 10px;
-				}
+			:global(.input__input) {
+				padding-right: 35px;
+			}
+		}
+
+		&__wrapper {
+			height: 37px;
+			position: relative;
+
+			display: flex;
+			align-items: end;
+
+			transition-duration: 0.2s;
+			transition-property: height;
+		}
+
+		&__label {
+			font-size: 14px;
+			color: var(--tags-label-color);
+			font-weight: var(--font-weight-light);
+		}
+
+		&__list {
+			padding: 0;
+			margin: 4px 0 0 0;
+
+			list-style-type: none;
+
+			#{$root}__item {
+				display: inline;
+			}
+		}
+
+		&--readonly {
+			#{$root}__wrapper {
+				height: 22px;
 			}
 		}
 	}

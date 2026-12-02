@@ -1,0 +1,36 @@
+@mixin shine ($rgb, $alpha: 0.15) {
+  &::before {
+    content: '';
+
+    z-index: 1;
+    pointer-events: none;
+
+    top: 0;
+    left: 0;
+    position: absolute;
+
+    width: 100%;
+    height: 100%;
+    transform: translateX(100%);
+
+    animation-duration: 1s;
+    animation-name: highlight;
+    animation-iteration-count: infinite;
+    animation-timing-function: ease-in-out;
+
+    background: linear-gradient(to left,
+      transparent 0%,
+      rgba(var(#{$rgb}), $alpha) 40%,
+      transparent 80%);
+
+    @keyframes highlight {
+      from {
+        transform: translateX(-100%);
+      }
+
+      to {
+        transform: translateX(100%);
+      }
+    }
+  }
+}
