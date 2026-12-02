@@ -142,3 +142,103 @@ describe("clip store", () => {
     expect(store.error).toBeNull();
   });
 });
+
+describe("clip store details", () => {
+  it("starts out empty, synced, locked away from nothing and not syncing", () => {
+    const store = new ClipStore(createDevice().repository);
+
+    expect(store.status).toEqual({
+      mode: "sync",
+      pending: 0,
+      synced: 0,
+      deviceOnly: 0,
+      keptOnDevice: 0,
+      usage: { bytes: 0, quotaBytes: DEFAULT_SYNC_LIMITS.quotaBytes, items: 0, maxItems: DEFAULT_SYNC_LIMITS.maxItems, ratio: 0 },
+      retryAt: null,
+    });
+    expect(store.settings).toEqual({ pin: null, theme: "system" });
+    expect(store.locked).toBe(false);
+    expect(store.unlocked).toBe(false);
+    expect(store.syncing).toBe(false);
+  });
+
+  it("only retries device-only clips when sync changed and some are waiting", async () => {
+    const device = createDevice();
+    const store = new ClipStore(device.repository);
+    let changed: (area: "sync" | "local") => void = () => {};
+
+    vi.spyOn(device.repository, "subscribe").mockImplementation((listener) => {
+      changed = listener;
+
+      return () => {};
+    });
+
+    const flush = vi.spyOn(device.repository, "flush");
+
+    await store.start();
+    flush.mockClear();
+
+    changed("sync");
+    expect(flush).not.toHaveBeenCalled();
+
+    store.status = { ...store.status, deviceOnly: 1 };
+    changed("local");
+    expect(flush).not.toHaveBeenCalled();
+
+    changed("sync");
+    expect(flush).toHaveBeenCalledOnce();
+  });
+
+  it("reloads once for changes close together, and stops following them when told", async () => {
+    const device = createDevice();
+    const store = new ClipStore(device.repository);
+    const unsubscribe = vi.fn();
+    let changed: (area: "sync" | "local") => void = () => {};
+
+    vi.spyOn(device.repository, "subscribe").mockImplementation((listener) => {
+      changed = listener;
+
+      return unsubscribe;
+    });
+
+    const load = vi.spyOn(device.repository, "load");
+    const stop = await store.start();
+
+    // The flush that starting kicks off reloads too.
+    await vi.runAllTimersAsync();
+    load.mockClear();
+    changed("local");
+    changed("local");
+    await vi.runAllTimersAsync();
+    expect(load).toHaveBeenCalledOnce();
+
+    load.mockClear();
+    changed("local");
+    stop();
+    await vi.runAllTimersAsync();
+    expect(load).not.toHaveBeenCalled();
+    expect(unsubscribe).toHaveBeenCalledOnce();
+  });
+
+  it("hashes the PIN at the cost asked for, and keeps the unlock by its own clock", async () => {
+    const device = createDevice();
+    const store = new ClipStore(device.repository, { session: device.session, now: () => 42, pinIterations: 2 });
+
+    await store.start();
+    expect(await store.setPin("1234")).toBe(true);
+
+    expect(store.settings.pin?.iterations).toBe(2);
+    expect(await device.session.get("unlockedUntil")).toEqual({ unlockedUntil: 42 + 15 * 60 * 1_000 });
+
+    await store.lock();
+    expect(await device.session.get("unlockedUntil")).toEqual({});
+  });
+
+  it("removes a PIN that isn't set without asking for one", async () => {
+    const device = createDevice();
+    const store = new ClipStore(device.repository);
+
+    await store.start();
+    expect(await store.removePin("")).toBe(true);
+  });
+});

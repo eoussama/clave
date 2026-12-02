@@ -235,6 +235,7 @@ export class ClipStore {
    * @param current The current PIN, when one is set.
    * @returns Whether it was set (false when the current PIN is wrong).
    */
+  // Stryker disable next-line StringLiteral: no PIN is the empty text, nor any other text that isn't a PIN.
   async setPin(pin: string, current = ""): Promise<boolean> {
     const stored = this.settings.pin;
 

@@ -5,8 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
 import { ClipError } from "~/lib/clips/errors";
-import { DEFAULT_SYNC_LIMITS, FLUSH_ALARM } from "~/lib/clips/limits";
+import { DEFAULT_SYNC_LIMITS, FLUSH_ALARM, SAFETY } from "~/lib/clips/limits";
 import { encodeClip } from "~/lib/clips/model";
+import { itemBytes } from "~/lib/clips/size";
 import { createClipRepository, stampAfter } from "~/lib/clips/sync-repository";
 
 import { contents, createDevice, fields, memoryArea } from "./helpers";
@@ -661,5 +662,89 @@ describe("browser wiring", () => {
 
     expect(clip.createdAt).toBeGreaterThan(0);
     expect((await repository.load()).status.usage.quotaBytes).toBe(DEFAULT_SYNC_LIMITS.quotaBytes);
+  });
+});
+
+describe("quota boundaries", () => {
+  const META_BYTES = itemBytes("meta", { v: 1 });
+
+  /**
+   * Measures what a one-letter clip takes in sync; each more letter takes one more byte.
+   *
+   * @returns The bytes.
+   */
+  async function oneLetterBytes(): Promise<number> {
+    const device = createDevice();
+    const [clip] = await addAll(device, ["x"]);
+
+    await device.repository.flush();
+
+    const key = `c:${clip!.id}`;
+
+    return itemBytes(key, device.sync.data.get(key));
+  }
+
+  /**
+   * Counts the clips in sync.
+   *
+   * @param device The device.
+   * @returns How many.
+   */
+  function syncedClips(device: TDevice): number {
+    return [...device.sync.data.keys()].filter(key => key.startsWith("c:")).length;
+  }
+
+  it("fills sync right up to its byte budget, and not a byte past it", async () => {
+    const limits = { ...DEFAULT_SYNC_LIMITS, quotaBytes: 2_000 };
+    const budget = limits.quotaBytes * SAFETY.quotaRatio;
+    const letters = budget - META_BYTES - (await oneLetterBytes()) + 1;
+
+    expect(budget).toBe(1_900);
+
+    const fits = createDevice({ limits });
+
+    await addAll(fits, ["x".repeat(letters)]);
+    await fits.repository.flush();
+    expect(syncedClips(fits)).toBe(1);
+
+    const over = createDevice({ limits });
+
+    await addAll(over, ["x".repeat(letters + 1)]);
+    await over.repository.flush();
+    expect(syncedClips(over)).toBe(0);
+  });
+
+  it("fills sync right up to its item budget, the meta key included, keeping the newest", async () => {
+    const device = createDevice({ limits: { ...DEFAULT_SYNC_LIMITS, maxItems: SAFETY.reservedItems + 3 } });
+
+    await addAll(device, ["oldest", "middle", "newest"]);
+    await device.repository.flush();
+
+    const { clips } = await device.repository.load();
+
+    expect(syncedClips(device)).toBe(2);
+    expect(clips.map(clip => [clip.content, clip.location])).toEqual([["newest", "sync"], ["middle", "sync"], ["oldest", "device"]]);
+  });
+
+  it("takes a clip exactly as large as one sync item", async () => {
+    const device = createDevice({ limits: { ...DEFAULT_SYNC_LIMITS, quotaBytesPerItem: await oneLetterBytes() } });
+
+    await addAll(device, ["y", "zz"]);
+    await device.repository.flush();
+
+    const { clips } = await device.repository.load();
+
+    expect(clips.map(clip => [clip.content, clip.location])).toEqual([["zz", "device"], ["y", "sync"]]);
+  });
+
+  it("frees no item for a clip that never reached sync", async () => {
+    const device = createDevice({ limits: { ...DEFAULT_SYNC_LIMITS, maxItems: SAFETY.reservedItems + 3 } });
+
+    await addAll(device, ["one", "two", "three"]);
+    // Too large for one sync item, and the newest: planned first, it stays on the device.
+    await addAll(device, ["x".repeat(DEFAULT_SYNC_LIMITS.quotaBytesPerItem)]);
+    await device.repository.flush();
+
+    expect(syncedClips(device)).toBe(2);
   });
 });
