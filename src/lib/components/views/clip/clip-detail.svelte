@@ -10,7 +10,7 @@
 
   import { detectKind, retag } from "../../../clips/detect";
   import { CLIP_LIMITS } from "../../../clips/limits";
-  import { maskContent, normalizeContent } from "../../../clips/model";
+  import { maskContent, normalizeContent, normalizeTag } from "../../../clips/model";
   import { shortcutFor } from "../../../shortcuts";
   import { formatMoment, wasEdited } from "../../../time";
   import Button from "../../controls/button.svelte";
@@ -140,23 +140,30 @@
 
     const next = detectKind(content);
 
-    untrack(() => {
-      if (next === detected) {
-        return;
-      }
-
-      tags = retag(tags, detected, next);
-
-      const marked = mode === "creation" && !sensitiveTouched && next === "password";
-
-      if (mode === "creation" && !sensitiveTouched) {
-        sensitive = marked;
-      }
-
-      detection = next === null ? "" : marked ? i18n.t("detail.detectedSensitive", [next]) : i18n.t("detail.detected", [next]);
-      detected = next;
-    });
+    untrack(() => applyKind(next));
   });
+
+  /**
+   * Brings the tags and sensitivity up to date with what the content holds.
+   *
+   * @param next The kind detected now.
+   */
+  function applyKind(next: TClipKind | null): void {
+    if (next === detected) {
+      return;
+    }
+
+    tags = retag(tags, detected, next);
+
+    const marked = mode === "creation" && !sensitiveTouched && next === "password";
+
+    if (mode === "creation" && !sensitiveTouched) {
+      sensitive = marked;
+    }
+
+    detection = next === null ? "" : marked ? i18n.t("detail.detectedSensitive", [next]) : i18n.t("detail.detected", [next]);
+    detected = next;
+  }
 
   /**
    * Shows or hides sensitive content; showing it asks for the PIN.
@@ -235,6 +242,14 @@
     sensitive = initial.sensitive;
     newTagText = "";
     validated = false;
+
+    // The content may be what it was (a pasted password): detect it again from the start.
+    detected = initialKind();
+    sensitiveTouched = false;
+
+    if (!readonly) {
+      applyKind(detectKind(content));
+    }
   }
 
   /**
@@ -249,9 +264,13 @@
       return;
     }
 
+    // A tag typed but not added yet is saved too, as the button it enabled promises.
+    const pending = normalizeTag(newTagText);
+    const saved = pending.length === 0 || tags.includes(pending) ? tags : [...tags, pending].slice(0, CLIP_LIMITS.maxTags);
+
     try {
       loading = true;
-      await onsave?.({ title, content, tags, sensitive });
+      await onsave?.({ title, content, tags: saved, sensitive });
       onclose?.();
     }
     finally {

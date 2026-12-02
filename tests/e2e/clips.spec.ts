@@ -285,3 +285,44 @@ test("leaves a paste into the search alone", async ({ context, seed, openPopup }
   await expect(search).toHaveValue("milk");
   await expect(popup.getByRole("dialog")).toHaveCount(0);
 });
+
+test("keeps a search typed right after saving a clip", async ({ popup }) => {
+  await popup.getByRole("button", { name: /save a new clip/i }).click();
+
+  const detail = popup.getByRole("dialog", { name: "Create Clip" });
+
+  await detail.getByPlaceholder("Enter the content to save...").fill("Fresh clip");
+  await detail.getByRole("button", { name: "Create" }).click();
+  await expect(detail).toBeHidden();
+
+  // Still within the two seconds the new clip is highlighted.
+  const search = popup.getByPlaceholder("Search...");
+
+  await search.pressSequentially("xyz");
+  await expect(search).toHaveValue("xyz");
+});
+
+test("saves a tag typed but not added yet", async ({ popup }) => {
+  await popup.getByRole("button", { name: /save a new clip/i }).click();
+
+  const detail = popup.getByRole("dialog", { name: "Create Clip" });
+
+  await detail.getByPlaceholder("Enter the content to save...").fill("Tagged on save");
+  await detail.locator("input[name=tags-input]").fill("later");
+  await detail.getByRole("button", { name: "Create" }).click();
+  await expect(clipRows(popup).first()).toContainText("later");
+});
+
+test("detects a pasted password again after a reset", async ({ context, popup }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await popup.evaluate(async () => navigator.clipboard.writeText("Tr0ub4dor&3"));
+  await popup.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await popup.keyboard.press("ControlOrMeta+V");
+
+  const detail = popup.getByRole("dialog", { name: "Create Clip" });
+
+  await detail.getByPlaceholder("Optional title...").fill("Router");
+  await detail.locator(".modal__control--reset button").click();
+  await expect(detail.getByRole("button", { name: "Remove the password tag" })).toBeVisible();
+  await expect(detail.getByRole("switch", { name: "Sensitive" })).toHaveAttribute("aria-checked", "true");
+});
