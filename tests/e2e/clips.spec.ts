@@ -50,7 +50,7 @@ test("deletes a clip once the delete is confirmed", async ({ seed, openPopup, st
 
   const popup = await openPopup();
 
-  await clipRows(popup).nth(1).locator(".clip__box").click();
+  await clipRows(popup).filter({ hasText: "Delete me" }).locator(".clip__box").click();
   await expect(popup.getByRole("heading", { name: "Clip Detail" })).toBeVisible();
 
   const remove = popup.locator(".modal__control--delete button");

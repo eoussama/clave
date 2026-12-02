@@ -28,6 +28,8 @@
   let modalMode = $state<TInteraction>("view");
   let unfocus = $state(false);
   let highlightId = $state<string | null>(null);
+  // Read out by screen readers when it changes.
+  let announcement = $state("");
   let highlightTimer: ReturnType<typeof setTimeout> | undefined;
 
   /** How long a clip just saved stays highlighted. */
@@ -73,7 +75,9 @@
    * @param clip The clip to copy.
    */
   function onCopy(clip: TClip): void {
-    void copyText(clip.content);
+    void copyText(clip.content).then((copied) => {
+      announcement = i18n.t(copied ? "announce.copied" : "announce.copyFailed");
+    });
   }
 
   /** Opens an empty clip to fill in. */
@@ -91,6 +95,7 @@
   async function onDelete(): Promise<void> {
     if (selectedClip !== null) {
       await store.remove(selectedClip.id);
+      announcement = i18n.t("announce.deleted");
     }
 
     modalVisible = false;
@@ -114,9 +119,11 @@
       clearTimeout(highlightTimer);
       highlightId = clip.id;
       highlightTimer = setTimeout(() => (highlightId = null), HIGHLIGHT_MS);
+      announcement = i18n.t("announce.saved");
     }
     else {
       await store.update(selectedClip.id, fields);
+      announcement = i18n.t("announce.updated");
     }
   }
 </script>
@@ -151,6 +158,8 @@
   </Loader>
 
   <Foot {version} />
+
+  <div class="sr-only" role="status" aria-live="polite">{announcement}</div>
 </div>
 
 <style lang="scss">

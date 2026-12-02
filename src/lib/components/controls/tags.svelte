@@ -91,6 +91,7 @@
           <Tip message={i18n.t("tags.add")} position="left" disabled={disabled || newTagText.length === 0}>
             <Button
               icon="add"
+              ariaLabel={i18n.t("tags.add")}
               ripple
               size="small"
               variant="text"

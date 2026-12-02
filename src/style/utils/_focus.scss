@@ -1,7 +1,7 @@
 @mixin focus($variable: --border-color, $color: hsl(var(--color-primary-hsl), 70%)) {
   outline-color: transparent;
 
-  &:focus:not(:disabled) {
+  &:focus-visible:not(:disabled) {
     #{$variable}: $color;
 
     outline-offset: 1px;

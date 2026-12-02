@@ -36,16 +36,18 @@
 
 <span class="tip tip--{position}" class:tip--disabled={disabled}>
   <span
-    role="tooltip"
+    role="presentation"
     class="tip__element"
     onmouseenter={() => (hovered = true)}
     onmouseleave={() => (hovered = false)}
+    onfocusin={() => (hovered = true)}
+    onfocusout={() => (hovered = false)}
   >
     {@render children?.()}
   </span>
 
   {#if message.length > 0 && hovered && !disabled}
-    <div class="tip__box" transition:fly={{ ...TRANSITIONS[position], duration: 200 }}>
+    <div class="tip__box" role="tooltip" transition:fly={{ ...TRANSITIONS[position], duration: 200 }}>
       <p class="tip__message">{message}</p>
     </div>
   {/if}

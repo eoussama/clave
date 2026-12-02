@@ -112,6 +112,7 @@
                   variant="text"
                   color="primary"
                   icon={visible ? "visibilityOff" : "visibility"}
+                  ariaLabel={i18n.t("item.visibility")}
                   onclick={onVisibilityToggle}
                 />
               </span>
@@ -123,11 +124,11 @@
           <div class="clip__control clip__control--copy">
             {#if copied}
               <span class="clip__control-element" in:fly={{ y: 15, duration: 200 }} out:fly={{ y: -15, duration: 200 }}>
-                <Button ripple icon="check" size="small" variant="text" color="primary" onclick={onCopy} />
+                <Button ripple icon="check" ariaLabel={i18n.t("item.copied")} size="small" variant="text" color="primary" onclick={onCopy} />
               </span>
             {:else}
               <span class="clip__control-element" in:fly={{ y: 15, duration: 200 }} out:fly={{ y: -15, duration: 200 }}>
-                <Button ripple icon="contentCopy" size="small" variant="text" color="primary" onclick={onCopy} />
+                <Button ripple icon="contentCopy" ariaLabel={i18n.t("item.copy")} size="small" variant="text" color="primary" onclick={onCopy} />
               </span>
             {/if}
           </div>

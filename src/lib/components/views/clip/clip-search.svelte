@@ -52,6 +52,7 @@
     <input
       class="search__input"
       type="search"
+      aria-label={i18n.t("search.label")}
       placeholder={i18n.t("search.placeholder")}
       bind:value
       oninput={() => onsearch?.(value)}
@@ -65,7 +66,7 @@
     {#if deleteCtrl}
       <div class="search__control search__control--delete" transition:fly={{ x: 5, duration: 200 }}>
         <Tip message={i18n.t("search.deleteSelected")} position="left">
-          <Button shine ripple icon="delete" size="small" variant="fill" color="failure" onclick={() => ondelete?.()} />
+          <Button shine ripple icon="delete" ariaLabel={i18n.t("search.deleteSelected")} size="small" variant="fill" color="failure" onclick={() => ondelete?.()} />
         </Tip>
       </div>
     {/if}

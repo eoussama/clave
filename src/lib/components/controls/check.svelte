@@ -1,6 +1,8 @@
 <script lang="ts">
   import { fly } from "svelte/transition";
 
+  import { i18n } from "#i18n";
+
   import { ripple as rippleAction } from "../../actions/ripple";
   import Icon from "../icons/icon.svelte";
 
@@ -39,6 +41,9 @@
   <button
     type="button"
     class="check__button"
+    role="checkbox"
+    aria-checked={value}
+    aria-label={label ?? i18n.t("common.check")}
     disabled={disabled || readonly}
     onclick={onClick}
     use:rippleAction={{ disabled: !ripple || disabled || readonly }}

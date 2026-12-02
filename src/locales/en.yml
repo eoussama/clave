@@ -7,6 +7,7 @@ common:
   loading: Loading...
   logo: Clave logo
   noContent: No content!
+  check: Check
   toggle: Toggle
 
 foot:
@@ -16,6 +17,7 @@ action:
   newClip: Save a new clip...
 
 search:
+  label: Search clips
   placeholder: Search...
   selectAll: Select all clips
   deleteSelected: Delete the selected clips
@@ -28,6 +30,7 @@ list:
 
 item:
   copy: Copy
+  copied: Copied
   visibility: Toggle visibility
 
 detail:
@@ -47,7 +50,15 @@ detail:
   tags: Tags
   reset: Reset
 
+announce:
+  copied: Copied to the clipboard
+  copyFailed: Couldn't copy to the clipboard
+  saved: Clip saved
+  updated: Clip updated
+  deleted: Clip deleted
+
 tags:
   placeholder: New tag...
   add: Add a new tag
   exists: Tag already exists
+  remove: Remove the $1 tag

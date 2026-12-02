@@ -21,6 +21,8 @@
     disabled?: boolean;
     /** The text on the button; leave it out for an icon-only button. */
     label?: string | null;
+    /** What the button does, for assistive technology; needed when it only shows an icon. */
+    ariaLabel?: string | null;
     icon?: TIconName | null;
     /** Spins a loader in place of the icon and ignores clicks. */
     loading?: boolean;
@@ -40,6 +42,7 @@
     type = "button",
     disabled = false,
     label = null,
+    ariaLabel = null,
     icon = null,
     loading = false,
     loadingLabel = null,
@@ -78,6 +81,8 @@
   class:btn--disabled={disabled}
   class:btn--icon={iconOnly}
   {type}
+  aria-label={ariaLabel ?? undefined}
+  aria-busy={loading || undefined}
   disabled={disabled || loading}
   use:rippleAction={{ disabled: !ripple || disabled || loading }}
   onclick={onClick}

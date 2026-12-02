@@ -178,23 +178,33 @@
     {#if readonly}
       <div class="modal__control modal__control--delete" transition:fly={{ x: -5, duration: 200 }}>
         <Tip message={i18n.t(confirmingDelete ? "detail.deleteConfirm" : "detail.delete")} position="top">
-          <Button ripple shine={confirmingDelete} icon="delete" size="small" variant="fill" color="failure" onclick={onDelete} />
+          <Button
+            ripple
+            shine={confirmingDelete}
+            icon="delete"
+            ariaLabel={i18n.t(confirmingDelete ? "detail.deleteConfirm" : "detail.delete")}
+            size="small"
+            variant="fill"
+            color="failure"
+            onclick={onDelete}
+          />
         </Tip>
       </div>
 
       <div class="modal__control modal__control--edit" transition:fly={{ x: -5, duration: 200, delay: 50 }}>
         <Tip message={i18n.t("detail.edit")} position="top">
-          <Button ripple icon="edit" size="small" variant="fill" color="primary" onclick={() => (mode = "update")} />
+          <Button ripple icon="edit" ariaLabel={i18n.t("detail.edit")} size="small" variant="fill" color="primary" onclick={() => (mode = "update")} />
         </Tip>
       </div>
 
       {#if sensitive}
         <div class="modal__control modal__control--visibility" transition:fly={{ x: -5, duration: 200, delay: 150 }}>
-          <Tip message={i18n.t("detail.edit")} position="top">
+          <Tip message={i18n.t("item.visibility")} position="top">
             <Button
               ripple
               disabled={loading}
               icon="visibility"
+              ariaLabel={i18n.t("item.visibility")}
               size="small"
               variant="fill"
               color="primary"

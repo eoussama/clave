@@ -43,7 +43,7 @@
 
         <div class="modal__control modal__control--close" in:fade={{ duration: 200 }}>
           <Tip message={i18n.t("common.close")} position="top">
-            <Button ripple icon="close" size="small" variant="fill" color="primary" onclick={() => onclose?.()} />
+            <Button ripple icon="close" ariaLabel={i18n.t("common.close")} size="small" variant="fill" color="primary" onclick={() => onclose?.()} />
           </Tip>
         </div>
       </div>
