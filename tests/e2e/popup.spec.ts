@@ -2,6 +2,9 @@ import { clipRows, expect, record, shownContents, test } from "./fixtures";
 
 
 
+// The part of the extension API used inside `worker.evaluate` callbacks, which run in the service worker.
+declare const chrome: { contextMenus: { update: (id: string, properties: object) => Promise<void> } };
+
 test("opens on an empty list with a way to save the first clip", async ({ popup }) => {
   await expect(popup.getByText("No clips saved!")).toBeVisible();
   await expect(popup.getByRole("contentinfo")).toContainText(/Clave • v\d+\.\d+\.\d+/);
@@ -72,4 +75,18 @@ test("syncs on demand from the header, and says when everything is synced", asyn
   await sync.click();
   await expect(sync).toHaveAccessibleName("Sync: Synced.");
   expect(Object.keys(await storage("sync")).filter(key => key.startsWith("c:"))).toHaveLength(1);
+});
+
+test("adds a context menu item to save selected text", async ({ worker }) => {
+  // Updating an item only works when it exists; this one is added once the extension is installed.
+  await expect.poll(async () => worker.evaluate(async () => {
+    try {
+      await chrome.contextMenus.update("clave:save-selection", {});
+
+      return true;
+    }
+    catch {
+      return false;
+    }
+  })).toBe(true);
 });

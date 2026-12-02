@@ -22,6 +22,7 @@ Uninstalling the extension removes its storage from that browser. What happens t
 
 - **Storage**: to save your clips, as described above.
 - **Alarms**: to finish saving changes to sync shortly after the popup closes.
+- **Context menus**: to add *Save “…” to Clave* to the menu shown on selected text. Clave reads the selected text only when you pick that item, and only to save it as a clip. It can't read pages otherwise.
 
 ## Contact
 

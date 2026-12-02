@@ -30,8 +30,9 @@ export default defineConfig({
     action: {
       default_title: "__MSG_extName__",
     },
-    // Neither shows an install warning: clips live in extension storage, and the alarm flushes them to sync.
-    permissions: ["storage", "alarms"],
+    // None shows an install warning: clips live in extension storage, the alarm flushes them to sync,
+    // and the context menu saves selected text (Firefox for Android has no context menus, and goes without).
+    permissions: ["storage", "alarms", "contextMenus"],
     commands: {
       _execute_action: {
         description: "__MSG_commandOpen__",
