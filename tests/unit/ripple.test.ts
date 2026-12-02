@@ -74,3 +74,49 @@ describe("ripple", () => {
     expect(node.querySelector(".ripple")).not.toBeNull();
   });
 });
+
+describe("ripple geometry", () => {
+  it("measures from the nearer side to the farther one", () => {
+    expect(farthestCorner(10, 10, 30, 40)).toBe(Math.hypot(20, 30));
+  });
+
+  it("centers the wave on the press, wide enough for the farthest corner", () => {
+    const node = document.createElement("button");
+
+    document.body.append(node);
+    Object.defineProperty(node, "offsetWidth", { value: 30 });
+    Object.defineProperty(node, "offsetHeight", { value: 40 });
+    vi.spyOn(node, "getBoundingClientRect").mockReturnValue({ left: 100, top: 50 } as DOMRect);
+
+    ripple(node, {});
+    press(node, 110, 60);
+
+    const radius = Math.hypot(20, 30);
+    const wave = node.querySelector<HTMLElement>(".ripple")!;
+
+    const px = (value: string): number => {
+      expect(value).toMatch(/px$/u);
+
+      return Number.parseFloat(value);
+    };
+
+    expect(px(wave.style.left)).toBeCloseTo(10 - radius, 4);
+    expect(px(wave.style.top)).toBeCloseTo(10 - radius, 4);
+    expect(px(wave.style.width)).toBeCloseTo(radius * 2, 4);
+    expect(px(wave.style.height)).toBeCloseTo(radius * 2, 4);
+  });
+
+  it("stops listening for the release once released", () => {
+    const node = document.createElement("button");
+
+    document.body.append(node);
+    ripple(node, {});
+    press(node, 5, 5);
+
+    const remove = vi.spyOn(node, "removeEventListener");
+
+    node.dispatchEvent(new PointerEvent("pointerup"));
+
+    expect(remove.mock.calls.map(([name]) => name)).toEqual(["pointerup", "pointerleave", "pointercancel", "dragleave"]);
+  });
+});

@@ -83,10 +83,6 @@ export function shortcutFor(event: TKey, context: TShortcutContext): TShortcut |
  * @returns Whether it is a text field.
  */
 export function isTyping(element: Element | null): boolean {
-  if (element === null) {
-    return false;
-  }
-
   if (element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement) {
     return true;
   }

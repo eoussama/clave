@@ -93,3 +93,26 @@ describe("records", () => {
     expect(compareClips({ id: "a", createdAt: 1 }, { id: "a", createdAt: 1 })).toBe(0);
   });
 });
+
+describe("model edge cases", () => {
+  it("cuts a tag to the longest allowed", () => {
+    expect(normalizeTag("x".repeat(CLIP_LIMITS.maxTagLength + 5))).toHaveLength(CLIP_LIMITS.maxTagLength);
+  });
+
+  it("knows every field it writes", () => {
+    const clip = decodeClip("abc", { b: "body", t: "title", g: ["work"], s: 1, c: 1, u: 2, k: 1 }, "device");
+
+    expect(clip.extra).toEqual({});
+  });
+
+  it("only takes IDs made of nothing but lowercase letters and digits", () => {
+    expect(ID_PATTERN.test("abc-")).toBe(false);
+    expect(ID_PATTERN.test("abc")).toBe(true);
+  });
+
+  it("only keeps a clip on the device when it's there and was asked to be", () => {
+    expect(decodeClip("abc", { b: "body", c: 1, u: 1 }, "device").keepOnDevice).toBe(false);
+    expect(decodeClip("abc", { b: "body", c: 1, u: 1, k: 1 }, "sync").keepOnDevice).toBe(false);
+    expect(decodeClip("abc", { b: "body", c: 1, u: 1, k: 1 }, "device").keepOnDevice).toBe(true);
+  });
+});

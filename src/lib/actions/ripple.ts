@@ -24,6 +24,7 @@ const RELEASE_EVENTS = ["pointerup", "pointerleave", "pointercancel", "dragleave
  * @returns The radius.
  */
 export function farthestCorner(x: number, y: number, width: number, height: number): number {
+  // Stryker disable next-line EqualityOperator: from the middle, both sides are the same distance.
   return Math.hypot(x > width / 2 ? x : width - x, y > height / 2 ? y : height - y);
 }
 

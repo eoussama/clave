@@ -85,3 +85,24 @@ describe("focus", () => {
     expect(trapTab(root, press("Enter"))).toBe(false);
   });
 });
+
+describe("wrapping Tab", () => {
+  it("keeps the browser from moving focus on its own", () => {
+    const first = document.createElement("button");
+    const last = document.createElement("button");
+
+    root.append(first, last);
+
+    last.focus();
+
+    const forward = press("Tab");
+
+    expect(trapTab(root, forward)).toBe(true);
+    expect(forward.preventDefault).toHaveBeenCalledOnce();
+
+    const backward = press("Tab", true);
+
+    expect(trapTab(root, backward)).toBe(true);
+    expect(backward.preventDefault).toHaveBeenCalledOnce();
+  });
+});

@@ -154,3 +154,62 @@ describe("foundation edge cases", () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe("write budget windows", () => {
+  const MINUTE = 60_000;
+  const HOUR = 60 * MINUTE;
+
+  it("says exactly how long until the oldest write in the way falls out of the window", async () => {
+    const clock = { now: 1_000_000 };
+    const budget = new WriteBudget(memoryArea("session"), { writesPerMinute: 3, writesPerHour: 1_000 }, () => clock.now);
+
+    expect(await budget.reserve(1)).toBe(0);
+    clock.now += 10_000;
+    expect(await budget.reserve(1)).toBe(0);
+    clock.now += 10_000;
+    expect(await budget.reserve(1)).toBe(40_000);
+  });
+
+  it("logs one time per write, under its own key", async () => {
+    const area = memoryArea("session");
+    const budget = new WriteBudget(area, { writesPerMinute: 3, writesPerHour: 1_000 }, () => 5);
+
+    expect(await budget.reserve(1)).toBe(0);
+    expect(await budget.reserve(1)).toBe(0);
+    expect(area.data.get("writeLog")).toEqual([5, 5]);
+  });
+
+  it("keeps a margin under the hourly limit", async () => {
+    const budget = new WriteBudget(memoryArea("session"), { writesPerMinute: 1_000, writesPerHour: 10 }, () => 5);
+
+    expect(await budget.reserve(9)).toBe(0);
+    expect(await budget.reserve(1)).toBeGreaterThan(0);
+  });
+
+  it("forgets writes a whole window old", async () => {
+    const now = 10 * HOUR;
+    const area = memoryArea("session");
+
+    await area.set({ writeLog: [now - HOUR] });
+    expect(await new WriteBudget(area, { writesPerMinute: 1_000, writesPerHour: 2 }, () => now).reserve(1)).toBe(0);
+
+    await area.set({ writeLog: [now - MINUTE] });
+    expect(await new WriteBudget(area, { writesPerMinute: 2, writesPerHour: 1_000 }, () => now).reserve(1)).toBe(0);
+  });
+
+  it("only counts times in the log", async () => {
+    const area = memoryArea("session");
+
+    await area.set({ writeLog: ["99999999999999"] });
+    expect(await new WriteBudget(area, { writesPerMinute: 2, writesPerHour: 2 }, () => 5).reserve(1)).toBe(0);
+  });
+
+  it("leaves the log alone when nothing is written", async () => {
+    const area = memoryArea("session");
+    const now = 10 * HOUR;
+
+    await area.set({ writeLog: [1] });
+    expect(await new WriteBudget(area, { writesPerMinute: 2, writesPerHour: 2 }, () => now).reserve(0)).toBe(0);
+    expect(area.data.get("writeLog")).toEqual([1]);
+  });
+});

@@ -167,3 +167,39 @@ describe("importing", () => {
     expect(store.clips.map(item => item.content)).toEqual(["Imported"]);
   });
 });
+
+describe("backup edge cases", () => {
+  const clave = (clips: Array<Record<string, unknown>>): string => JSON.stringify({ app: "clave", version: 1, clips });
+
+  it("takes only positive times, else the time of the import", () => {
+    const parsed = parseBackup(clave([
+      { content: "a", createdAt: -5 },
+      { content: "b", createdAt: 0 },
+      { content: "c", createdAt: "x" },
+      { content: "d", createdAt: 7 },
+    ]), 1_000);
+
+    expect(parsed.clips.map(clip => clip.createdAt)).toEqual([1_000, 1_000, 1_000, 7]);
+  });
+
+  it("only keeps IDs that are text", () => {
+    expect(parseBackup(clave([{ id: 123, content: "a" }])).clips[0]?.id).toBe("");
+    expect(parseBackup(JSON.stringify({ app: "swift-todo", version: 1, todos: [{ id: 123, text: "a" }] })).clips[0]?.id).toBe("");
+  });
+
+  it("keeps every clip without a usable ID, rather than taking them for one another", () => {
+    expect(parseBackup(clave([{ id: "NOT VALID", content: "a" }, { id: "ALSO BAD", content: "b" }])).clips).toHaveLength(2);
+  });
+
+  it("takes a backup right up to the size limit", () => {
+    const backup = clave([{ content: "a" }]);
+
+    expect(parseBackup(backup.padEnd(MAX_BACKUP_SIZE, " ")).clips).toHaveLength(1);
+    expect(() => parseBackup(backup.padEnd(MAX_BACKUP_SIZE + 1, " "))).toThrow("invalid-backup");
+  });
+
+  it("needs the to-dos of a Swift TODO backup, from Swift TODO", () => {
+    expect(() => parseBackup(JSON.stringify({ app: "other", version: 1, todos: [] }))).toThrow("invalid-backup");
+    expect(() => parseBackup(JSON.stringify({ app: "swift-todo", version: 1 }))).toThrow("invalid-backup");
+  });
+});

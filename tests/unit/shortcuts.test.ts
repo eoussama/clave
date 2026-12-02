@@ -53,7 +53,17 @@ describe("shortcuts", () => {
   });
 
   it("lists every shortcut for the help", () => {
-    expect(SHORTCUTS.map(shortcut => shortcut.action)).toEqual(["new", "paste", "search", "next", "previous", "copy", "edit", "save", "help"]);
+    expect(SHORTCUTS).toEqual([
+      { keys: ["N"], action: "new" },
+      { keys: ["Ctrl", "V"], action: "paste" },
+      { keys: ["/"], action: "search" },
+      { keys: ["↓"], action: "next" },
+      { keys: ["↑"], action: "previous" },
+      { keys: ["C"], action: "copy" },
+      { keys: ["E"], action: "edit" },
+      { keys: ["Ctrl", "Enter"], action: "save" },
+      { keys: ["?"], action: "help" },
+    ]);
   });
 
   it("tells text fields from other elements", () => {
@@ -63,7 +73,9 @@ describe("shortcuts", () => {
     expect(isTyping(make("textarea"))).toBe(true);
     expect(isTyping(make("select"))).toBe(true);
     expect(isTyping(make<HTMLInputElement>("input", { type: "search" }))).toBe(true);
-    expect(isTyping(make<HTMLInputElement>("input", { type: "checkbox" }))).toBe(false);
+    for (const type of ["button", "checkbox", "radio", "submit", "reset"]) {
+      expect(isTyping(make<HTMLInputElement>("input", { type }))).toBe(false);
+    }
     expect(isTyping(make("button"))).toBe(false);
 
     const editable = make("div");
@@ -71,5 +83,12 @@ describe("shortcuts", () => {
     Object.defineProperty(editable, "isContentEditable", { value: true });
     expect(isTyping(editable)).toBe(true);
     expect(isTyping(document.createElementNS("http://www.w3.org/2000/svg", "svg"))).toBe(false);
+  });
+});
+
+describe("modified keys", () => {
+  it("only takes Ctrl with Enter as a shortcut", () => {
+    expect(shortcutFor(key("s", { ctrlKey: true }), DIALOG)).toBeNull();
+    expect(shortcutFor(key("Enter", { ctrlKey: true }), DIALOG)).toBe("save");
   });
 });
