@@ -246,3 +246,52 @@ describe("clip store details", () => {
     expect(await store.removePin("")).toBe(true);
   });
 });
+
+describe("the unlock running out", () => {
+  it("locks sensitive clips again after 15 minutes, with the popup left open", async () => {
+    const device = createDevice();
+    const store = new ClipStore(device.repository, { session: device.session, now: () => 0, pinIterations: 2 });
+
+    await store.start();
+    await store.setPin("1234");
+    expect(store.locked).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(15 * 60 * 1_000 - 1);
+    expect(store.locked).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(store.locked).toBe(true);
+  });
+
+  it("keeps only what was left of an unlock from an earlier opening", async () => {
+    const device = createDevice();
+
+    await device.session.set({ unlockedUntil: 5_000 });
+
+    const store = new ClipStore(device.repository, { session: device.session, now: () => 1_000 });
+
+    await store.start();
+    expect(store.unlocked).toBe(true);
+
+    await vi.advanceTimersByTimeAsync(3_999);
+    expect(store.unlocked).toBe(true);
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(store.unlocked).toBe(false);
+  });
+
+  it("stops the countdown when the store stops, or locks at once when asked", async () => {
+    const device = createDevice();
+    const store = new ClipStore(device.repository, { session: device.session, now: () => 0, pinIterations: 2 });
+    const stop = await store.start();
+
+    await store.setPin("1234");
+    await store.lock();
+    expect(store.unlocked).toBe(false);
+
+    await store.unlock("1234");
+    stop();
+    await vi.advanceTimersByTimeAsync(15 * 60 * 1_000);
+    expect(store.unlocked).toBe(true);
+  });
+});

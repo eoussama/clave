@@ -7,7 +7,7 @@ import { toError, tryCatch } from "@eoussama/core";
 
 import { hashPin, PIN_ITERATIONS, verifyPin } from "../pin";
 
-import { isUnlocked, lock, unlock } from "../unlock";
+import { lock, unlock, UNLOCK_MS, unlockedFor } from "../unlock";
 import { ClipError } from "./errors";
 import { DEFAULT_SYNC_LIMITS } from "./limits";
 import { DEFAULT_SETTINGS } from "./settings";
@@ -57,6 +57,8 @@ export class ClipStore {
   readonly locked = $derived(this.settings.pin !== null && !this.unlocked);
 
   private refreshTimer: ReturnType<typeof setTimeout> | undefined;
+  // Locks sensitive clips again once the unlock runs out, even with the popup left open.
+  private lockTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly now: () => number;
 
   /**
@@ -76,12 +78,12 @@ export class ClipStore {
    */
   async start(): Promise<() => void> {
     const session = this.options.session;
-    const [unlocked] = await Promise.all([
-      session === undefined ? false : isUnlocked(session, this.now()),
+    const [remaining] = await Promise.all([
+      session === undefined ? 0 : unlockedFor(session, this.now()),
       this.refresh(),
     ]);
 
-    this.unlocked = unlocked;
+    this.stayUnlocked(remaining);
     this.ready = true;
 
     const unsubscribe = this.repository.subscribe((area) => {
@@ -98,6 +100,7 @@ export class ClipStore {
     return () => {
       unsubscribe();
       clearTimeout(this.refreshTimer);
+      clearTimeout(this.lockTimer);
     };
   }
 
@@ -209,7 +212,7 @@ export class ClipStore {
    * @returns Once locked.
    */
   async lock(): Promise<void> {
-    this.unlocked = false;
+    this.stayUnlocked(0);
 
     if (this.options.session !== undefined) {
       await lock(this.options.session);
@@ -319,8 +322,22 @@ export class ClipStore {
     return stored === null || verifyPin(pin, stored);
   }
 
+  /**
+   * Unlocks sensitive clips for a while, or locks them now.
+   *
+   * @param ms How long they stay unlocked; 0 locks them.
+   */
+  private stayUnlocked(ms: number): void {
+    clearTimeout(this.lockTimer);
+    this.unlocked = ms > 0;
+
+    if (ms > 0) {
+      this.lockTimer = setTimeout(() => (this.unlocked = false), ms);
+    }
+  }
+
   private async markUnlocked(): Promise<void> {
-    this.unlocked = true;
+    this.stayUnlocked(UNLOCK_MS);
 
     if (this.options.session !== undefined) {
       await unlock(this.options.session, this.now());

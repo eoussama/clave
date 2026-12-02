@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { isPinHash, mergeSettings, mergeSettingsDoc, parseSettings, THEMES } from "~/lib/clips/settings";
 import { hashPin, isValidPin, PIN_LIMITS, verifyPin } from "~/lib/pin";
-import { isUnlocked, lock, unlock, UNLOCK_MS } from "~/lib/unlock";
+import { isUnlocked, lock, unlock, UNLOCK_MS, unlockedFor } from "~/lib/unlock";
 
 import { memoryArea } from "./helpers";
 
@@ -139,5 +139,18 @@ describe("unlock edge cases", () => {
     await session.set({ unlockedUntil: "99999999999999" });
 
     expect(await isUnlocked(session, 1_000)).toBe(false);
+  });
+});
+
+describe("time left on the unlock", () => {
+  it("counts down to 0", async () => {
+    const session = memoryArea();
+
+    expect(await unlockedFor(session, 0)).toBe(0);
+
+    await unlock(session, 1_000);
+    expect(await unlockedFor(session, 1_000)).toBe(UNLOCK_MS);
+    expect(await unlockedFor(session, 1_000 + UNLOCK_MS - 1)).toBe(1);
+    expect(await unlockedFor(session, 1_000 + UNLOCK_MS)).toBe(0);
   });
 });

@@ -11,6 +11,19 @@ export const UNLOCK_MS = 15 * 60 * 1000;
 const UNLOCK_KEY = "unlockedUntil";
 
 /**
+ * Tells how much longer sensitive clips stay unlocked.
+ *
+ * @param area The session area.
+ * @param now The current time.
+ * @returns The milliseconds left, or 0 when they are locked.
+ */
+export async function unlockedFor(area: TSessionArea, now: number): Promise<number> {
+  const until = (await area.get(UNLOCK_KEY))[UNLOCK_KEY];
+
+  return typeof until === "number" && until > now ? until - now : 0;
+}
+
+/**
  * Tells whether sensitive clips are unlocked right now.
  *
  * @param area The session area.
@@ -18,9 +31,7 @@ const UNLOCK_KEY = "unlockedUntil";
  * @returns Whether they are unlocked.
  */
 export async function isUnlocked(area: TSessionArea, now: number): Promise<boolean> {
-  const until = (await area.get(UNLOCK_KEY))[UNLOCK_KEY];
-
-  return typeof until === "number" && until > now;
+  return (await unlockedFor(area, now)) > 0;
 }
 
 /**
