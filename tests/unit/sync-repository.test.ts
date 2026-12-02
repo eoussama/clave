@@ -7,7 +7,7 @@ import { fakeBrowser } from "wxt/testing/fake-browser";
 import { ClipError } from "~/lib/clips/errors";
 import { DEFAULT_SYNC_LIMITS, FLUSH_ALARM, SAFETY } from "~/lib/clips/limits";
 import { encodeClip } from "~/lib/clips/model";
-import { itemBytes } from "~/lib/clips/size";
+import { areaBytes, itemBytes } from "~/lib/clips/size";
 import { createClipRepository, stampAfter } from "~/lib/clips/sync-repository";
 
 import { contents, createDevice, fields, memoryArea } from "./helpers";
@@ -746,5 +746,35 @@ describe("quota boundaries", () => {
     await device.repository.flush();
 
     expect(syncedClips(device)).toBe(2);
+  });
+});
+
+describe("usage with changes waiting", () => {
+  it("counts what sync will hold once the waiting changes are written", async () => {
+    const device = createDevice();
+    const [, edited, dropped] = await addAll(device, ["keep", "edit", "drop"]);
+
+    await device.repository.flush();
+
+    await addAll(device, ["new"]);
+    await device.repository.update(edited!.id, { content: "edited, and longer than before" });
+    await device.repository.remove(dropped!.id);
+    await device.repository.saveSettings({ theme: "dark" });
+
+    const [temporary] = await addAll(device, ["gone before it was ever synced"]);
+
+    await device.repository.remove(temporary!.id);
+
+    const { usage } = (await device.repository.load()).status;
+
+    await device.repository.flush();
+
+    const bytes = areaBytes(Object.fromEntries(device.sync.data));
+    const items = device.sync.data.size;
+
+    expect(usage.bytes).toBe(bytes);
+    expect(usage.items).toBe(items);
+    expect(usage.ratio).toBe(Math.max(bytes / usage.quotaBytes, items / usage.maxItems));
+    expect(usage.ratio).toBeLessThan(1);
   });
 });
