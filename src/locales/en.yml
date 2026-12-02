@@ -53,6 +53,8 @@ detail:
   contentLabel: Enter the content to save...
   contentRequired: Content is required
   sensitive: Sensitive
+  detected: Tagged as $1
+  detectedSensitive: Tagged as $1, and marked sensitive
   tags: Tags
   reset: Reset
   synced: Synced across your devices.

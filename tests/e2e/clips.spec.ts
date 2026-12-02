@@ -205,6 +205,7 @@ test("tags a new clip with what it holds, and makes a password sensitive", async
 
   await content.fill("someone@example.com");
   await expect(detail.getByRole("button", { name: "Remove the email tag" })).toBeVisible();
+  await expect(detail.getByRole("status")).toHaveText("Tagged as email");
 
   await content.fill("https://example.com");
   await expect(detail.getByRole("button", { name: "Remove the email tag" })).toBeHidden();
@@ -213,6 +214,7 @@ test("tags a new clip with what it holds, and makes a password sensitive", async
   await content.fill("Tr0ub4dor&3");
   await expect(detail.getByRole("button", { name: "Remove the password tag" })).toBeVisible();
   await expect(detail.getByRole("switch", { name: "Sensitive" })).toHaveAttribute("aria-checked", "true");
+  await expect(detail.getByRole("status")).toHaveText("Tagged as password, and marked sensitive");
 
   await detail.getByRole("button", { name: "Create" }).click();
   await expect(clipRows(popup).first()).toContainText("password");

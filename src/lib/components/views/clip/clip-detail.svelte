@@ -106,6 +106,8 @@
   // What the content holds, as last detected; its tag is the one detection may take back off.
   let detected = $state(initialKind());
   let sensitiveTouched = $state(false);
+  // What detection just did, said to screen readers, which don't see a tag or the switch change while typing.
+  let detection = $state("");
   let confirmTimer: ReturnType<typeof setTimeout> | undefined;
 
   /** How long the delete button waits for the second click. */
@@ -151,10 +153,13 @@
 
       tags = retag(tags, detected, next);
 
+      const marked = mode === "creation" && !sensitiveTouched && next === "password";
+
       if (mode === "creation" && !sensitiveTouched) {
-        sensitive = next === "password";
+        sensitive = marked;
       }
 
+      detection = next === null ? "" : marked ? i18n.t("detail.detectedSensitive", [next]) : i18n.t("detail.detected", [next]);
       detected = next;
     });
   });
@@ -399,6 +404,8 @@
         {/if}
       </p>
     {/if}
+
+    <p class="sr-only" role="status">{detection}</p>
   </div>
 
 </Modal>
