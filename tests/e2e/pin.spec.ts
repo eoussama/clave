@@ -14,6 +14,7 @@ declare const chrome: { storage: { session: { remove: (key: string) => Promise<v
  *
  * @param page The popup.
  * @param pin The PIN.
+ * @returns Once set and the settings closed.
  */
 async function setPin(page: Page, pin: string): Promise<void> {
   await page.getByRole("button", { name: "Settings" }).click();

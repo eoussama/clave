@@ -1,11 +1,15 @@
 import type { TransitionConfig } from "svelte/transition";
 
+import { quintOut } from "svelte/easing";
 import { crossfade } from "svelte/transition";
 
 
 
 /** One half of a crossfade: sends an element away, or receives it. */
 export type TFlip = ReturnType<typeof crossfade>[0];
+
+/** How long the morph into the clip detail and back takes, in milliseconds: quick, but still seen. */
+export const FLIP_MS = 240;
 
 /** The key of the "new clip" action, which morphs into the empty clip detail. */
 export const NEW_CLIP_KEY = "new-clip";
@@ -26,7 +30,8 @@ export const NO_FLIP: TFlip = () => () => ({});
  */
 export function createFlip(): [TFlip, TFlip] {
   return crossfade({
-    duration: distance => Math.sqrt(distance * 200),
-    fallback: (): TransitionConfig => ({ duration: 200, css: t => `opacity: ${t}` }),
+    duration: FLIP_MS,
+    easing: quintOut,
+    fallback: (): TransitionConfig => ({ duration: 150, css: t => `opacity: ${t}` }),
   });
 }

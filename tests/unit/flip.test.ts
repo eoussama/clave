@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from "vitest";
 
-import { createFlip, NEW_CLIP_KEY, NO_FLIP } from "~/lib/components/flip";
+import { createFlip, FLIP_MS, NEW_CLIP_KEY, NO_FLIP } from "~/lib/components/flip";
 
 
 
@@ -17,11 +17,11 @@ describe("flip", () => {
     const node = document.createElement("div");
     const config = send(node, { key: NEW_CLIP_KEY })();
 
-    expect(config.duration).toBe(200);
+    expect(config.duration).toBe(150);
     expect(config.css?.(0.5, 0.5)).toBe("opacity: 0.5");
   });
 
-  it("morphs between a sent element and the one that receives it, timed by the distance", () => {
+  it("morphs between a sent element and the one that receives it, quickly", () => {
     const [send, receive] = createFlip();
     const from = document.createElement("div");
     const to = document.createElement("div");
@@ -31,7 +31,7 @@ describe("flip", () => {
     const outro = send(from, { key: "clip" });
     const intro = receive(to, { key: "clip" });
 
-    expect(typeof intro().duration).toBe("number");
-    expect(typeof outro().duration).toBe("number");
+    expect(intro().duration).toBe(FLIP_MS);
+    expect(outro().duration).toBe(FLIP_MS);
   });
 });

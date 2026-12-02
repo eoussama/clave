@@ -97,8 +97,8 @@
   class="clip"
   class:clip--sensitive={clip.sensitive}
   class:clip--highlighted={highlighted}
-  out:send|global={{ key: clip.id, duration: 400 }}
-  in:receive|global={{ key: clip.id, duration: 400 }}
+  out:send|global={{ key: clip.id }}
+  in:receive|global={{ key: clip.id }}
 >
   <button
     type="button"

@@ -281,7 +281,7 @@
 <div class="home" bind:this={root}>
   <div class="home__head">
     {#if !modalVisible}
-      <div class="add-wrapper" out:send={{ key: NEW_CLIP_KEY, duration: 400 }} in:receive={{ key: NEW_CLIP_KEY, duration: 400 }}>
+      <div class="add-wrapper" out:send={{ key: NEW_CLIP_KEY }} in:receive={{ key: NEW_CLIP_KEY }}>
         <Action icon="add" shine ripple label={i18n.t("action.newClip")} onclick={onCreate} />
       </div>
     {/if}

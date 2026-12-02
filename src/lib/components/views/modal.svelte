@@ -96,8 +96,8 @@
     aria-modal="true"
     aria-labelledby={titleId}
     tabindex="-1"
-    out:send|global={{ key: flipKey, duration: 400 }}
-    in:receive|global={{ key: flipKey, duration: 400 }}
+    out:send|global={{ key: flipKey }}
+    in:receive|global={{ key: flipKey }}
   >
     <div class="modal__head">
       <h2 class="modal__title" id={titleId}>{title}</h2>
