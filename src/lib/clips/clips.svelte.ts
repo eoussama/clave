@@ -44,6 +44,8 @@ export class ClipStore {
   settings = $state<TSettings>({ ...DEFAULT_SETTINGS });
   /** The PIN was entered recently enough that sensitive clips are open. */
   unlocked = $state(false);
+  /** A sync asked for is under way. */
+  syncing = $state(false);
   /** Loaded from storage at least once: until then, an empty list doesn't mean there are no clips. */
   ready = $state(false);
   error = $state<Error | null>(null);
@@ -250,6 +252,17 @@ export class ClipStore {
     await this.repository.saveSettings({ pin: null });
     await this.lock();
     await this.refresh();
+  }
+
+  /**
+   * Syncs on demand: writes pending changes, and moves device-only clips to sync where they fit.
+   *
+   * @returns Once synced, or once the next attempt is planned.
+   */
+  async sync(): Promise<void> {
+    this.syncing = true;
+    await this.flush();
+    this.syncing = false;
   }
 
   /**

@@ -84,6 +84,23 @@ describe("clip store", () => {
     expect(store.clips).toEqual([]);
   });
 
+  it("syncs on demand, saying so while it runs", async () => {
+    const device = createDevice();
+    const store = new ClipStore(device.repository);
+
+    await store.start();
+    await device.repository.add(fields("Waiting"));
+    await store.refresh();
+    expect(store.status.pending).toBe(1);
+
+    const syncing = store.sync();
+
+    expect(store.syncing).toBe(true);
+    await syncing;
+    expect(store.syncing).toBe(false);
+    expect(store.status.pending).toBe(0);
+  });
+
   it("reports a failed flush even though the list reloads fine", async () => {
     const device = createDevice();
     const store = new ClipStore(device.repository);

@@ -107,6 +107,15 @@ settings:
   forgotPin: Forgot your PIN?
   resetConfirm: Click again to remove the PIN and delete the sensitive clips
 
+sync:
+  button: Sync
+  now: Press to sync now.
+  done: Synced.
+  pending:
+    1: 1 change waiting to sync.
+    n: $1 changes waiting to sync.
+  off: Sync is off in this browser, so clips stay on this device.
+
 tags:
   placeholder: New tag...
   add: Add a new tag

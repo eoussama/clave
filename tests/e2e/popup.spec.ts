@@ -59,3 +59,17 @@ test("keeps clips once the popup closes", async ({ popup, openPopup }) => {
 
   expect(await shownContents(again)).toEqual(["Kept"]);
 });
+
+test("syncs on demand from the header, and says when everything is synced", async ({ popup, storage }) => {
+  const sync = popup.getByRole("button", { name: /^Sync:/ });
+
+  await expect(sync).toHaveAccessibleName("Sync: Synced.");
+
+  await popup.getByRole("button", { name: /save a new clip/i }).click();
+  await popup.getByPlaceholder("Enter the content to save...").fill("Synced on demand");
+  await popup.getByRole("button", { name: "Create" }).click();
+
+  await sync.click();
+  await expect(sync).toHaveAccessibleName("Sync: Synced.");
+  expect(Object.keys(await storage("sync")).filter(key => key.startsWith("c:"))).toHaveLength(1);
+});

@@ -12,6 +12,7 @@
   import Foot from "~/lib/components/layout/foot.svelte";
   import Head from "~/lib/components/layout/head.svelte";
   import Loader from "~/lib/components/layout/loader.svelte";
+  import SyncButton from "~/lib/components/layout/sync-button.svelte";
   import Tip from "~/lib/components/layout/tip.svelte";
   import Home from "~/lib/components/views/home.svelte";
   import { applyTheme } from "~/lib/theme";
@@ -94,6 +95,8 @@
   <Loader loading={!store.ready}>
     <Head>
       {#snippet controls()}
+        <SyncButton status={store.status} syncing={store.syncing} onsync={() => void store.sync()} />
+
         <Tip message={i18n.t("settings.title")} position="left">
           <Button
             ripple
