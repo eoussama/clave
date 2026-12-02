@@ -219,6 +219,26 @@ test("tags a new clip with what it holds, and makes a password sensitive", async
   await expect(clipRows(popup).first()).not.toContainText("Tr0ub4dor&3");
 });
 
+test("only keeps a new clip sensitive while it holds a password", async ({ popup }) => {
+  await popup.getByRole("button", { name: /save a new clip/i }).click();
+
+  const detail = popup.getByRole("dialog", { name: "Create Clip" });
+  const content = detail.getByPlaceholder("Enter the content to save...");
+  const sensitive = detail.getByRole("switch", { name: "Sensitive" });
+
+  // Typed key by key, it looks like a password halfway through, then stops.
+  await content.pressSequentially("Tr0ub4dor&3");
+  await expect(sensitive).toHaveAttribute("aria-checked", "true");
+  await content.pressSequentially(" is my old one");
+  await expect(sensitive).toHaveAttribute("aria-checked", "false");
+  await expect(detail.getByRole("button", { name: "Remove the password tag" })).toBeHidden();
+
+  await content.fill("");
+  await content.pressSequentially("Groceries: milk");
+  await expect(sensitive).toHaveAttribute("aria-checked", "false");
+  await expect(detail.getByRole("button", { name: "Remove the password tag" })).toBeHidden();
+});
+
 test("leaves the sensitive switch alone once it was set by hand", async ({ popup }) => {
   await popup.getByRole("button", { name: /save a new clip/i }).click();
 

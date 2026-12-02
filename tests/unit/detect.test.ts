@@ -32,6 +32,8 @@ describe("detecting what a clip holds", () => {
     expect(detectKind("Short1!")).toBeNull();
     expect(detectKind("Has Spaces 123")).toBeNull();
     expect(detectKind("A1!".repeat(50))).toBeNull();
+    expect(detectKind("Groceries:")).toBeNull();
+    expect(detectKind("README.md")).toBeNull();
   });
 
   it("calls the rest plain text", () => {

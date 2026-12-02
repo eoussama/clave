@@ -10,13 +10,15 @@ const NUMBER = /^[+-]?(?:\d[\d\s.,'_]*\d|\d)%?$/u;
 
 /**
  * Tells whether a single word looks like a password: long, with no spaces,
- * and mixing at least three of lowercase, uppercase, digits and symbols.
+ * with a digit, and mixing at least three of lowercase, uppercase, digits
+ * and symbols. The digit keeps capitalized words with punctuation (such as
+ * `Groceries:` while it's being typed, or `README.md`) from passing.
  *
  * @param text The text.
  * @returns Whether it looks like a password.
  */
 function looksLikePassword(text: string): boolean {
-  if (text.length < 8 || text.length > 128 || /\s/u.test(text)) {
+  if (text.length < 8 || text.length > 128 || /\s/u.test(text) || !/\p{N}/u.test(text)) {
     return false;
   }
 

@@ -31,8 +31,8 @@ describe("turning selected text into a clip", () => {
     expect(selectionClip("Groceries: milk, eggs")).toEqual({ title: "", content: "Groceries: milk, eggs", tags: [], sensitive: false });
   });
 
-  it("keeps a password sensitive", () => {
-    expect(selectionClip("Tr0ub4dor&3")).toEqual({ title: "", content: "Tr0ub4dor&3", tags: ["password"], sensitive: true });
+  it("tags a password, without hiding it", () => {
+    expect(selectionClip("Tr0ub4dor&3")).toEqual({ title: "", content: "Tr0ub4dor&3", tags: ["password"], sensitive: false });
   });
 
   it("has nothing to save from blank text, or none", () => {

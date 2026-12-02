@@ -135,7 +135,8 @@
   // A new clip can be saved right away (empty content gets its error); a change needs something changed.
   const valid = $derived(mode === "creation" || dirty);
 
-  // While writing, the content's kind becomes a tag (and a new password becomes sensitive).
+  // While writing, the content's kind becomes a tag, and a new clip is sensitive while it holds a password
+  // (until the switch is set by hand), so a word that only looks like one while being typed doesn't stay hidden.
   $effect(() => {
     if (readonly) {
       return;
@@ -150,8 +151,8 @@
 
       tags = retag(tags, detected, next);
 
-      if (next === "password" && mode === "creation" && !sensitiveTouched) {
-        sensitive = true;
+      if (mode === "creation" && !sensitiveTouched) {
+        sensitive = next === "password";
       }
 
       detected = next;

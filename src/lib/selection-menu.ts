@@ -33,8 +33,9 @@ export type TBadge = {
 };
 
 /**
- * Turns selected text into a new clip, tagged with what it holds; a password
- * is kept sensitive, as it would be when written in the popup.
+ * Turns selected text into a new clip, tagged with what it holds. Unlike in
+ * the popup, a password isn't made sensitive: there is no switch to see, and
+ * a clip wrongly taken for one would be hidden from sight and search.
  *
  * @param text The selected text.
  * @returns The clip's fields, or `null` when there is nothing to save.
@@ -48,7 +49,7 @@ export function selectionClip(text: string | undefined): TClipFields | null {
 
   const kind = detectKind(content);
 
-  return { title: "", content, tags: kind === null ? [] : [kind], sensitive: kind === "password" };
+  return { title: "", content, tags: kind === null ? [] : [kind], sensitive: false };
 }
 
 /**
