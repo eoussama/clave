@@ -157,3 +157,24 @@ test("has no accessibility violations on the import page", async ({ context, ext
   await expect(page.getByText("1 clip in this Clave backup.")).toBeVisible();
   expect(await violations(page)).toEqual([]);
 });
+
+test("has no accessibility violations on a phone, in either scheme", async ({ context, extensionId, seed }) => {
+  await seed({ sync: { "c:aaaaaaaaaa": record("A clip on a phone", 1, { t: "Phone", g: ["mobile"] }) } });
+
+  const page = await context.newPage();
+  const cdp = await context.newCDPSession(page);
+
+  // As Firefox for Android says it is.
+  await cdp.send("Emulation.setUserAgentOverride", { userAgent: "Mozilla/5.0 (Android 14; Mobile; rv:142.0) Gecko/142.0 Firefox/142.0" });
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto(`chrome-extension://${extensionId}/popup.html`);
+  await expect(clipRows(page)).toHaveCount(1);
+  expect(await violations(page)).toEqual([]);
+
+  await page.emulateMedia({ colorScheme: "dark" });
+  expect(await violations(page)).toEqual([]);
+
+  await clipRows(page).first().locator(".clip__open").click();
+  await expect(page.getByRole("dialog", { name: "Clip Detail" })).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+});
