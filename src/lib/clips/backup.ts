@@ -187,6 +187,11 @@ export function parseBackup(text: string, now = Date.now()): TBackupPreview {
     fail();
   }
 
+  // A backup from a newer Clave may hold its clips differently: refused rather than misread.
+  if (raw.app === BACKUP_APP && raw.version > BACKUP_VERSION) {
+    fail();
+  }
+
   const source = raw.app === BACKUP_APP && Array.isArray(raw.clips)
     ? BACKUP_APP
     : raw.app === SWIFT_TODO_APP && Array.isArray(raw.todos) ? SWIFT_TODO_APP : fail();

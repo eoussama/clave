@@ -202,3 +202,11 @@ describe("backup edge cases", () => {
     expect(() => parseBackup(JSON.stringify({ app: "swift-todo", version: 1 }))).toThrow("invalid-backup");
   });
 });
+
+describe("backups from a newer Clave", () => {
+  it("refuses them rather than misreading them, and takes this version's", () => {
+    expect(() => parseBackup(JSON.stringify({ app: "clave", version: 2, clips: [{ content: "a" }] }))).toThrow("invalid-backup");
+    expect(parseBackup(JSON.stringify({ app: "clave", version: 1, clips: [{ content: "a" }] })).clips).toHaveLength(1);
+    expect(parseBackup(JSON.stringify({ app: "swift-todo", version: 2, todos: [{ text: "a" }] })).clips).toHaveLength(1);
+  });
+});
