@@ -2,6 +2,7 @@
   import type { TClip } from "../../../clips/model";
   import type { TFlip } from "../../flip";
 
+  import { untrack } from "svelte";
   import { slide } from "svelte/transition";
   import { i18n } from "#i18n";
 
@@ -38,13 +39,18 @@
   const filteredClips = $derived(searchClips(clips, searchTerm));
   const shownClips = $derived(filteredClips.filter(clip => clip.id !== openId));
 
-  // A clip just saved that the current search would hide: clear the search so it shows.
+  // A clip just saved that the current search would hide: clear the search so it shows. Only when a
+  // clip is saved: typing a search while the new clip is still highlighted must not clear it.
   $effect(() => {
-    const saved = clips.find(clip => clip.id === highlight);
+    const id = highlight;
 
-    if (saved !== undefined && !matchesSearch(saved, searchTerm)) {
-      searchTerm = "";
-    }
+    untrack(() => {
+      const saved = clips.find(clip => clip.id === id);
+
+      if (saved !== undefined && !matchesSearch(saved, searchTerm)) {
+        searchTerm = "";
+      }
+    });
   });
 </script>
 
