@@ -48,7 +48,8 @@ describe("basic operations", () => {
 
     let snapshot = await device.repository.load();
 
-    expect(snapshot.clips.map(clip => clip.content)).toEqual(["First", "Second"]);
+    // Newest first.
+    expect(snapshot.clips.map(clip => clip.content)).toEqual(["Second", "First"]);
     expect(snapshot.clips.every(clip => clip.pending && clip.location === "sync")).toBe(true);
     expect(snapshot.status.pending).toBe(2);
     expect(device.alarms.create).toHaveBeenCalledWith(FLUSH_ALARM, expect.anything());
@@ -262,10 +263,10 @@ describe("quota", () => {
 
     const { clips, status } = await device.repository.load();
 
-    expect(clips.map(clip => clip.content)).toEqual(["one", "two", "three", "four", "five"]);
+    expect(clips.map(clip => clip.content)).toEqual(["five", "four", "three", "two", "one"]);
     expect(status.deviceOnly).toBeGreaterThan(0);
     expect(status.usage.bytes).toBeLessThanOrEqual(tiny.quotaBytes);
-    expect(clips.at(-1)!.location).toBe("device");
+    expect(clips[0]!.location).toBe("device");
   });
 
   it("keeps a clip too large for one sync item on the device", async () => {
@@ -294,7 +295,7 @@ describe("quota", () => {
 
     const { clips, status } = await device.repository.load();
 
-    expect(clips.map(clip => clip.content)).toEqual(["three", "four", "five"]);
+    expect(clips.map(clip => clip.content)).toEqual(["five", "four", "three"]);
     expect(status.deviceOnly).toBe(0);
     expect([...device.local.data.keys()].filter(key => key.startsWith("c:"))).toEqual([]);
   });

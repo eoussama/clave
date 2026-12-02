@@ -85,8 +85,9 @@ describe("records", () => {
     expect([...records.keys()]).toEqual(["a"]);
   });
 
-  it("orders by creation time, then by ID", () => {
-    expect(compareClips({ id: "b", createdAt: 1 }, { id: "a", createdAt: 2 })).toBeLessThan(0);
+  it("orders the newest first, then by ID", () => {
+    expect(compareClips({ id: "b", createdAt: 2 }, { id: "a", createdAt: 1 })).toBeLessThan(0);
+    expect(compareClips({ id: "a", createdAt: 1 }, { id: "b", createdAt: 2 })).toBeGreaterThan(0);
     expect(compareClips({ id: "b", createdAt: 1 }, { id: "a", createdAt: 1 })).toBeGreaterThan(0);
     expect(compareClips({ id: "a", createdAt: 1 }, { id: "b", createdAt: 1 })).toBeLessThan(0);
     expect(compareClips({ id: "a", createdAt: 1 }, { id: "a", createdAt: 1 })).toBe(0);

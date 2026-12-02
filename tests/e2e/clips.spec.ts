@@ -87,3 +87,18 @@ test("updates a clip once something in it changed", async ({ seed, openPopup, st
   expect(await shownContents(popup)).toEqual(["New text"]);
   await expect.poll(async () => (await storage("sync"))["c:aaaaaaaaaa"]).toMatchObject({ b: "New text", t: "Note" });
 });
+
+test("shows the newest clips first, and puts a new one on top", async ({ seed, openPopup }) => {
+  await seed({ sync: { "c:aaaaaaaaaa": record("Oldest", 1), "c:bbbbbbbbbb": record("Middle", 2), "c:cccccccccc": record("Newest", 3) } });
+
+  const popup = await openPopup();
+
+  expect(await shownContents(popup)).toEqual(["Newest", "Middle", "Oldest"]);
+
+  await popup.getByRole("button", { name: /save a new clip/i }).click();
+  await popup.getByPlaceholder("Enter the content to save...").fill("Brand new");
+  await popup.getByRole("button", { name: "Create" }).click();
+
+  await expect(clipRows(popup)).toHaveCount(4);
+  expect(await shownContents(popup)).toEqual(["Brand new", "Newest", "Middle", "Oldest"]);
+});

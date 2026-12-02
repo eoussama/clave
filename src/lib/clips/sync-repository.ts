@@ -142,9 +142,9 @@ function readOutbox(value: unknown): TOutbox {
   return outbox;
 }
 
-// Newest first: when sync can't hold every clip, the recent ones get the room.
+// Newest first, like the list: when sync can't hold every clip, the recent ones get the room.
 function newestFirst([idA, a]: [string, TClipRecord], [idB, b]: [string, TClipRecord]): number {
-  return compareClips({ id: idB, createdAt: b.c }, { id: idA, createdAt: a.c });
+  return compareClips({ id: idA, createdAt: a.c }, { id: idB, createdAt: b.c });
 }
 
 /**

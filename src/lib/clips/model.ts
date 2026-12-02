@@ -229,8 +229,8 @@ export function decodeClip(id: string, record: TClipRecord, location: TClipLocat
 type TSortable = Pick<TClip, "id" | "createdAt">;
 
 /**
- * Orders clips by creation time, then by ID, so ties between clips saved on
- * two devices at once stay stable.
+ * Orders clips newest first, as the list shows them, then by ID, so ties
+ * between clips saved on two devices at once stay in the same order everywhere.
  *
  * @param a The first clip.
  * @param b The second clip.
@@ -238,7 +238,7 @@ type TSortable = Pick<TClip, "id" | "createdAt">;
  */
 export function compareClips(a: TSortable, b: TSortable): number {
   if (a.createdAt !== b.createdAt) {
-    return a.createdAt - b.createdAt;
+    return b.createdAt - a.createdAt;
   }
 
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
