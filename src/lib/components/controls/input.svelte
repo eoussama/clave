@@ -97,9 +97,9 @@
     $root: &;
 
     --input-value-color: var(--color-primary-strong);
-    --input-bg-color: hsl(var(--color-primary-hsl), 95%);
+    --input-bg-color: hsl(var(--color-primary-hsl), var(--l95));
     --input-label-color: var(--color-primary-text);
-    --input-border-color: hsl(var(--color-primary-hsl), 93%);
+    --input-border-color: hsl(var(--color-primary-hsl), var(--l93));
 
     cursor: text;
 
@@ -139,16 +139,16 @@
 
     &--error {
       --input-value-color: var(--color-failure-strong);
-      --input-bg-color: hsl(var(--color-failure-hsl), 95%);
+      --input-bg-color: hsl(var(--color-failure-hsl), var(--l95));
       --input-label-color: var(--color-failure-strong);
-      --input-border-color: hsl(var(--color-failure-hsl), 93%);
+      --input-border-color: hsl(var(--color-failure-hsl), var(--l93));
     }
 
     &--disabled {
-      --input-value-color: #b9b9b9;
-      --input-bg-color: #eeeeee;
-      --input-label-color: #b9b9b9;
-      --input-border-color: #eeeeee;
+      --input-value-color: var(--disabled-text);
+      --input-bg-color: var(--disabled-bg);
+      --input-label-color: var(--disabled-text);
+      --input-border-color: var(--disabled-bg);
 
       #{$root}__input {
         cursor: not-allowed;

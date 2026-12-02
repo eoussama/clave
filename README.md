@@ -19,7 +19,8 @@ Clave is a browser extension that keeps the things you copy at hand: save a piec
 - Save clips with an optional title and tags, and edit them later. The newest are on top.
 - Search them by title, tag or content, and copy one with a click.
 - Mark a clip as sensitive to keep its content out of sight, and set a PIN in the settings so it takes the PIN to show, copy or edit one. The PIN is never stored, only a slow salted hash of it, and it stays unlocked for 15 minutes once entered.
-- Fully usable from the keyboard (press <kbd>?</kbd> in the popup for the shortcuts) and with screen readers.
+- Light and dark, following the system or as picked in the settings.
+- Fully usable from the keyboard (press <kbd>?</kbd> in the popup for the shortcuts) and with screen readers, with text at WCAG AA contrast in both schemes.
 - Synced across your devices through your browser account, with no sign-up and no server of ours.
 - No limit on the number of clips. Browser sync holds about 100 KB; past that, and for clips too large to sync, clips are kept on the device. When sync isn't available, everything is kept on the device.
 

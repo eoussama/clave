@@ -89,7 +89,7 @@
     transition-duration: 0.2s;
     transition-property: border-color;
 
-    background-color: hsl(var(--color-primary-hsl), 95%);
+    background-color: hsl(var(--color-primary-hsl), var(--l95));
 
     &__box {
       flex: 1;

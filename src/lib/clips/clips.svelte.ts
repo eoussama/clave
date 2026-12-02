@@ -1,7 +1,7 @@
 import type { TSessionArea } from "../unlock";
 import type { TClip, TClipFields } from "./model";
 import type { TClipPatch, TClipRepository, TStorageStatus } from "./repository";
-import type { TSettings } from "./settings";
+import type { TSettings, TTheme } from "./settings";
 
 import { toError, tryCatch } from "@eoussama/core";
 
@@ -223,6 +223,17 @@ export class ClipStore {
     await this.refresh();
 
     return true;
+  }
+
+  /**
+   * Picks the color scheme, on every device.
+   *
+   * @param theme The scheme, or the system's.
+   * @returns Once saved.
+   */
+  async setTheme(theme: TTheme): Promise<void> {
+    await this.repository.saveSettings({ theme });
+    await this.refresh();
   }
 
   /**

@@ -13,13 +13,19 @@ export type TPinHash = {
   iterations: number;
 };
 
+/** The color scheme: the system's, or one picked. */
+export type TTheme = "system" | "light" | "dark";
+
+export const THEMES: ReadonlyArray<TTheme> = ["system", "light", "dark"];
+
 /** Settings synced across devices. */
 export type TSettings = {
   /** The PIN that guards sensitive clips; `null` when none is set. */
   pin: TPinHash | null;
+  theme: TTheme;
 };
 
-export const DEFAULT_SETTINGS: Readonly<TSettings> = Object.freeze({ pin: null });
+export const DEFAULT_SETTINGS: Readonly<TSettings> = Object.freeze({ pin: null, theme: "system" });
 
 /** The storage key of the settings document. */
 export const SETTINGS_KEY = "settings";
@@ -49,6 +55,7 @@ export function parseSettings(value: unknown): TSettings {
 
   return {
     pin: isPinHash(stored.pin) ? stored.pin : null,
+    theme: THEMES.includes(stored.theme as TTheme) ? stored.theme as TTheme : DEFAULT_SETTINGS.theme,
   };
 }
 

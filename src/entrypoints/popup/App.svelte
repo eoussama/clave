@@ -14,6 +14,7 @@
   import Loader from "~/lib/components/layout/loader.svelte";
   import Tip from "~/lib/components/layout/tip.svelte";
   import Home from "~/lib/components/views/home.svelte";
+  import { applyTheme } from "~/lib/theme";
 
 
 
@@ -24,6 +25,13 @@
   let announcement = $state("");
   let helpOpen = $state(false);
   let settingsOpen = $state(false);
+
+  // The picked scheme, on this page and remembered for the next opening.
+  $effect(() => {
+    if (store.ready) {
+      applyTheme(document.documentElement, store.settings.theme, globalThis.localStorage);
+    }
+  });
 
   onMount(() => {
     let stop: (() => void) | undefined;
@@ -127,6 +135,8 @@
         onsetpin={async (pin, current) => store.setPin(pin, current)}
         onremovepin={async current => store.removePin(current)}
         onresetpin={async () => store.resetPin()}
+        theme={store.settings.theme}
+        ontheme={theme => void store.setTheme(theme)}
       />
     </main>
   </Loader>

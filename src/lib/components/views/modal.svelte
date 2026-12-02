@@ -146,8 +146,8 @@
       $spacing: 16px;
 
       border-radius: 6px;
-      background-color: #ffffff;
-      box-shadow: 0 0 20px 0 rgba(0, 0, 0, 0.2);
+      background-color: var(--surface);
+      box-shadow: 0 0 20px 0 var(--shadow-color);
 
       display: flex;
       flex-direction: column;

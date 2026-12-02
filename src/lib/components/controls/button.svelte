@@ -167,7 +167,7 @@
         --button-shine-color: var(--color-plain-rgb);
 
         &:hover:not(:disabled) {
-          --button-bg-color: hsl(var(--color-plain-hsl), 96%);
+          --button-bg-color: hsl(var(--color-plain-hsl), var(--l96));
         }
       }
 
@@ -176,7 +176,7 @@
         --button-shine-color: var(--color-primary-rgb);
 
         &:hover:not(:disabled) {
-          --button-bg-color: hsl(var(--color-primary-hsl), 96%);
+          --button-bg-color: hsl(var(--color-primary-hsl), var(--l96));
         }
       }
 
@@ -186,7 +186,7 @@
         --button-shine-color: var(--color-secondary-rgb);
 
         &:hover:not(:disabled) {
-          --button-bg-color: hsl(var(--color-secondary-hsl), 90%);
+          --button-bg-color: hsl(var(--color-secondary-hsl), var(--l90));
         }
       }
 
@@ -196,7 +196,7 @@
         --button-shine-color: var(--color-failure-rgb);
 
         &:hover:not(:disabled) {
-          --button-bg-color: hsl(var(--color-failure-hsl), 96%);
+          --button-bg-color: hsl(var(--color-failure-hsl), var(--l96));
         }
       }
 
@@ -206,7 +206,7 @@
         --button-shine-color: var(--color-warning-rgb);
 
         &:hover:not(:disabled) {
-          --button-bg-color: hsl(var(--color-warning-hsl), 96%);
+          --button-bg-color: hsl(var(--color-warning-hsl), var(--l96));
         }
       }
 
@@ -216,12 +216,12 @@
         --button-shine-color: var(--color-success-rgb);
 
         &:hover:not(:disabled) {
-          --button-bg-color: hsl(var(--color-success-hsl), 96%);
+          --button-bg-color: hsl(var(--color-success-hsl), var(--l96));
         }
       }
 
       &:disabled {
-        --button-text-color: #b9b9b9;
+        --button-text-color: var(--disabled-text);
       }
     }
 
@@ -232,20 +232,20 @@
       &#{$root}--plain {
         --button-text-color: var(--color-plain-strong);
         --button-shine-color: var(--color-plain-rgb);
-        --button-border-color: hsl(var(--color-plain-hsl), 85%);
+        --button-border-color: hsl(var(--color-plain-hsl), var(--l85));
 
         &:hover:not(:disabled) {
-          --button-bg-color: hsl(var(--color-plain-hsl), 96%);
+          --button-bg-color: hsl(var(--color-plain-hsl), var(--l96));
         }
       }
 
       &#{$root}--primary {
         --button-text-color: var(--color-primary-strong);
         --button-shine-color: var(--color-primary-rgb);
-        --button-border-color: hsl(var(--color-primary-hsl), 80%);
+        --button-border-color: hsl(var(--color-primary-hsl), var(--l80));
 
         &:hover:not(:disabled) {
-          --button-bg-color: hsl(var(--color-primary-hsl), 96%);
+          --button-bg-color: hsl(var(--color-primary-hsl), var(--l96));
         }
       }
 
@@ -253,46 +253,46 @@
         --button-shine-alpha: 0.6;
         --button-shine-color: var(--color-secondary-rgb);
         --button-text-color: var(--color-secondary-strong);
-        --button-border-color: hsl(var(--color-secondary-hsl), 48%);
+        --button-border-color: hsl(var(--color-secondary-hsl), var(--l48));
 
         &:hover:not(:disabled) {
-          --button-bg-color: hsl(var(--color-secondary-hsl), 88%);
+          --button-bg-color: hsl(var(--color-secondary-hsl), var(--l88));
         }
       }
 
       &#{$root}--failure {
         --button-text-color: var(--color-failure-strong);
         --button-shine-color: var(--color-failure-rgb);
-        --button-border-color: hsl(var(--color-failure-hsl), 88%);
+        --button-border-color: hsl(var(--color-failure-hsl), var(--l88));
 
         &:hover:not(:disabled) {
-          --button-bg-color: hsl(var(--color-failure-hsl), 96%);
+          --button-bg-color: hsl(var(--color-failure-hsl), var(--l96));
         }
       }
 
       &#{$root}--warning {
         --button-text-color: var(--color-warning-strong);
         --button-shine-color: var(--color-warning-rgb);
-        --button-border-color: hsl(var(--color-warning-hsl), 88%);
+        --button-border-color: hsl(var(--color-warning-hsl), var(--l88));
 
         &:hover:not(:disabled) {
-          --button-bg-color: hsl(var(--color-warning-hsl), 96%);
+          --button-bg-color: hsl(var(--color-warning-hsl), var(--l96));
         }
       }
 
       &#{$root}--success {
         --button-text-color: var(--color-success-strong);
         --button-shine-color: var(--color-success-rgb);
-        --button-border-color: hsl(var(--color-success-hsl), 88%);
+        --button-border-color: hsl(var(--color-success-hsl), var(--l88));
 
         &:hover:not(:disabled) {
-          --button-bg-color: hsl(var(--color-success-hsl), 96%);
+          --button-bg-color: hsl(var(--color-success-hsl), var(--l96));
         }
       }
 
       &:disabled {
-        --button-text-color: #b9b9b9;
-        --button-border-color: #eeeeee;
+        --button-text-color: var(--disabled-text);
+        --button-border-color: var(--disabled-bg);
       }
     }
 
@@ -302,22 +302,22 @@
       &#{$root}--plain {
         --button-text-color: var(--color-plain-strong);
         --button-shine-color: var(--color-plain-rgb);
-        --button-bg-color: hsl(var(--color-plain-hsl), 92%);
-        --button-border-color: hsl(var(--color-plain-hsl), 92%);
+        --button-bg-color: hsl(var(--color-plain-hsl), var(--l92));
+        --button-border-color: hsl(var(--color-plain-hsl), var(--l92));
 
         &:hover:not(:disabled) {
-          --button-bg-color: hsl(var(--color-plain-hsl), 85%);
+          --button-bg-color: hsl(var(--color-plain-hsl), var(--l85));
         }
       }
 
       &#{$root}--primary {
         --button-text-color: var(--color-primary-strong);
         --button-shine-color: var(--color-primary-rgb);
-        --button-bg-color: hsl(var(--color-primary-hsl), 92%);
-        --button-border-color: hsl(var(--color-primary-hsl), 92%);
+        --button-bg-color: hsl(var(--color-primary-hsl), var(--l92));
+        --button-border-color: hsl(var(--color-primary-hsl), var(--l92));
 
         &:hover:not(:disabled) {
-          --button-bg-color: hsl(var(--color-primary-hsl), 85%);
+          --button-bg-color: hsl(var(--color-primary-hsl), var(--l85));
         }
       }
 
@@ -325,22 +325,22 @@
         --button-shine-alpha: 0.7;
         --button-shine-color: var(--color-secondary-rgb);
         --button-text-color: var(--color-secondary-strong);
-        --button-bg-color: hsl(var(--color-secondary-hsl), 88%);
-        --button-border-color: hsl(var(--color-secondary-hsl), 88%);
+        --button-bg-color: hsl(var(--color-secondary-hsl), var(--l88));
+        --button-border-color: hsl(var(--color-secondary-hsl), var(--l88));
 
         &:hover:not(:disabled) {
-          --button-bg-color: hsl(var(--color-secondary-hsl), 75%);
+          --button-bg-color: hsl(var(--color-secondary-hsl), var(--l75));
         }
       }
 
       &#{$root}--failure {
         --button-text-color: var(--color-failure-strong);
         --button-shine-color: var(--color-failure-rgb);
-        --button-bg-color: hsl(var(--color-failure-hsl), 92%);
-        --button-border-color: hsl(var(--color-failure-hsl), 92%);
+        --button-bg-color: hsl(var(--color-failure-hsl), var(--l92));
+        --button-border-color: hsl(var(--color-failure-hsl), var(--l92));
 
         &:hover:not(:disabled) {
-          --button-bg-color: hsl(var(--color-failure-hsl), 86%);
+          --button-bg-color: hsl(var(--color-failure-hsl), var(--l86));
         }
       }
 
@@ -348,30 +348,30 @@
         --button-shine-alpha: 0.2;
 
         --button-shine-color: var(--color-warning-rgb);
-        --button-bg-color: hsl(var(--color-warning-hsl), 92%);
+        --button-bg-color: hsl(var(--color-warning-hsl), var(--l92));
         --button-text-color: var(--color-warning-strong);
-        --button-border-color: hsl(var(--color-warning-hsl), 92%);
+        --button-border-color: hsl(var(--color-warning-hsl), var(--l92));
 
         &:hover:not(:disabled) {
-          --button-bg-color: hsl(var(--color-warning-hsl), 86%);
+          --button-bg-color: hsl(var(--color-warning-hsl), var(--l86));
         }
       }
 
       &#{$root}--success {
         --button-text-color: var(--color-success-strong);
         --button-shine-color: var(--color-success-rgb);
-        --button-bg-color: hsl(var(--color-success-hsl), 92%);
-        --button-border-color: hsl(var(--color-success-hsl), 92%);
+        --button-bg-color: hsl(var(--color-success-hsl), var(--l92));
+        --button-border-color: hsl(var(--color-success-hsl), var(--l92));
 
         &:hover:not(:disabled) {
-          --button-bg-color: hsl(var(--color-success-hsl), 86%);
+          --button-bg-color: hsl(var(--color-success-hsl), var(--l86));
         }
       }
 
       &:disabled {
-        --button-text-color: #b9b9b9;
-        --button-bg-color: #eeeeee;
-        --button-border-color: #eeeeee;
+        --button-text-color: var(--disabled-text);
+        --button-bg-color: var(--disabled-bg);
+        --button-border-color: var(--disabled-bg);
       }
     }
 

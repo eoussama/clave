@@ -53,7 +53,7 @@
       padding: 4px 0;
 
       &:not(:last-of-type) {
-        border-bottom: 1px solid hsl(var(--color-primary-hsl), 95%);
+        border-bottom: 1px solid hsl(var(--color-primary-hsl), var(--l95));
       }
     }
 

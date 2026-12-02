@@ -1,10 +1,12 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import type { TTheme } from "../../clips/settings";
 
   import { i18n } from "#i18n";
 
   import { isValidPin, PIN_LIMITS } from "../../pin";
   import Button from "../controls/button.svelte";
+  import Dropdown from "../controls/dropdown.svelte";
   import Input from "../controls/input.svelte";
   import Modal from "./modal.svelte";
 
@@ -19,12 +21,22 @@
     onremovepin: (current: string) => Promise<boolean>;
     /** Removes a forgotten PIN along with the sensitive clips it guarded. */
     onresetpin: () => Promise<void>;
+    /** The color scheme. */
+    theme?: TTheme;
+    /** Picks the color scheme. */
+    ontheme?: (theme: TTheme) => void;
     onclose?: () => void;
     /** More sections, under the PIN. */
     children?: Snippet;
   };
 
-  const { pinSet, onsetpin, onremovepin, onresetpin, onclose, children }: TProps = $props();
+  const { pinSet, onsetpin, onremovepin, onresetpin, theme = "system", ontheme, onclose, children }: TProps = $props();
+
+  const THEME_OPTIONS = [
+    { value: "system", label: i18n.t("settings.themeSystem") },
+    { value: "light", label: i18n.t("settings.themeLight") },
+    { value: "dark", label: i18n.t("settings.themeDark") },
+  ];
 
   let current = $state("");
   let pin = $state("");
@@ -119,6 +131,21 @@
 </script>
 
 <Modal title={i18n.t("settings.title")} onclose={() => onclose?.()}>
+  <section class="settings__section" aria-labelledby="settings-theme">
+    <h3 class="settings__heading" id="settings-theme">{i18n.t("settings.theme")}</h3>
+
+    <div class="settings__row">
+      <p class="settings__hint">{i18n.t("settings.themeHint")}</p>
+      <Dropdown
+        required
+        label={i18n.t("settings.theme")}
+        options={THEME_OPTIONS}
+        value={theme}
+        onchange={value => ontheme?.(value as TTheme)}
+      />
+    </div>
+  </section>
+
   <section class="settings__section" aria-labelledby="settings-pin">
     <h3 class="settings__heading" id="settings-pin">{i18n.t("settings.pin")}</h3>
     <p class="settings__hint">{i18n.t(pinSet ? "settings.pinOn" : "settings.pinOff")}</p>
@@ -194,6 +221,17 @@
       text-transform: uppercase;
       font-weight: var(--font-weight-bold);
       color: var(--color-primary-strong);
+    }
+
+    &__row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+
+      #{"&"} > p {
+        margin: 0;
+      }
     }
 
     &__hint {

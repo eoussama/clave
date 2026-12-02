@@ -54,8 +54,8 @@
       height: 100%;
 
       --s: 60px;
-      --c1: #ffffff;
-      --c2: hsl(var(--color-primary-hsl), 98%);
+      --c1: var(--surface);
+      --c2: hsl(var(--color-primary-hsl), var(--l98));
 
       background:
         repeating-conic-gradient(var(--c1) 0 25%, #0000 0 50%) 0 0 / calc(4 * var(--s))
@@ -107,7 +107,7 @@
         background: linear-gradient(
             90deg,
             var(--color-primary) calc(50% - 0.5ch),
-            hsl(var(--color-primary-hsl), 30%) 0 calc(50% + 0.5ch),
+            hsl(var(--color-primary-hsl), var(--l30)) 0 calc(50% + 0.5ch),
             var(--color-primary) 0
           )
           right/calc(200% + 1ch) 100%;

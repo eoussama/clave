@@ -47,9 +47,9 @@
   .add {
     $root: &;
 
-    --add-label-color: var(--color-secondary);
+    --add-label-color: var(--color-on-accent);
     --add-bg-color-hsl: var(--color-primary-hsl);
-    --add-border-color: hsl(var(--color-primary-hsl), 92%);
+    --add-border-color: hsl(var(--color-primary-hsl), var(--l92));
 
     z-index: 2;
     cursor: pointer;
@@ -129,13 +129,13 @@
       cursor: not-allowed;
 
       --add-bg-color-hsl: 0, 0%;
-      --add-label-color: #b9b9b9;
-      --add-border-color: #b9b9b9;
+      --add-label-color: var(--disabled-text);
+      --add-border-color: var(--disabled-text);
 
       #{$root}__box {
         cursor: not-allowed;
 
-        background: #eeeeee;
+        background: var(--disabled-bg);
       }
     }
 

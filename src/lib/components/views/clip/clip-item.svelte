@@ -174,7 +174,7 @@
     align-items: center;
 
     width: 100%;
-    background-color: #ffffff;
+    background-color: var(--surface);
 
     transition-duration: 0.2s;
     transition-property: background-color;
@@ -196,7 +196,7 @@
 
       &:focus-visible {
         outline-offset: -2px;
-        outline: 1px solid hsl(var(--color-primary-hsl), 70%);
+        outline: 1px solid hsl(var(--color-primary-hsl), var(--l70));
       }
     }
 
@@ -249,7 +249,7 @@
 
       color: var(--color-primary-text);
       border-radius: 10px;
-      border: 1px solid hsl(var(--color-primary-hsl), 85%);
+      border: 1px solid hsl(var(--color-primary-hsl), var(--l85));
     }
 
     &__content {
@@ -294,7 +294,7 @@
 
     &:hover,
     &:focus-within {
-      background-color: hsl(var(--color-primary-hsl), 97%);
+      background-color: hsl(var(--color-primary-hsl), var(--l97));
 
       #{$root}__controls {
         opacity: 1;
@@ -308,7 +308,7 @@
     @keyframes clip-highlight {
       from,
       30% {
-        background-color: hsl(var(--color-primary-hsl), 92%);
+        background-color: hsl(var(--color-primary-hsl), var(--l92));
       }
     }
   }

@@ -17,6 +17,10 @@
     error?: boolean;
     /** Shown under the dropdown while in error. */
     errorMsg?: string;
+    /** Leaves out the empty choice, when one of the options is always picked. */
+    required?: boolean;
+    /** Called with the value picked. */
+    onchange?: (value: string) => void;
   };
 
   let {
@@ -27,6 +31,8 @@
     readonly = false,
     error = false,
     errorMsg = "",
+    required = false,
+    onchange,
   }: TProps = $props();
 
   // Read-only, the dropdown shows the chosen option's label as plain text.
@@ -35,10 +41,12 @@
 
 {#if !readonly}
   <div class="dropdown" class:dropdown--error={error} class:dropdown--disabled={disabled}>
-    <select bind:value class="dropdown__select" {disabled}>
-      <option class="dropdown__label" value="">
-        {label}
-      </option>
+    <select bind:value class="dropdown__select" aria-label={label} {disabled} onchange={() => onchange?.(value)}>
+      {#if !required}
+        <option class="dropdown__label" value="">
+          {label}
+        </option>
+      {/if}
 
       {#each options as option (option.value)}
         <option class="dropdown__value" value={option.value}>
@@ -62,9 +70,9 @@
     $root: &;
 
     --dropdown-value-color: var(--color-primary-strong);
-    --dropdown-bg-color: hsl(var(--color-primary-hsl), 95%);
+    --dropdown-bg-color: hsl(var(--color-primary-hsl), var(--l95));
     --dropdown-label-color: var(--color-primary-text);
-    --dropdown-border-color: hsl(var(--color-primary-hsl), 93%);
+    --dropdown-border-color: hsl(var(--color-primary-hsl), var(--l93));
 
     display: inline;
 
@@ -108,10 +116,10 @@
     }
 
     &--disabled {
-      --dropdown-bg-color: #eeeeee;
-      --dropdown-label-color: #b9b9b9;
-      --dropdown-value-color: #b9b9b9;
-      --dropdown-border-color: #eeeeee;
+      --dropdown-bg-color: var(--disabled-bg);
+      --dropdown-label-color: var(--disabled-text);
+      --dropdown-value-color: var(--disabled-text);
+      --dropdown-border-color: var(--disabled-bg);
 
       #{$root}__select {
         cursor: not-allowed;
@@ -124,9 +132,9 @@
 
     &--error {
       --dropdown-value-color: var(--color-failure-strong);
-      --dropdown-bg-color: hsl(var(--color-failure-hsl), 95%);
+      --dropdown-bg-color: hsl(var(--color-failure-hsl), var(--l95));
       --dropdown-label-color: var(--color-failure-strong);
-      --dropdown-border-color: hsl(var(--color-failure-hsl), 93%);
+      --dropdown-border-color: hsl(var(--color-failure-hsl), var(--l93));
     }
   }
 </style>

@@ -25,5 +25,5 @@ body {
 }
 
 *::selection {
-  background-color: hsl(var(--color-primary-hsl), 85%);
+  background-color: hsl(var(--color-primary-hsl), var(--l85));
 }

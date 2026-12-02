@@ -49,9 +49,9 @@
     $root: &;
 
     --toggle-bg-color: transparent;
-    --toggle-lobe-color: hsl(var(--color-primary-hsl), 80%);
+    --toggle-lobe-color: hsl(var(--color-primary-hsl), var(--l80));
     --toggle-label-color: var(--color-primary-text);
-    --toggle-border-color: hsl(var(--color-primary-hsl), 80%);
+    --toggle-border-color: hsl(var(--color-primary-hsl), var(--l80));
 
     display: inline-flex;
 
@@ -98,8 +98,8 @@
       }
 
       &:hover:not(:disabled) {
-        --toggle-bg-color: hsl(var(--color-primary-hsl), 95%);
-        --toggle-border-color: hsl(var(--color-primary-hsl), 75%);
+        --toggle-bg-color: hsl(var(--color-primary-hsl), var(--l95));
+        --toggle-border-color: hsl(var(--color-primary-hsl), var(--l75));
 
         &:active {
           #{$root}__lobe {
@@ -122,10 +122,10 @@
     }
 
     &--disabled {
-      --toggle-bg-color: #eeeeee;
-      --toggle-label-color: #b9b9b9;
-      --toggle-lobe-color: #b9b9b9;
-      --toggle-border-color: #eeeeee;
+      --toggle-bg-color: var(--disabled-bg);
+      --toggle-label-color: var(--disabled-text);
+      --toggle-lobe-color: var(--disabled-text);
+      --toggle-border-color: var(--disabled-bg);
 
       #{$root}__button {
         cursor: not-allowed;

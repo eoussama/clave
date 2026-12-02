@@ -49,9 +49,9 @@ describe("settings", () => {
   const pin = { salt: "c2FsdA==", hash: "aGFzaA==", iterations: 10 };
 
   it("reads settings, with defaults for anything missing or malformed", () => {
-    expect(parseSettings({ pin })).toEqual({ pin });
-    expect(parseSettings({ pin: { salt: 1 } })).toEqual({ pin: null });
-    expect(parseSettings("nonsense")).toEqual({ pin: null });
+    expect(parseSettings({ pin })).toEqual({ pin, theme: "system" });
+    expect(parseSettings({ pin: { salt: 1 } })).toEqual({ pin: null, theme: "system" });
+    expect(parseSettings("nonsense")).toEqual({ pin: null, theme: "system" });
     expect(isPinHash({ ...pin, iterations: 0 })).toBe(false);
     expect(isPinHash({ ...pin, iterations: 1.5 })).toBe(false);
   });

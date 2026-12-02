@@ -65,9 +65,9 @@
     $root: &;
 
     --check-bg-color: transparent;
-    --check-mark-color: hsl(var(--color-primary-hsl), 80%);
+    --check-mark-color: hsl(var(--color-primary-hsl), var(--l80));
     --check-label-color: var(--color-primary-text);
-    --check-border-color: hsl(var(--color-primary-hsl), 80%);
+    --check-border-color: hsl(var(--color-primary-hsl), var(--l80));
 
     display: inline-flex;
 
@@ -109,8 +109,8 @@
       }
 
       &:hover:not(:disabled) {
-        --check-bg-color: hsl(var(--color-primary-hsl), 95%);
-        --check-border-color: hsl(var(--color-primary-hsl), 75%);
+        --check-bg-color: hsl(var(--color-primary-hsl), var(--l95));
+        --check-border-color: hsl(var(--color-primary-hsl), var(--l75));
       }
 
       @include focus(--check-label-color);
@@ -127,8 +127,8 @@
         }
 
         &:hover:not(:disabled) {
-          --check-bg-color: hsl(var(--color-primary-hsl), 45%);
-          --check-border-color: hsl(var(--color-primary-hsl), 50%);
+          --check-bg-color: hsl(var(--color-primary-hsl), var(--l45));
+          --check-border-color: hsl(var(--color-primary-hsl), var(--l50));
         }
       }
     }
@@ -140,10 +140,10 @@
     }
 
     &--disabled {
-      --check-bg-color: #eeeeee;
-      --check-label-color: #b9b9b9;
-      --check-mark-color: #b9b9b9;
-      --check-border-color: #eeeeee;
+      --check-bg-color: var(--disabled-bg);
+      --check-label-color: var(--disabled-text);
+      --check-mark-color: var(--disabled-text);
+      --check-border-color: var(--disabled-bg);
 
       #{$root}__button {
         cursor: not-allowed;

@@ -57,7 +57,7 @@
   .tip {
     $root: &;
 
-    --tip-bg-color: hsl(var(--color-secondary-hsl), 95%);
+    --tip-bg-color: hsl(var(--color-secondary-hsl), var(--l95));
     --tip-text-color: var(--color-primary-text);
 
     position: relative;

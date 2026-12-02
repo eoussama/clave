@@ -1,4 +1,4 @@
-@mixin focus($variable: --border-color, $color: hsl(var(--color-primary-hsl), 70%)) {
+@mixin focus($variable: --border-color, $color: hsl(var(--color-primary-hsl), var(--l70))) {
   outline-color: transparent;
 
   &:focus-visible:not(:disabled) {

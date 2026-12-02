@@ -88,7 +88,7 @@
 <style lang="scss">
   .clips {
     $root: &;
-    $border-color: hsl(var(--color-primary-hsl), 95%);
+    $border-color: hsl(var(--color-primary-hsl), var(--l95));
 
     width: 100%;
     height: 100%;
@@ -131,7 +131,7 @@
       flex-shrink: 0;
 
       border-bottom: 1px solid $border-color;
-      background-color: hsl(var(--color-primary-hsl), 97%);
+      background-color: hsl(var(--color-primary-hsl), var(--l97));
     }
 
     &-items {
@@ -140,7 +140,7 @@
       overflow: auto;
 
       scrollbar-width: thin;
-      scrollbar-color: hsl(var(--color-primary-hsl), 80%) transparent;
+      scrollbar-color: hsl(var(--color-primary-hsl), var(--l80)) transparent;
 
       margin: 0;
       padding: 0;

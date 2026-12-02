@@ -85,6 +85,11 @@ pin:
 
 settings:
   title: Settings
+  theme: Appearance
+  themeHint: Light, dark, or as the system is.
+  themeSystem: System
+  themeLight: Light
+  themeDark: Dark
   pin: PIN
   pinOn: Sensitive clips ask for your PIN before they are shown, copied or edited.
   pinOff: Set a PIN to lock sensitive clips. They will ask for it before they are shown, copied or edited.

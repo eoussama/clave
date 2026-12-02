@@ -43,7 +43,7 @@
     flex-direction: row;
     align-items: center;
 
-    background-color: hsl(var(--color-primary-hsl), 95%);
+    background-color: hsl(var(--color-primary-hsl), var(--l95));
 
     .right {
       display: flex;

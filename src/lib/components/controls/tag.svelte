@@ -56,7 +56,7 @@
 
     --tag-bg-color: transparent;
     --tag-text-color: var(--color-primary-text);
-    --tag-border-color: hsl(var(--color-primary-hsl), 80%);
+    --tag-border-color: hsl(var(--color-primary-hsl), var(--l80));
 
     cursor: pointer;
 
@@ -99,8 +99,8 @@
 
     &--disabled {
       --tag-bg-color: transparent;
-      --tag-text-color: #b9b9b9;
-      --tag-border-color: #eeeeee;
+      --tag-text-color: var(--disabled-text);
+      --tag-border-color: var(--disabled-bg);
 
       cursor: not-allowed;
     }
@@ -110,9 +110,9 @@
     }
 
     &:hover:not(:disabled) {
-      --tag-bg-color: hsl(var(--color-failure-hsl), 96%);
+      --tag-bg-color: hsl(var(--color-failure-hsl), var(--l96));
       --tag-text-color: var(--color-failure-strong);
-      --tag-border-color: hsl(var(--color-failure-hsl), 80%);
+      --tag-border-color: hsl(var(--color-failure-hsl), var(--l80));
     }
   }
 </style>

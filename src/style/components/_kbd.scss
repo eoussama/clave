@@ -10,8 +10,8 @@ kbd {
   font-family: var(--font-family-primary);
 
   color: var(--color-primary-strong);
-  background-color: hsl(var(--color-primary-hsl), 90%);
+  background-color: hsl(var(--color-primary-hsl), var(--l90));
 
   border-radius: 4px;
-  border-bottom: 3px solid hsl(var(--color-primary-hsl), 80%);
+  border-bottom: 3px solid hsl(var(--color-primary-hsl), var(--l80));
 }

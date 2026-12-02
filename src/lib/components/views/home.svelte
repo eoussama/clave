@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { TClip, TClipFields } from "../../clips/model";
+  import type { TTheme } from "../../clips/settings";
   import type { TInteraction } from "../types";
 
   import { tick } from "svelte";
@@ -44,6 +45,10 @@
     onremovepin?: (current: string) => Promise<boolean>;
     /** Removes a forgotten PIN with the sensitive clips. */
     onresetpin?: () => Promise<void>;
+    /** The color scheme. */
+    theme?: TTheme;
+    /** Picks the color scheme. */
+    ontheme?: (theme: TTheme) => void;
   };
 
   let {
@@ -60,6 +65,8 @@
     onsetpin = async () => true,
     onremovepin = async () => true,
     onresetpin = async () => {},
+    theme = "system",
+    ontheme,
   }: TProps = $props();
 
   /** How long a clip just saved stays highlighted. */
@@ -317,7 +324,7 @@
 
   {#if settingsOpen}
     <Overlay block>
-      <Settings {pinSet} {onsetpin} {onremovepin} {onresetpin} onclose={() => (settingsOpen = false)} />
+      <Settings {pinSet} {onsetpin} {onremovepin} {onresetpin} {theme} {ontheme} onclose={() => (settingsOpen = false)} />
     </Overlay>
   {/if}
 

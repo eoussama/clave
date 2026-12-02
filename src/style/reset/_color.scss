@@ -2,55 +2,91 @@
 
 
 
-:root {
+// Components pick their tints with lightness steps, like `hsl(var(--color-primary-hsl), var(--l95))`.
+// Light, each step is its own lightness; dark, the scale is turned over, so pale tints become
+// deep surfaces and dark text becomes light, and every component follows without a change.
+$steps: (20, 28, 30, 34, 40, 45, 48, 50, 70, 75, 80, 85, 86, 88, 90, 92, 93, 95, 96, 97, 98);
+
+$dark-steps: (
+  20: 86%,
+  28: 80%,
+  30: 78%,
+  34: 74%,
+  40: 68%,
+  45: 62%,
+  48: 58%,
+  50: 55%,
+  70: 45%,
+  75: 37%,
+  80: 32%,
+  85: 26%,
+  86: 25%,
+  88: 23%,
+  90: 21%,
+  92: 19%,
+  93: 17%,
+  95: 15%,
+  96: 13%,
+  97: 12%,
+  98: 10%,
+);
+
+@mixin palette($scheme) {
   --color-plain: #{color.$color-plain-light};
   --color-plain-rgb: #{color.$color-plain-rgb-light};
   --color-plain-hsl: #{color.$color-plain-hsl-light};
 
+  // Teal is the accent in both schemes, with cream on it.
   --color-primary: #{color.$color-primary-light};
   --color-primary-rgb: #{color.$color-primary-rgb-light};
   --color-primary-hsl: #{color.$color-primary-hsl-light};
+  --color-on-accent: #{color.$color-secondary-light};
 
-  --color-secondary: #{color.$color-secondary-light};
-  --color-secondary-rgb: #{color.$color-secondary-rgb-light};
-  --color-secondary-hsl: #{color.$color-secondary-hsl-light};
+  @if $scheme == light {
+    --color-secondary: #{color.$color-secondary-light};
+    --color-secondary-rgb: #{color.$color-secondary-rgb-light};
+    --color-secondary-hsl: #{color.$color-secondary-hsl-light};
 
-  --color-text: #{color.$color-text-light};
-  --color-text-rgb: #{color.$color-text-rgb-light};
-  --color-text-hsl: #{color.$color-text-hsl-light};
+    --color-text: #{color.$color-text-light};
+    --color-text-rgb: #{color.$color-text-rgb-light};
+    --color-text-hsl: #{color.$color-text-hsl-light};
 
-  --color-success: #{color.$color-success-light};
-  --color-success-rgb: #{color.$color-success-rgb-light};
-  --color-success-hsl: #{color.$color-success-hsl-light};
+    --color-success: #{color.$color-success-light};
+    --color-success-rgb: #{color.$color-success-rgb-light};
+    --color-success-hsl: #{color.$color-success-hsl-light};
 
-  --color-failure: #{color.$color-failure-light};
-  --color-failure-rgb: #{color.$color-failure-rgb-light};
-  --color-failure-hsl: #{color.$color-failure-hsl-light};
+    --color-failure: #{color.$color-failure-light};
+    --color-failure-rgb: #{color.$color-failure-rgb-light};
+    --color-failure-hsl: #{color.$color-failure-hsl-light};
 
-  --color-warning: #{color.$color-warning-light};
-  --color-warning-rgb: #{color.$color-warning-rgb-light};
-  --color-warning-hsl: #{color.$color-warning-hsl-light};
+    --color-warning: #{color.$color-warning-light};
+    --color-warning-rgb: #{color.$color-warning-rgb-light};
+    --color-warning-hsl: #{color.$color-warning-hsl-light};
 
-  // Darker shades of the palette for text, readable (4.5:1 or more) on white and on the
-  // tinted fields: strong for values, titles and buttons, text for labels and hints.
-  --color-primary-strong: hsl(var(--color-primary-hsl), 30%);
-  --color-primary-text: hsl(var(--color-primary-hsl), 34%);
-  --color-secondary-strong: hsl(var(--color-secondary-hsl), 20%);
-  --color-text-muted: hsl(var(--color-text-hsl), 45%);
-  --color-plain-strong: hsl(var(--color-plain-hsl), 40%);
-  --color-success-strong: hsl(var(--color-success-hsl), 28%);
-  --color-failure-strong: hsl(var(--color-failure-hsl), 40%);
-  --color-warning-strong: hsl(var(--color-warning-hsl), 28%);
+    @each $step in $steps {
+      --l#{$step}: #{$step + "%"};
+    }
 
-  .dark {
-    --color-plain: #{color.$color-plain-dark};
-    --color-plain-rgb: #{color.$color-plain-rgb-dark};
-    --color-plain-hsl: #{color.$color-plain-hsl-dark};
+    // Darker shades of the palette for text, readable (4.5:1 or more) on white and on the
+    // tinted fields: strong for values, titles and buttons, text for labels and hints.
+    --color-primary-strong: hsl(var(--color-primary-hsl), 30%);
+    --color-primary-text: hsl(var(--color-primary-hsl), 34%);
+    --color-secondary-strong: hsl(var(--color-secondary-hsl), 20%);
+    --color-text-muted: hsl(var(--color-text-hsl), 45%);
+    --color-plain-strong: hsl(var(--color-plain-hsl), 40%);
+    --color-success-strong: hsl(var(--color-success-hsl), 28%);
+    --color-failure-strong: hsl(var(--color-failure-hsl), 40%);
+    --color-warning-strong: hsl(var(--color-warning-hsl), 28%);
 
-    --color-primary: #{color.$color-primary-dark};
-    --color-primary-rgb: #{color.$color-primary-rgb-dark};
-    --color-primary-hsl: #{color.$color-primary-hsl-dark};
+    --surface: #ffffff;
+    --disabled-text: #b9b9b9;
+    --disabled-bg: #eeeeee;
+    --shadow-color: rgba(0, 0, 0, 0.2);
 
+    color-scheme: light;
+  }
+  @else {
+    // The original dark palette: cream text, navy secondary, brighter status colors.
     --color-secondary: #{color.$color-secondary-dark};
     --color-secondary-rgb: #{color.$color-secondary-rgb-dark};
     --color-secondary-hsl: #{color.$color-secondary-hsl-dark};
@@ -70,5 +106,45 @@
     --color-warning: #{color.$color-warning-dark};
     --color-warning-rgb: #{color.$color-warning-rgb-dark};
     --color-warning-hsl: #{color.$color-warning-hsl-dark};
+
+    @each $step, $lightness in $dark-steps {
+      --l#{$step}: #{$lightness};
+    }
+
+    // Light shades for text on the dark surfaces.
+    --color-primary-strong: hsl(var(--color-primary-hsl), 78%);
+    --color-primary-text: hsl(var(--color-primary-hsl), 72%);
+    --color-secondary-strong: hsl(var(--color-secondary-hsl), 88%);
+    --color-text-muted: hsl(60, 12%, 72%);
+    --color-plain-strong: hsl(var(--color-plain-hsl), 78%);
+    --color-success-strong: hsl(var(--color-success-hsl), 66%);
+    --color-failure-strong: hsl(var(--color-failure-hsl), 74%);
+    --color-warning-strong: hsl(var(--color-warning-hsl), 66%);
+
+    --surface: hsl(var(--color-primary-hsl), 7%);
+    --disabled-text: #66737a;
+    --disabled-bg: #1d2629;
+    --shadow-color: rgba(0, 0, 0, 0.55);
+
+    color-scheme: dark;
   }
+}
+
+// The system's choice, unless one is picked in the settings (`data-theme` on the page).
+:root {
+  @include palette(light);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    @include palette(dark);
+  }
+}
+
+:root[data-theme="dark"] {
+  @include palette(dark);
+}
+
+body {
+  background-color: var(--surface);
 }
