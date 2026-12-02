@@ -1,12 +1,16 @@
 <script lang="ts">
+  import type { TClipKind } from "../../../clips/detect";
   import type { TClip } from "../../../clips/model";
   import type { TFlip } from "../../flip";
+  import type { TIconName } from "../../icons/icons";
 
   import { fly } from "svelte/transition";
   import { i18n } from "#i18n";
 
   import { ripple } from "../../../actions/ripple";
+  import { detectKind } from "../../../clips/detect";
   import { scrollBehavior } from "../../../motion";
+  import { formatAge, formatMoment } from "../../../time";
   import Button from "../../controls/button.svelte";
   import { NO_FLIP } from "../../flip";
   import Icon from "../../icons/icon.svelte";
@@ -45,6 +49,20 @@
 
   /** How many tags a row shows next to the title. */
   const SHOWN_TAGS = 3;
+
+  /** The icon on the tile that leads each row, by what the clip holds. */
+  const KIND_ICONS: Record<TClipKind | "text" | "locked", TIconName> = {
+    email: "mail",
+    link: "link",
+    number: "numbers",
+    password: "key",
+    text: "subject",
+    locked: "lock",
+  };
+
+  // A sensitive clip shows a lock: nothing on its row comes from the content it hides.
+  const kind = $derived(clip.sensitive ? "locked" : detectKind(clip.content) ?? "text");
+  const age = $derived(formatAge(clip.createdAt, Date.now()) ?? i18n.t("item.justNow"));
 
   // Sensitive content shows as dots, at most 30.
   const content = $derived(clip.sensitive && !visible ? "•".repeat(Math.min(clip.content.length, 30)) : clip.content);
@@ -108,6 +126,10 @@
     use:ripple={{ color: "rgba(var(--color-primary-rgb), 0.1)" }}
     onclick={() => onview?.(clip)}
   >
+    <span class="clip__badge clip__badge--{kind}" aria-hidden="true">
+      <Icon name={KIND_ICONS[kind]} />
+    </span>
+
     <span class="clip__info">
       {#if clip.title.length > 0 || clip.tags.length > 0 || clip.location === "device"}
         <span class="clip__head">
@@ -139,6 +161,8 @@
       {/if}
     </span>
   </button>
+
+  <time class="clip__age" datetime={new Date(clip.createdAt).toISOString()} title={formatMoment(clip.createdAt)} aria-hidden="true">{age}</time>
 
   <div class="clip__controls">
     {#if clip.sensitive}
@@ -181,6 +205,7 @@
 
     display: flex;
     align-items: center;
+    position: relative;
 
     width: 100%;
     background-color: var(--surface);
@@ -199,13 +224,53 @@
       position: relative;
       cursor: pointer;
 
-      height: var(--clip-row-height, 48px);
+      gap: 10px;
+      height: var(--clip-row-height, 52px);
       padding: 0 var(--spacing-padding);
       box-sizing: border-box;
 
       &:focus-visible {
         outline-offset: -2px;
         outline: 1px solid hsl(var(--color-primary-hsl), var(--l70));
+      }
+    }
+
+    // The tile that leads the row, in the color of what the clip holds.
+    &__badge {
+      --kind-hsl: var(--kind-text-hsl);
+
+      flex-shrink: 0;
+
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      width: 32px;
+      height: 32px;
+      padding: 7px;
+
+      border-radius: var(--radius-m);
+      color: hsl(var(--kind-hsl), var(--l34));
+      background-color: hsl(var(--kind-hsl), var(--l93));
+
+      transition-duration: 0.2s;
+      transition-property: transform;
+
+      &--email {
+        --kind-hsl: var(--kind-email-hsl);
+      }
+
+      &--link {
+        --kind-hsl: var(--kind-link-hsl);
+      }
+
+      &--number {
+        --kind-hsl: var(--kind-number-hsl);
+      }
+
+      &--password,
+      &--locked {
+        --kind-hsl: var(--kind-password-hsl);
       }
     }
 
@@ -219,7 +284,7 @@
 
       line-height: 1.4;
 
-      color: var(--color-primary-text);
+      color: var(--color-primary-strong);
     }
 
     &__head {
@@ -236,6 +301,7 @@
       text-overflow: ellipsis;
 
       text-transform: capitalize;
+      color: var(--color-text);
 
       font-size: 12px;
       font-weight: var(--font-weight-bold);
@@ -262,13 +328,14 @@
       text-overflow: ellipsis;
 
       font-size: 9px;
-      line-height: 14px;
+      line-height: 15px;
+      letter-spacing: 0.04em;
       text-transform: uppercase;
-      font-weight: var(--font-weight-light);
+      font-weight: var(--font-weight-regular);
 
-      color: var(--color-primary-text);
-      border-radius: 10px;
-      border: 1px solid hsl(var(--color-primary-hsl), var(--l85));
+      color: var(--color-primary-strong);
+      border-radius: 999px;
+      background-color: hsl(var(--color-primary-hsl), var(--l93));
     }
 
     &__content {
@@ -277,9 +344,25 @@
       white-space: nowrap;
       text-overflow: ellipsis;
 
-      font-size: 14px;
-      font-weight: var(--font-weight-light);
+      font-size: 13px;
+      font-weight: var(--font-weight-regular);
       font-family: var(--font-family-primary);
+    }
+
+    // How long ago the clip was saved, where the controls show up on hover.
+    &__age {
+      position: absolute;
+      top: 50%;
+      right: var(--spacing-padding);
+
+      pointer-events: none;
+      transform: translateY(-50%);
+
+      font-size: 11px;
+      color: var(--color-text-muted);
+
+      transition-duration: 0.2s;
+      transition-property: opacity;
     }
 
     &__controls {
@@ -317,6 +400,14 @@
 
       #{$root}__controls {
         opacity: 1;
+      }
+
+      #{$root}__age {
+        opacity: 0;
+      }
+
+      #{$root}__badge {
+        transform: scale(1.06);
       }
     }
 

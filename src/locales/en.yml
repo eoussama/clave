@@ -38,6 +38,7 @@ item:
   visibility: Toggle visibility
   deviceOnly: On this device only
   hiddenContent: Content hidden
+  justNow: now
 
 detail:
   titleCreate: Create Clip
