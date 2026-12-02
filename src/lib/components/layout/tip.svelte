@@ -66,9 +66,8 @@
     align-items: center;
     justify-content: center;
 
+    // No cursor of its own: what it wraps (a button) sets one.
     &__element {
-      cursor: help;
-
       display: inline-flex;
       align-items: center;
       justify-content: center;

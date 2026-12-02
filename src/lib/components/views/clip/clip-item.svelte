@@ -380,6 +380,8 @@
 
     &__control {
       position: relative;
+      // While one icon slides out and the next in, no button is under the cursor for a moment: it stays a hand.
+      cursor: pointer;
 
       width: 24px;
       height: 24px;
