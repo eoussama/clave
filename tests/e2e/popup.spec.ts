@@ -1,0 +1,54 @@
+import { clipRows, expect, record, shownContents, test } from "./fixtures";
+
+
+
+test("opens on an empty list with a way to save the first clip", async ({ popup }) => {
+  await expect(popup.getByText("No clips saved!")).toBeVisible();
+  await expect(popup.getByRole("contentinfo")).toContainText(/Clave • v\d+\.\d+\.\d+/);
+});
+
+test("saves a new clip and syncs it", async ({ popup, storage }) => {
+  await popup.getByRole("button", { name: /save a new clip/i }).click();
+  await expect(popup.getByRole("heading", { name: "Create Clip" })).toBeVisible();
+
+  await popup.getByPlaceholder("Optional title...").fill("Greeting");
+  await popup.getByPlaceholder("Enter the content to save...").fill("Hello, world!");
+  await popup.getByRole("button", { name: "Create" }).click();
+
+  await expect(clipRows(popup)).toHaveCount(1);
+  expect(await shownContents(popup)).toEqual(["Hello, world!"]);
+
+  await expect.poll(async () => Object.keys(await storage("sync")).filter(key => key.startsWith("c:"))).toHaveLength(1);
+});
+
+test("refuses to save a clip without content", async ({ popup }) => {
+  await popup.getByRole("button", { name: /save a new clip/i }).click();
+  await popup.getByRole("button", { name: "Create" }).click();
+
+  await expect(popup.getByText("Content is required")).toBeVisible();
+  await expect(popup.getByRole("heading", { name: "Create Clip" })).toBeVisible();
+});
+
+test("shows clips saved on another device, and opens one", async ({ seed, openPopup }) => {
+  await seed({ sync: { "c:aaaaaaaaaa": record("From another device", 1, { t: "Remote" }) } });
+
+  const popup = await openPopup();
+
+  expect(await shownContents(popup)).toEqual(["From another device"]);
+
+  await clipRows(popup).first().getByRole("button").first().click();
+  await expect(popup.getByRole("heading", { name: "Clip Detail" })).toBeVisible();
+  await expect(popup.getByPlaceholder("Enter the content to save...")).toHaveValue("From another device");
+});
+
+test("keeps clips once the popup closes", async ({ popup, openPopup }) => {
+  await popup.getByRole("button", { name: /save a new clip/i }).click();
+  await popup.getByPlaceholder("Enter the content to save...").fill("Kept");
+  await popup.getByRole("button", { name: "Create" }).click();
+  await expect(clipRows(popup)).toHaveCount(1);
+  await popup.close();
+
+  const again = await openPopup();
+
+  expect(await shownContents(again)).toEqual(["Kept"]);
+});
