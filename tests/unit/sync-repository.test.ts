@@ -1011,3 +1011,20 @@ describe("settings without sync", () => {
     expect(online.local.data.has("settings")).toBe(false);
   });
 });
+
+describe("usage when another device got there first", () => {
+  it("frees nothing for a queued delete of a clip already gone from sync", async () => {
+    const device = createDevice();
+    const [gone] = await addAll(device, ["gone", "kept"]);
+
+    await device.repository.flush();
+    await device.repository.remove(gone!.id);
+    // Another device removes it from sync before this one flushes.
+    device.sync.data.delete(`c:${gone!.id}`);
+
+    const { usage } = (await device.repository.load()).status;
+
+    expect(usage.items).toBe(device.sync.data.size);
+    expect(usage.bytes).toBe(areaBytes(Object.fromEntries(device.sync.data)));
+  });
+});

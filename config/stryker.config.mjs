@@ -18,10 +18,9 @@ export default {
   reporters: ["clear-text", "progress", "html", "json"],
   htmlReporter: { fileName: "reports/mutation/index.html" },
   jsonReporter: { fileName: "reports/mutation/mutation.json" },
-  // Later runs only test the mutants of code or tests that changed since the last one.
-  incremental: true,
-  incrementalFile: "reports/mutation/incremental.json",
-  // The last full run scored 95.82%; below 95% the run fails, so the score can only go up.
+  // Always a full run: an incremental one reuses old results for mutants it can't tie to tests
+  // (constants set when a module loads), and can misreport the score against the threshold.
+  // The last full run scored 96.09%; below 95% the run fails, so the score can only go up.
   thresholds: { high: 100, low: 95, break: 95 },
   timeoutMS: 20_000,
   tempDirName: ".stryker-tmp",
