@@ -23,9 +23,15 @@ export type TSettings = {
   /** The PIN that guards sensitive clips; `null` when none is set. */
   pin: TPinHash | null;
   theme: TTheme;
+  /**
+   * How many times a forgotten PIN was reset. Sensitive clips are stamped with
+   * it as they're saved, so those saved before a reset are known on every
+   * device, wherever they were kept, and deleted there.
+   */
+  pinResets: number;
 };
 
-export const DEFAULT_SETTINGS: Readonly<TSettings> = Object.freeze({ pin: null, theme: "system" });
+export const DEFAULT_SETTINGS: Readonly<TSettings> = Object.freeze({ pin: null, theme: "system", pinResets: 0 });
 
 /** The storage key of the settings document. */
 export const SETTINGS_KEY = "settings";
@@ -56,6 +62,7 @@ export function parseSettings(value: unknown): TSettings {
   return {
     pin: isPinHash(stored.pin) ? stored.pin : null,
     theme: isOneOf(THEMES, stored.theme) ? stored.theme : DEFAULT_SETTINGS.theme,
+    pinResets: Number.isSafeInteger(stored.pinResets) && (stored.pinResets as number) > 0 ? stored.pinResets as number : 0,
   };
 }
 
@@ -74,6 +81,9 @@ export function mergeSettings(stored: unknown, patch: Partial<TSettings>): Recor
 /**
  * Merges settings changed on this device with the copy in sync, which another
  * device may have changed since: keys changed here win, the rest come from sync.
+ * A PIN reset made here on top of one made elsewhere meanwhile counts as one
+ * more, so the sensitive clips saved after that one (under whatever PIN it got)
+ * go too, rather than stay open with the PIN this reset removes.
  *
  * @param local The value saved here.
  * @param base The value in sync when the change here began (`null` when sync had none), or `undefined` when it isn't known.
@@ -95,6 +105,12 @@ export function mergeSettingsDoc(local: unknown, base: unknown, remote: unknown)
     else if (!same(local[key], before[key])) {
       merged[key] = local[key];
     }
+  }
+
+  const resets = parseSettings(local).pinResets;
+
+  if (resets > parseSettings(before).pinResets) {
+    merged.pinResets = Math.max(resets, parseSettings(remote).pinResets + 1);
   }
 
   return merged;

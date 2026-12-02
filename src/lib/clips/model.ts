@@ -59,10 +59,12 @@ export type TClipRecord = {
   u: number;
   /** Kept on the device by the user. Only set on device records, never synced. */
   k?: 1;
+  /** On a sensitive clip, the PIN resets made before it was saved. Only written when there were any. */
+  r?: number;
 };
 
 /** Record fields this version understands; anything else is kept in `extra`. */
-const KNOWN_FIELDS = new Set(["b", "t", "g", "s", "c", "u", "k"]);
+const KNOWN_FIELDS = new Set(["b", "t", "g", "s", "c", "u", "k", "r"]);
 
 const CLIP_KEY_PREFIX = "c:";
 
@@ -169,7 +171,21 @@ export function isClipRecord(value: unknown): value is TClipRecord {
     && (value.t === undefined || typeof value.t === "string")
     && (value.g === undefined || Array.isArray(value.g))
     && (value.s === undefined || value.s === 1)
-    && (value.k === undefined || value.k === 1);
+    && (value.k === undefined || value.k === 1)
+    && (value.r === undefined || Number.isSafeInteger(value.r));
+}
+
+/**
+ * Tells whether a record is a sensitive clip saved before the last PIN reset.
+ * The reset deleted the ones its device could see; this finds the rest, kept
+ * on another device or still on their way to sync, wherever they turn up.
+ *
+ * @param record A stored record.
+ * @param pinResets How many times the PIN was reset.
+ * @returns Whether the reset took the clip away.
+ */
+export function isOrphaned(record: TClipRecord, pinResets: number): boolean {
+  return record.s === 1 && (record.r ?? 0) < pinResets;
 }
 
 function readExtra(record: TClipRecord): Record<string, unknown> {
@@ -188,9 +204,10 @@ function readExtra(record: TClipRecord): Record<string, unknown> {
  * Converts a clip to its stored record. Fields this version doesn't know are written back as they were.
  *
  * @param clip The clip's fields, times and extras.
+ * @param pinResets For a sensitive clip, the PIN resets made before it was saved.
  * @returns The record.
  */
-export function encodeClip(clip: TClipFields & Pick<TClip, "createdAt" | "updatedAt"> & Partial<Pick<TClip, "keepOnDevice" | "extra">>): TClipRecord {
+export function encodeClip(clip: TClipFields & Pick<TClip, "createdAt" | "updatedAt"> & Partial<Pick<TClip, "keepOnDevice" | "extra">>, pinResets = 0): TClipRecord {
   const record: TClipRecord = { ...clip.extra, b: clip.content, c: clip.createdAt, u: clip.updatedAt };
 
   if (clip.title.length > 0) {
@@ -203,6 +220,10 @@ export function encodeClip(clip: TClipFields & Pick<TClip, "createdAt" | "update
 
   if (clip.sensitive) {
     record.s = 1;
+
+    if (pinResets > 0) {
+      record.r = pinResets;
+    }
   }
 
   if (clip.keepOnDevice === true) {

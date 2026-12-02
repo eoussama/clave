@@ -70,6 +70,8 @@ export type TClipRepository = {
   setSynced: (id: string, synced: boolean) => Promise<void>;
   /** Changes some settings, keeping any this version doesn't know. */
   saveSettings: (patch: Partial<TSettings>) => Promise<void>;
+  /** Removes a forgotten PIN, with the sensitive clips saved before, on every device. */
+  resetPin: () => Promise<void>;
   /** Imports clips from a backup, merging with or replacing the current ones. */
   importClips: (clips: ReadonlyArray<TImportClip>, mode: TImportMode) => Promise<TImportResult>;
   /** Writes pending changes to sync now, as far as the limits allow. */

@@ -11,7 +11,7 @@ import { browser } from "wxt/browser";
 import { classifyStorageError, ClipError } from "./errors";
 import { FLUSH_ALARM, FLUSH_ALARM_DELAY_MINUTES, FLUSH_DEBOUNCE_MS, resolveSyncLimits, SAFETY } from "./limits";
 import { withLock } from "./lock";
-import { clipKey, compareClips, createId, decodeClip, encodeClip, idFromKey, isClipRecord, normalizeContent, normalizeTags, normalizeTitle, readRecords } from "./model";
+import { clipKey, compareClips, createId, decodeClip, encodeClip, idFromKey, isClipRecord, isOrphaned, normalizeContent, normalizeTags, normalizeTitle, readRecords } from "./model";
 import { mergeSettings, mergeSettingsDoc, parseSettings, SETTINGS_KEY } from "./settings";
 import { areaBytes, itemBytes } from "./size";
 import { same } from "./values";
@@ -67,6 +67,15 @@ type TState = {
   settings: unknown;
   /** The device copy of the settings: the last synced document, with changes made while sync was off. */
   deviceSettings: unknown;
+  /** How many times the PIN was reset, by those settings. */
+  pinResets: number;
+};
+
+/** The copy of a clip that counts, out of those in each area and the queue. */
+type TStored = {
+  record: TClipRecord;
+  location: TClipLocation;
+  pending: boolean;
 };
 
 type TChange = {
@@ -75,6 +84,9 @@ type TChange = {
   record: TClipRecord | null;
   location: TClipLocation;
 };
+
+/** What a change to storage holds: clips, the settings document, or both. */
+type TPlan = Array<TChange> | { changes?: Array<TChange>; settings?: unknown };
 
 type TFlushStrategy = {
   /** Move device-only clips to sync when there is room. */
@@ -241,7 +253,7 @@ export class SyncClipRepository implements TClipRepository {
     await this.mutate((state) => {
       const now = this.now();
       const id = createId();
-      const record = encodeClip({ ...clean, createdAt: now, updatedAt: now });
+      const record = encodeClip({ ...clean, createdAt: now, updatedAt: now }, state.pinResets);
       const location = this.placeNew(state, id, record);
 
       added = decodeClip(id, record, location, location === "sync");
@@ -270,7 +282,7 @@ export class SyncClipRepository implements TClipRepository {
         return [];
       }
 
-      return [{ id, record: encodeClip({ ...next, updatedAt: stampAfter(clip.updatedAt, this.now()) }), location: this.locationOf(state, clip) }];
+      return [{ id, record: encodeClip({ ...next, updatedAt: stampAfter(clip.updatedAt, this.now()) }, this.resetsOf(state, id)), location: this.locationOf(state, clip) }];
     });
   }
 
@@ -320,7 +332,7 @@ export class SyncClipRepository implements TClipRepository {
         return [];
       }
 
-      const record = encodeClip({ ...clip, keepOnDevice: !synced, updatedAt: stampAfter(clip.updatedAt, this.now()) });
+      const record = encodeClip({ ...clip, keepOnDevice: !synced, updatedAt: stampAfter(clip.updatedAt, this.now()) }, this.resetsOf(state, id));
 
       if (!synced) {
         return [{ id, record, location: "device" }];
@@ -365,7 +377,7 @@ export class SyncClipRepository implements TClipRepository {
 
         // A clip without an ID, or one taken (replacing, by a clip being deleted), gets a new one.
         const id = clip.id === "" || existing.has(clip.id) || used.has(clip.id) ? createId() : clip.id;
-        const record = encodeClip({ ...clip, ...cleanFields(clip) });
+        const record = encodeClip({ ...clip, ...cleanFields(clip) }, state.pinResets);
         const fits = this.fitsItem(clipKey(id), record);
 
         used.add(id);
@@ -388,6 +400,18 @@ export class SyncClipRepository implements TClipRepository {
    */
   async saveSettings(patch: Partial<TSettings>): Promise<void> {
     await this.mutate(state => ({ settings: mergeSettings(state.settings, patch) }));
+  }
+
+  /**
+   * Removes a forgotten PIN, with the sensitive clips it guarded, on every
+   * device. Clips saved before the reset count as taken away ({@link isOrphaned}):
+   * no device shows them once it knows of the reset, and each deletes them
+   * at its next flush, wherever they were kept.
+   *
+   * @returns Once saved.
+   */
+  async resetPin(): Promise<void> {
+    await this.mutate(state => ({ settings: mergeSettings(state.settings, { pin: null, pinResets: state.pinResets + 1 }) }));
   }
 
   /**
@@ -459,6 +483,8 @@ export class SyncClipRepository implements TClipRepository {
 
     const outbox = readOutbox(local[OUTBOX_KEY]);
     const pending = outbox[SETTINGS_ENTRY];
+    // A pending change shows merged with whatever another device has synced since.
+    const settings = pending?.op === "doc" ? mergeSettingsDoc(pending.value, pending.base, sync[SETTINGS_KEY]) : (SETTINGS_KEY in sync ? sync[SETTINGS_KEY] : local[SETTINGS_KEY]);
 
     return {
       mode,
@@ -466,42 +492,68 @@ export class SyncClipRepository implements TClipRepository {
       syncRecords: readRecords(sync),
       deviceRecords: readRecords(local),
       outbox,
-      // A pending change shows merged with whatever another device has synced since.
-      settings: pending?.op === "doc" ? mergeSettingsDoc(pending.value, pending.base, sync[SETTINGS_KEY]) : (SETTINGS_KEY in sync ? sync[SETTINGS_KEY] : local[SETTINGS_KEY]),
+      settings,
       deviceSettings: local[SETTINGS_KEY],
+      pinResets: parseSettings(settings).pinResets,
     };
   }
 
-  // The clips as the user sees them: device and sync records, with pending changes applied.
-  private view(state: TState): Array<TClip> {
-    const clips = new Map<string, TClip>();
+  // Every clip stored: device and sync records, with pending changes applied.
+  private stored(state: TState): Map<string, TStored> {
+    const stored = new Map<string, TStored>();
 
     for (const [id, record] of state.deviceRecords) {
-      clips.set(id, decodeClip(id, record, "device"));
+      stored.set(id, { record, location: "device", pending: false });
     }
 
     // A clip in both areas is mid-move between them; the newer copy wins.
     // A pending delete removes the sync copy only; a device copy stays.
     for (const [id, record] of state.syncRecords) {
-      const device = clips.get(id);
+      const device = stored.get(id);
       const pending = state.outbox[id];
 
       if (pending?.op === "delete" && !deleteOvertaken(pending, record)) {
         continue;
       }
 
-      if (device === undefined || device.updatedAt <= record.u) {
-        clips.set(id, decodeClip(id, record, "sync"));
+      if (device === undefined || device.record.u <= record.u) {
+        stored.set(id, { record, location: "sync", pending: false });
       }
     }
 
     for (const [id, entry] of Object.entries(state.outbox)) {
       if (entry.op === "put" && !isStale(entry.record, state.syncRecords.get(id))) {
-        clips.set(id, decodeClip(id, entry.record, "sync", true));
+        stored.set(id, { record: entry.record, location: "sync", pending: true });
       }
     }
 
-    return [...clips.values()].sort(compareClips);
+    return stored;
+  }
+
+  // The clips as the user sees them: every one stored, but those a PIN reset took away.
+  private view(state: TState): Array<TClip> {
+    const clips: Array<TClip> = [];
+
+    for (const [id, { record, location, pending }] of this.stored(state)) {
+      if (!isOrphaned(record, state.pinResets)) {
+        clips.push(decodeClip(id, record, location, pending));
+      }
+    }
+
+    return clips.sort(compareClips);
+  }
+
+  // Deletes the sensitive clips a PIN reset took away, wherever they are.
+  private orphans(state: TState): Array<TChange> {
+    return [...this.stored(state)]
+      .filter(([, { record }]) => isOrphaned(record, state.pinResets))
+      .map(([id, { location }]) => ({ id, record: null, location }));
+  }
+
+  // The resets to stamp on a clip saved again: those it has, or those made since, when it has just turned sensitive.
+  // Never fewer than it has: a device that hasn't heard of the last reset yet mustn't make the clip look older.
+  private resetsOf(state: TState, id: string): number {
+    return Math.max(this.stored(state).get(id)?.record.r ?? 0, state.pinResets);
   }
 
   private snapshot(state: TState): TClipSnapshot {
@@ -590,87 +642,93 @@ export class SyncClipRepository implements TClipRepository {
   // Writes
 
   // Applies changes inside the storage lock, then schedules a flush.
-  private async mutate(plan: (state: TState) => Array<TChange> | { changes?: Array<TChange>; settings?: unknown }): Promise<void> {
+  private async mutate(plan: (state: TState) => TPlan): Promise<void> {
     let changed = false;
 
     await withLock(LOCK_NAME, async () => {
       const state = await this.readState();
-      const planned = plan(state);
-      const { changes = [], settings } = Array.isArray(planned) ? { changes: planned } : planned;
 
-      if (changes.length === 0 && settings === undefined) {
-        return;
-      }
-
-      const outbox = { ...state.outbox };
-      const localSet: Record<string, unknown> = {};
-      const localRemove: Array<string> = [];
-
-      if (settings !== undefined) {
-        // With sync off, a device copy too; the queue carries it to sync once sync is back.
-        if (state.mode === "local") {
-          localSet[SETTINGS_KEY] = settings;
-        }
-
-        // The synced value this change is relative to, to merge against at flush time, so only the keys
-        // changed here replace what another device synced. A change on top of a pending one was made to
-        // a view that already merged in what sync holds now; with sync off, that is the device copy of
-        // the last synced document (kept by every flush), or what the pending change was relative to.
-        const previous = state.outbox[SETTINGS_ENTRY];
-        const base = state.mode === "local"
-          ? (previous?.op === "doc" ? previous.base : state.deviceSettings ?? null)
-          : state.sync[SETTINGS_KEY] ?? null;
-
-        outbox[SETTINGS_ENTRY] = { op: "doc", value: settings, base };
-      }
-
-      for (const { id, record, location } of changes) {
-        const key = clipKey(id);
-        const inSync = state.syncRecords.has(id);
-
-        if (record === null && state.deviceRecords.has(id)) {
-          localRemove.push(key);
-        }
-
-        if (record !== null && location === "sync") {
-          outbox[id] = { op: "put", record };
-
-          // Moving from the device to sync: the queued put now holds the clip.
-          if (state.deviceRecords.has(id)) {
-            localRemove.push(key);
-          }
-
-          continue;
-        }
-
-        if (record !== null) {
-          localSet[key] = record;
-        }
-
-        // The sync copy, if any, has to go; otherwise there is nothing left to send.
-        if (inSync) {
-          const pending = state.outbox[id];
-
-          // The version on screen: the queued edit or the sync copy, whichever is newer.
-          outbox[id] = { op: "delete", u: Math.max(pending?.op === "put" ? pending.record.u : 0, state.syncRecords.get(id)!.u) };
-        }
-        else {
-          delete outbox[id];
-        }
-      }
-
-      await this.options.local.set({ ...localSet, [OUTBOX_KEY]: outbox });
-
-      if (localRemove.length > 0) {
-        await this.options.local.remove(localRemove);
-      }
-
-      changed = true;
+      changed = await this.apply(state, plan(state));
     });
 
     if (changed) {
       this.scheduleFlush();
     }
+  }
+
+  // Saves changes on the device and queues them for sync. Runs inside the storage lock.
+  // Returns whether there was anything to save.
+  private async apply(state: TState, planned: TPlan): Promise<boolean> {
+    const { changes = [], settings } = Array.isArray(planned) ? { changes: planned } : planned;
+
+    if (changes.length === 0 && settings === undefined) {
+      return false;
+    }
+
+    const outbox = { ...state.outbox };
+    const localSet: Record<string, unknown> = {};
+    const localRemove: Array<string> = [];
+
+    if (settings !== undefined) {
+      // With sync off, a device copy too; the queue carries it to sync once sync is back.
+      if (state.mode === "local") {
+        localSet[SETTINGS_KEY] = settings;
+      }
+
+      // The synced value this change is relative to, to merge against at flush time, so only the keys
+      // changed here replace what another device synced. A change on top of a pending one was made to
+      // a view that already merged in what sync holds now; with sync off, that is the device copy of
+      // the last synced document (kept by every flush), or what the pending change was relative to.
+      const previous = state.outbox[SETTINGS_ENTRY];
+      const base = state.mode === "local"
+        ? (previous?.op === "doc" ? previous.base : state.deviceSettings ?? null)
+        : state.sync[SETTINGS_KEY] ?? null;
+
+      outbox[SETTINGS_ENTRY] = { op: "doc", value: settings, base };
+    }
+
+    for (const { id, record, location } of changes) {
+      const key = clipKey(id);
+      const inSync = state.syncRecords.has(id);
+
+      if (record === null && state.deviceRecords.has(id)) {
+        localRemove.push(key);
+      }
+
+      if (record !== null && location === "sync") {
+        outbox[id] = { op: "put", record };
+
+        // Moving from the device to sync: the queued put now holds the clip.
+        if (state.deviceRecords.has(id)) {
+          localRemove.push(key);
+        }
+
+        continue;
+      }
+
+      if (record !== null) {
+        localSet[key] = record;
+      }
+
+      // The sync copy, if any, has to go; otherwise there is nothing left to send.
+      if (inSync) {
+        const pending = state.outbox[id];
+
+        // The version on screen: the queued edit or the sync copy, whichever is newer.
+        outbox[id] = { op: "delete", u: Math.max(pending?.op === "put" ? pending.record.u : 0, state.syncRecords.get(id)!.u) };
+      }
+      else {
+        delete outbox[id];
+      }
+    }
+
+    await this.options.local.set({ ...localSet, [OUTBOX_KEY]: outbox });
+
+    if (localRemove.length > 0) {
+      await this.options.local.remove(localRemove);
+    }
+
+    return true;
   }
 
   private scheduleFlush(): void {
@@ -698,7 +756,13 @@ export class SyncClipRepository implements TClipRepository {
   }
 
   private async flushLocked(strategy: TFlushStrategy): Promise<void> {
-    const state = await this.readState();
+    let state = await this.readState();
+
+    // Sensitive clips a PIN reset took away go first, before anything moves to sync: those kept here
+    // or waiting for room, still queued, or synced by a device that hadn't heard of the reset yet.
+    if (await this.apply(state, this.orphans(state))) {
+      state = await this.readState();
+    }
 
     if (state.mode === "local") {
       await this.settleLocally(state);

@@ -73,6 +73,7 @@ describe("clip store", () => {
       remove: vi.fn(),
       setSynced: vi.fn(),
       saveSettings: vi.fn(),
+      resetPin: vi.fn(),
       importClips: vi.fn(),
       flush: vi.fn().mockRejectedValue("Flush failed"),
       subscribe: vi.fn(() => () => {}),
@@ -156,7 +157,7 @@ describe("clip store details", () => {
       usage: { bytes: 0, quotaBytes: DEFAULT_SYNC_LIMITS.quotaBytes, items: 0, maxItems: DEFAULT_SYNC_LIMITS.maxItems, ratio: 0 },
       retryAt: null,
     });
-    expect(store.settings).toEqual({ pin: null, theme: "system" });
+    expect(store.settings).toEqual({ pin: null, theme: "system", pinResets: 0 });
     expect(store.locked).toBe(false);
     expect(store.unlocked).toBe(false);
     expect(store.syncing).toBe(false);

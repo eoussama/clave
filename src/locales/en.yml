@@ -131,7 +131,7 @@ settings:
   pinLength: Use $1 to $2 characters.
   pinMismatch: The two PINs are not the same.
   forgotPin: Forgot your PIN?
-  resetConfirm: Click again to remove the PIN and delete the sensitive clips
+  resetConfirm: Click again to remove the PIN and delete the sensitive clips, on every device
 
 sync:
   button: Sync

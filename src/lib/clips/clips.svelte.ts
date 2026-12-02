@@ -269,16 +269,12 @@ export class ClipStore {
 
   /**
    * Removes a forgotten PIN. The sensitive clips it guarded are deleted with
-   * it, so a reset never opens them to whoever is at the keyboard.
+   * it, on every device, so a reset never opens them to whoever is at the keyboard.
    *
    * @returns Once done.
    */
   async resetPin(): Promise<void> {
-    for (const clip of this.clips.filter(item => item.sensitive)) {
-      await this.repository.remove(clip.id);
-    }
-
-    await this.repository.saveSettings({ pin: null });
+    await this.repository.resetPin();
     await this.lock();
     await this.refresh();
   }

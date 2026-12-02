@@ -20,7 +20,7 @@
     onsetpin: (pin: string, current: string) => Promise<boolean>;
     /** Removes the PIN. @returns false when the PIN is wrong. */
     onremovepin: (current: string) => Promise<boolean>;
-    /** Removes a forgotten PIN along with the sensitive clips it guarded. */
+    /** Removes a forgotten PIN along with the sensitive clips it guarded, on every device. */
     onresetpin: () => Promise<void>;
     /** Where the clips stand with sync. */
     status?: TStorageStatus | null;
