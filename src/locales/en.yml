@@ -1,0 +1,51 @@
+extName: Clave
+extDescription: The only clipboard manager that matters.
+
+common:
+  clickMe: Click Me!
+  close: Close
+  loading: Loading...
+  logo: Clave logo
+  noContent: No content!
+  toggle: Toggle
+
+foot:
+  version: v$1
+
+action:
+  newClip: Save a new clip...
+
+search:
+  placeholder: Search...
+  selectAll: Select all clips
+  deleteSelected: Delete the selected clips
+
+list:
+  emptyAlt: No clips
+  emptyTitle: No clips saved!
+  emptyHint: Save your clipboard with
+
+item:
+  copy: Copy
+  visibility: Toggle visibility
+
+detail:
+  titleCreate: Create Clip
+  titleUpdate: Update Clip
+  titleView: Clip Detail
+  actionCreate: Create
+  actionUpdate: Update
+  actionView: View
+  delete: Delete
+  edit: Edit
+  titleLabel: Optional title...
+  contentLabel: Enter the content to save...
+  contentRequired: Content is required
+  sensitive: Sensitive
+  tags: Tags
+  reset: Reset
+
+tags:
+  placeholder: New tag...
+  add: Add a new tag
+  exists: Tag already exists

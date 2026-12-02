@@ -1,0 +1,48 @@
+import { defineConfig } from "wxt";
+
+
+
+export default defineConfig({
+  srcDir: "src",
+  manifestVersion: 3,
+  modules: [
+    "@wxt-dev/module-svelte",
+    "@wxt-dev/i18n/module",
+    "@wxt-dev/auto-icons",
+  ],
+  // Components build their DOM node by node rather than through innerHTML, so
+  // the add-on holds no innerHTML assignments (Mozilla's linter flags them).
+  svelte: {
+    vite: { compilerOptions: { fragments: "tree" } },
+  },
+  autoIcons: {
+    sizes: [128, 96, 48, 32, 16],
+  },
+  zip: {
+    // The sources zip is for Firefox reviewers rebuilding the add-on; leave out local reports and Storybook.
+    excludeSources: ["coverage/**", "playwright-report/**", "test-results/**", "storybook-static/**", ".vscode/**"],
+  },
+  manifest: ({ browser }) => ({
+    name: "__MSG_extName__",
+    description: "__MSG_extDescription__",
+    default_locale: "en",
+    homepage_url: "https://github.com/eoussama/clave",
+    action: {
+      default_title: "__MSG_extName__",
+    },
+    // Neither shows an install warning: clips live in extension storage, and the alarm flushes them to sync.
+    permissions: ["storage", "alarms"],
+    ...(browser === "firefox" && {
+      browser_specific_settings: {
+        gecko: {
+          id: "clave@ouss.es",
+          strict_min_version: "140.0",
+          data_collection_permissions: { required: ["none"] },
+        },
+        gecko_android: {
+          strict_min_version: "142.0",
+        },
+      },
+    }),
+  }),
+});
