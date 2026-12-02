@@ -90,3 +90,24 @@ test("adds a context menu item to save selected text", async ({ worker }) => {
     }
   })).toBe(true);
 });
+
+test("fills a phone's screen, with nothing scrolling sideways", async ({ context, extensionId, seed }) => {
+  await seed({ sync: { "c:aaaaaaaaaa": record("A clip with a long enough line of text to need wrapping on a phone", 1, { g: ["work", "email", "shopping", "later"] }) } });
+
+  const page = await context.newPage();
+  const cdp = await context.newCDPSession(page);
+
+  // As Firefox for Android says it is.
+  await cdp.send("Emulation.setUserAgentOverride", { userAgent: "Mozilla/5.0 (Android 14; Mobile; rv:142.0) Gecko/142.0 Firefox/142.0" });
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto(`chrome-extension://${extensionId}/popup.html`);
+  await expect(clipRows(page)).toHaveCount(1);
+
+  const size = async (): Promise<Array<number>> => page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth, document.documentElement.clientHeight]);
+
+  expect(await size()).toEqual([360, 360, 740]);
+
+  await clipRows(page).first().locator(".clip__open").click();
+  await expect(page.getByRole("dialog", { name: "Clip Detail" })).toBeVisible();
+  expect(await size()).toEqual([360, 360, 740]);
+});

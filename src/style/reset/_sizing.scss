@@ -19,4 +19,11 @@ html.popup {
       height: 100%;
     }
   }
+
+  // On a phone (Firefox or Edge for Android) the popup opens over the whole
+  // screen, and fills it. Never set on a computer, where the frame sizes the window.
+  &.popup--mobile {
+    width: 100%;
+    height: 100%;
+  }
 }
