@@ -11,6 +11,7 @@ common:
   logo: Clave logo
   noContent: No content!
   check: Check
+  failed: Something went wrong. Try again.
   toggle: Toggle
 
 foot:

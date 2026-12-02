@@ -5,6 +5,7 @@
   import type { TFlip } from "../../flip";
   import type { TInteraction } from "../../types";
 
+  import { tryCatch } from "@eoussama/core";
   import { untrack } from "svelte";
   import { fly } from "svelte/transition";
   import { i18n } from "#i18n";
@@ -103,6 +104,8 @@
   let confirmingDelete = $state(false);
   let syncProblem = $state<"sync-full" | "sync-unavailable" | null>(null);
   let movingSync = $state(false);
+  // A save or a move to or from sync that failed; the dialog stays open to try again.
+  let failed = $state(false);
   let revealed = $state(initiallyRevealed());
   // What the content holds, as last detected; its tag is the one detection may take back off.
   let detected = $state(initialKind());
@@ -188,8 +191,12 @@
    */
   async function onSynced(synced: boolean): Promise<void> {
     movingSync = true;
-    syncProblem = (await onsynced?.(synced)) ?? null;
+
+    const [error, problem] = await tryCatch(async () => onsynced?.(synced));
+
     movingSync = false;
+    failed = error !== null;
+    syncProblem = problem ?? null;
   }
 
   /**
@@ -281,6 +288,9 @@
 
       await onsave?.({ title, content, tags: saved, sensitive }, changed);
       onclose?.();
+    }
+    catch {
+      failed = true;
     }
     finally {
       loading = false;
@@ -417,6 +427,10 @@
 
       {#if syncProblem !== null}
         <p class="detail__problem" role="alert">{i18n.t(syncProblem === "sync-full" ? "detail.syncFull" : "detail.syncOff")}</p>
+      {/if}
+
+      {#if failed}
+        <p class="detail__problem" role="alert">{i18n.t("common.failed")}</p>
       {/if}
 
       <p class="detail__meta">

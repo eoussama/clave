@@ -2,6 +2,7 @@
   import type { TBackupPreview } from "../../clips/backup";
   import type { TImportMode, TImportResult } from "../../clips/repository";
 
+  import { tryCatch } from "@eoussama/core";
   import { i18n } from "#i18n";
 
   import Button from "../controls/button.svelte";
@@ -21,6 +22,7 @@
   let preview = $state<TBackupPreview | null>(null);
   let fileName = $state("");
   let invalid = $state(false);
+  let failed = $state(false);
   let mode = $state<TImportMode>("merge");
   let confirmingReplace = $state(false);
   let importing = $state(false);
@@ -69,8 +71,18 @@
     }
 
     importing = true;
-    result = await onimport(preview, mode);
+
+    const [error, done] = await tryCatch(async () => onimport(preview!, mode));
+
     importing = false;
+    // Failed, the preview stays, to try again.
+    failed = error !== null;
+
+    if (error !== null) {
+      return;
+    }
+
+    result = done;
     confirmingReplace = false;
     preview = null;
   }
@@ -106,6 +118,10 @@
 
   {#if invalid}
     <p class="import__error" role="alert">{i18n.t("import.invalid")}</p>
+  {/if}
+
+  {#if failed}
+    <p class="import__error" role="alert">{i18n.t("common.failed")}</p>
   {/if}
 
   {#if preview !== null}

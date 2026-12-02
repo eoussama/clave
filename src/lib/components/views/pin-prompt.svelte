@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tryCatch } from "@eoussama/core";
   import { i18n } from "#i18n";
 
   import { PIN_LIMITS } from "../../pin";
@@ -19,6 +20,7 @@
 
   let pin = $state("");
   let wrong = $state(false);
+  let failed = $state(false);
   let checking = $state(false);
 
   /**
@@ -32,8 +34,12 @@
     }
 
     checking = true;
-    wrong = !(await onsubmit(pin));
+
+    const [error, ok] = await tryCatch(async () => onsubmit(pin));
+
     checking = false;
+    failed = error !== null;
+    wrong = !failed && !ok;
 
     if (wrong) {
       pin = "";
@@ -65,8 +71,8 @@
       type="password"
       label={i18n.t("pin.label")}
       maxlength={PIN_LIMITS.maxLength}
-      error={wrong}
-      errorMsg={i18n.t("pin.wrong")}
+      error={wrong || failed}
+      errorMsg={i18n.t(failed ? "common.failed" : "pin.wrong")}
       disabled={checking}
       onkeyup={key => key === "enter" && void onUnlock()}
       bind:value={pin}

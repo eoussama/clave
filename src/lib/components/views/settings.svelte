@@ -2,6 +2,7 @@
   import type { TStorageStatus } from "../../clips/repository";
   import type { TTheme } from "../../clips/settings";
 
+  import { tryCatch } from "@eoussama/core";
   import { i18n } from "#i18n";
 
   import { isValidPin, PIN_LIMITS } from "../../pin";
@@ -83,10 +84,10 @@
 
     // Read before saving: once saved, a PIN is set either way.
     const changing = pinSet;
-    const ok = await onsetpin(pin, current);
+    const [failure, ok] = await tryCatch(async () => onsetpin(pin, current));
 
     busy = false;
-    error = ok ? "" : i18n.t("pin.wrong");
+    error = failure !== null ? i18n.t("common.failed") : ok ? "" : i18n.t("pin.wrong");
 
     if (ok) {
       saved = i18n.t(changing ? "settings.pinChanged" : "settings.pinSet");
@@ -103,10 +104,10 @@
     saved = "";
     busy = true;
 
-    const ok = await onremovepin(current);
+    const [failure, ok] = await tryCatch(async () => onremovepin(current));
 
     busy = false;
-    error = ok ? "" : i18n.t("pin.wrong");
+    error = failure !== null ? i18n.t("common.failed") : ok ? "" : i18n.t("pin.wrong");
 
     if (ok) {
       saved = i18n.t("settings.pinRemoved");
@@ -128,11 +129,16 @@
 
     confirmingReset = false;
     busy = true;
-    await onresetpin();
+
+    const [failure] = await tryCatch(async () => onresetpin());
+
     busy = false;
-    error = "";
-    saved = i18n.t("settings.pinRemoved");
-    clear();
+    error = failure === null ? "" : i18n.t("common.failed");
+
+    if (failure === null) {
+      saved = i18n.t("settings.pinRemoved");
+      clear();
+    }
   }
 </script>
 
