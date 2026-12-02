@@ -21,8 +21,8 @@ export default {
   // Later runs only test the mutants of code or tests that changed since the last one.
   incremental: true,
   incrementalFile: "reports/mutation/incremental.json",
-  // The first full run scored 83.92%; below that the run fails, so the score can only go up.
-  thresholds: { high: 100, low: 95, break: 83 },
+  // The last full run scored 93.85%; below that the run fails, so the score can only go up.
+  thresholds: { high: 100, low: 95, break: 93 },
   timeoutMS: 20_000,
   tempDirName: ".stryker-tmp",
   cleanTempDir: "always",
