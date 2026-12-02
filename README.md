@@ -59,6 +59,7 @@ pnpm dev:firefox    # Firefox
 - `pnpm lint:firefox` – Run Mozilla's add-on linter on the Firefox build
 - `pnpm typecheck` – Type check the codebase, Svelte components included
 - `pnpm test` – Run the unit tests (`test:watch` to rerun them on changes, `test:coverage` for a coverage report)
+- `pnpm test:mutation` – Run the mutation tests with [Stryker](https://stryker-mutator.io) on the logic in `src/lib`, with a report in `reports/mutation/` (slow, so left out of `check`)
 - `pnpm test:e2e` – Build the Chrome extension and run the end-to-end tests on it in Chromium (run `pnpm exec playwright install chromium` once first)
 - `pnpm storybook` – Browse every component in [Storybook](https://storybook.js.org) at `http://localhost:6006`; `storybook:build` builds it into `storybook-static/`
 
