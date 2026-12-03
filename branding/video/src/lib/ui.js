@@ -75,7 +75,9 @@ export function screen(name) {
     root.style.setProperty(property, value);
   }
 
-  root.innerHTML = `<div class="ui__app">${shot.html}</div>`;
+  // The direction again inside: the copy's styles are scoped to .ui, where a rule such as
+  // `[dir="rtl"] .clip__content` only looks at what's in it, not at .ui itself.
+  root.innerHTML = `<div class="ui__app" dir="${shot.dir}" lang="${shot.lang}">${shot.html}</div>`;
 
   return root;
 }
