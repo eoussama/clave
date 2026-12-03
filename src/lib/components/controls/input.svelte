@@ -113,6 +113,7 @@
       font-family: var(--font-family-primary);
 
       color: var(--input-value-color);
+      caret-color: var(--input-value-color);
       background-color: var(--input-bg-color);
 
       width: 100%;
@@ -156,6 +157,16 @@
 
       #{$root}__error {
         display: none;
+      }
+    }
+
+    // Read only: nothing to type, so no text cursor on hover and no caret, even with caret browsing on.
+    &--readonly {
+      cursor: default;
+
+      #{$root}__input {
+        cursor: default;
+        caret-color: transparent;
       }
     }
 

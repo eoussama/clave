@@ -223,6 +223,8 @@
       max-height: calc(100% - 2 * var(--spacing-padding));
 
       outline: none;
+      // Focused itself when it has no field to type in: no caret on its text (its fields set their own).
+      caret-color: transparent;
 
       &--entering {
         pointer-events: none;
