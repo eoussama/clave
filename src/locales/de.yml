@@ -193,6 +193,9 @@ settings:
   themeSystem: System
   themeLight: Hell
   themeDark: Dunkel
+  language: Sprache
+  languageHint: Die deines Browsers oder eine andere.
+  languageBrowser: $1 (Browser)
   pin: PIN
   pinOn: Sensible Clips werden mit deiner PIN verschlüsselt. Vor dem Anzeigen, Kopieren oder Bearbeiten wird sie abgefragt.
   pinOff: Lege eine PIN fest, um sensible Clips zu sperren. Sie werden damit verschlüsselt, und vor dem Anzeigen, Kopieren oder Bearbeiten wird die PIN abgefragt.

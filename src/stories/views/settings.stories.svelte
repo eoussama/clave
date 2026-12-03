@@ -14,13 +14,16 @@
     parameters: {
       docs: {
         description: {
-          component: "The settings: the appearance, how long clips are kept, sync, backups, the PIN that guards sensitive clips, and, last, about Clave, with a tip link. In this story, the current PIN is 1234.",
+          component: "The settings: the appearance, the language (the browser's, marked, until another is picked), how long clips are kept, sync, backups, the PIN that guards sensitive clips, and, last, about Clave, with a tip link. In this story, the browser is in English and the current PIN is 1234.",
         },
       },
     },
     args: {
       pinSet: false,
       status: SYNC_STATUS,
+      language: null,
+      browserLanguage: "en",
+      onlanguage: fn(),
       version: "0.1.0",
       onsetpin: fn(async (_pin: string, current: string) => current === "" || current === "1234"),
       onremovepin: fn(async (current: string) => current === "1234"),
@@ -70,6 +73,14 @@
 </Story>
 
 <Story name="Sync off" args={{ status: { ...SYNC_STATUS, mode: "local" } }}>
+  {#snippet template(args)}
+    <div class="story-popup">
+      <Settings {...args} />
+    </div>
+  {/snippet}
+</Story>
+
+<Story name="Language picked" args={{ language: "fr" }}>
   {#snippet template(args)}
     <div class="story-popup">
       <Settings {...args} />

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { i18n } from "#i18n";
+  import { i18n } from "~/lib/i18n";
 
   import { fillSnippet, snippetFields } from "../../snippets";
   import Button from "../controls/button.svelte";
@@ -20,7 +20,7 @@
 
   const fields = $derived(snippetFields(text));
   const values = $state<Record<string, string>>({});
-  const filled = $derived(fillSnippet(text, values, new Date()));
+  const filled = $derived(fillSnippet(text, values, new Date(), i18n.t("meta.lang")));
 
   /** Copies the snippet filled in, and closes. */
   function onCopy(): void {

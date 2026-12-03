@@ -30,7 +30,7 @@ Chrome allows 132 characters, AMO 250.
 > • Clips you haven't changed for a while can go on their own, after a day, a week, 30 days, 90 days or a year, with a separate choice for sensitive clips. Pinned clips always stay.
 > • Synced across your devices through your browser account. No sign-up, no servers, no tracking. Clips too large for sync, or that you choose to keep, stay on the device.
 > • Export and import JSON backups. Swift TODO backups import too.
-> • In English, French, Spanish, German, Italian, Brazilian Portuguese and Arabic (right to left), following your browser's language.
+> • In English, French, Spanish, German, Italian, Brazilian Portuguese and Arabic (right to left), following your browser's language, or the one you pick in the settings.
 > • Light and dark, fully usable from the keyboard (press ? for the shortcuts) and with screen readers, with text at WCAG AA contrast.
 > • Works on Firefox and Edge for Android.
 >
@@ -40,6 +40,8 @@ Chrome allows 132 characters, AMO 250.
 ## Languages
 
 The popup, the right-click menu entries and the extension's name and summary in the stores come in seven languages, from the extension's own `_locales`: English, French, Spanish, German, Italian, Brazilian Portuguese and Arabic. The description above is in English only; the stores show it to every language unless a translation is added in their dashboards.
+
+Clave shows in the browser's language unless another is picked in its settings. A language picked there applies to the popup, its pages, the right-click menu entries and the address bar's hint. The extension's name, its toolbar tooltip and its shortcut's description stay in the browser's language, since the browser reads those from the manifest.
 
 ## Store pages
 

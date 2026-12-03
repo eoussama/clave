@@ -4,7 +4,7 @@
   import type { TMenuItem } from "../../controls/menu.svelte";
 
   import { tick, untrack } from "svelte";
-  import { i18n } from "#i18n";
+  import { i18n } from "~/lib/i18n";
 
   import { scrollFade } from "../../../actions/scroll-fade";
   import { matchesSearch, searchClips } from "../../../clips/search";

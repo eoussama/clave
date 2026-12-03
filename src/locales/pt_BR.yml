@@ -193,6 +193,9 @@ settings:
   themeSystem: Sistema
   themeLight: Claro
   themeDark: Escuro
+  language: Idioma
+  languageHint: O do seu navegador, ou outro.
+  languageBrowser: $1 (navegador)
   pin: PIN
   pinOn: Os clipes sensíveis são criptografados com seu PIN e pedem o PIN antes de serem mostrados, copiados ou editados.
   pinOff: Defina um PIN para bloquear os clipes sensíveis. Eles serão criptografados com ele e pedirão o PIN antes de serem mostrados, copiados ou editados.

@@ -1,3 +1,4 @@
+import type { TLocale } from "../locale";
 import type { TSessionArea } from "../unlock";
 import type { TClip, TClipFields } from "./model";
 import type { TClipPatch, TClipRepository, TStorageStatus } from "./repository";
@@ -370,6 +371,17 @@ export class ClipStore {
    */
   async setTheme(theme: TTheme): Promise<void> {
     await this.repository.saveSettings({ theme });
+    await this.refresh();
+  }
+
+  /**
+   * Picks the language Clave shows in, on every device.
+   *
+   * @param language The language, or `null` for each browser's own.
+   * @returns Once saved.
+   */
+  async setLanguage(language: TLocale | null): Promise<void> {
+    await this.repository.saveSettings({ language });
     await this.refresh();
   }
 

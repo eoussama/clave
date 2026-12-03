@@ -9,7 +9,7 @@
       <p class="eyebrow">Languages</p>
       <h2 id="languages-title" class="title">Speaks your language.</h2>
       <p class="lead">
-        Clave follows your browser's language, in seven of them so far. Arabic reads right to left, menus and all.
+        Clave follows your browser's language, or the one you pick in its settings, in seven of them so far. Arabic reads right to left, menus and all.
       </p>
       <ul class="names" role="list">
         {#each LANGUAGES as language (language.code)}

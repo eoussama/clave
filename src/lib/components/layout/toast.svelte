@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { i18n } from "#i18n";
+  import { i18n } from "~/lib/i18n";
 
   import Button from "../controls/button.svelte";
   import { fly } from "../transitions";

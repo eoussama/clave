@@ -1,14 +1,15 @@
 <script lang="ts">
   import type { TClip, TClipFields } from "~/lib/clips/model";
   import type { TClipPatch } from "~/lib/clips/repository";
+  import type { TLocale } from "~/lib/locale";
   import type { TOmniboxRequest, TRequestArea } from "~/lib/omnibox";
 
-  import { onMount } from "svelte";
+  import { tryCatch, tryCatchSync } from "@eoussama/core";
+  import { onMount, untrack } from "svelte";
   import { browser } from "wxt/browser";
-  import { i18n } from "#i18n";
-
   import { copyText } from "~/lib/clipboard";
   import { backupName, toBackup } from "~/lib/clips/backup";
+
   import { ClipStore } from "~/lib/clips/clips.svelte";
   import { createClipRepository } from "~/lib/clips/sync-repository";
   import Button from "~/lib/components/controls/button.svelte";
@@ -19,6 +20,8 @@
   import Tip from "~/lib/components/layout/tip.svelte";
   import Home from "~/lib/components/views/home.svelte";
   import { downloadText } from "~/lib/download";
+  import { browserLocale, i18n } from "~/lib/i18n";
+  import { cacheLocale } from "~/lib/locale";
   import { takeOmniboxRequest } from "~/lib/omnibox";
   import { applyTheme } from "~/lib/theme";
 
@@ -26,11 +29,33 @@
 
   const store = new ClipStore(createClipRepository(), { session: browser.storage.session });
   const version = browser.runtime.getManifest().version;
+  // The browser's own language, marked among the choices in the settings.
+  const browserLanguage = browserLocale();
+  // Set just before the popup opens again in a language picked in the settings, to open them again.
+  const REOPEN_KEY = "clave:reopen-settings";
+
+  /**
+   * Tells whether the popup was opened again in a language just picked, and forgets it.
+   *
+   * @returns Whether it was.
+   */
+  function reopening(): boolean {
+    const [, value] = tryCatchSync(() => {
+      const stored = globalThis.sessionStorage.getItem(REOPEN_KEY);
+
+      globalThis.sessionStorage.removeItem(REOPEN_KEY);
+
+      return stored;
+    });
+
+    return value !== null && value !== undefined;
+  }
 
   // Read out by screen readers when it changes.
   let announcement = $state("");
   let helpOpen = $state(false);
-  let settingsOpen = $state(false);
+  // Back from picking a language: the settings, as they were left.
+  let settingsOpen = $state(reopening());
   // What the address bar asked to show, if the popup was opened from it.
   let request = $state<TOmniboxRequest | null>(null);
 
@@ -42,6 +67,47 @@
       applyTheme(document.documentElement, theme, globalThis.localStorage);
     }
   });
+
+  // The language picked, kept for the next opening. One picked on another device since the last opening
+  // shows as soon as the settings first load; picked while the popup is open, from the next opening, so
+  // nothing being written is lost.
+  let languageLoaded = false;
+
+  $effect(() => {
+    if (!store.ready) {
+      return;
+    }
+
+    const language = store.settings.language;
+
+    untrack(() => {
+      if (cacheLocale(globalThis.localStorage, language) && !languageLoaded) {
+        globalThis.location.reload();
+      }
+
+      languageLoaded = true;
+    });
+  });
+
+  /**
+   * Picks the language, on every device: once saved, the popup opens again in it, on the settings.
+   *
+   * @param language The language, or `null` for the browser's.
+   * @returns Once saved, or right away when it couldn't be.
+   */
+  async function onLanguage(language: TLocale | null): Promise<void> {
+    const [failure] = await tryCatch(async () => store.setLanguage(language));
+
+    if (failure !== null) {
+      announcement = i18n.t("common.failed");
+
+      return;
+    }
+
+    cacheLocale(globalThis.localStorage, language);
+    tryCatchSync(() => globalThis.sessionStorage.setItem(REOPEN_KEY, "1"));
+    globalThis.location.reload();
+  }
 
   onMount(() => {
     let stop: (() => void) | undefined;
@@ -183,6 +249,9 @@
         {theme}
         ontheme={theme => void store.setTheme(theme)}
         {request}
+        language={store.settings.language}
+        {browserLanguage}
+        onlanguage={language => void onLanguage(language)}
         {version}
       />
     </main>

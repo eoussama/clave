@@ -3,6 +3,7 @@
   import type { TClipPatch, TStorageStatus } from "../../clips/repository";
   import type { TSort, TTheme } from "../../clips/settings";
   import type { TTransform } from "../../clips/transforms";
+  import type { TLocale } from "../../locale";
   import type { TOmniboxRequest } from "../../omnibox";
   import type { TMenuItem } from "../controls/menu.svelte";
   import type { TMorphFrom } from "../morph";
@@ -10,7 +11,7 @@
 
   import { tryCatch } from "@eoussama/core";
   import { tick } from "svelte";
-  import { i18n } from "#i18n";
+  import { i18n } from "~/lib/i18n";
 
   import { newClipFields } from "../../clips/detect";
   import { normalizeContent } from "../../clips/model";
@@ -87,6 +88,12 @@
     theme?: TTheme;
     /** Picks the color scheme. */
     ontheme?: (theme: TTheme) => void;
+    /** The language picked, or `null` to follow the browser's. */
+    language?: TLocale | null;
+    /** The browser's language, marked in the settings. */
+    browserLanguage?: TLocale;
+    /** Picks the language; `null` follows the browser's. */
+    onlanguage?: (language: TLocale | null) => void;
     /** The extension version, for the settings' about section. */
     version?: string | null;
   };
@@ -119,6 +126,9 @@
     onimport,
     theme = "system",
     ontheme,
+    language = null,
+    browserLanguage = "en",
+    onlanguage,
     version = null,
   }: TProps = $props();
 
@@ -207,7 +217,7 @@
       return;
     }
 
-    oncopy(clip, fillSnippet(clip.content, {}, new Date()));
+    oncopy(clip, fillSnippet(clip.content, {}, new Date(), i18n.t("meta.lang")));
   }
   const picked = $derived(clips.filter(clip => selected.has(clip.id)));
 
@@ -855,7 +865,7 @@
 
   {#if settingsOpen}
     <Overlay block>
-      <Settings {pinSet} {onsetpin} {onremovepin} {onresetpin} {theme} {ontheme} {status} {expireDays} {expireSensitiveDays} {onexpiry} {version} onexport={() => void exportClips()} {onimport} onclose={() => (settingsOpen = false)} />
+      <Settings {pinSet} {onsetpin} {onremovepin} {onresetpin} {theme} {ontheme} {status} {expireDays} {expireSensitiveDays} {onexpiry} {language} {browserLanguage} {onlanguage} {version} onexport={() => void exportClips()} {onimport} onclose={() => (settingsOpen = false)} />
     </Overlay>
   {/if}
 

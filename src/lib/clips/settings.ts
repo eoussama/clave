@@ -1,7 +1,9 @@
+import type { TLocale } from "../locale";
 import type { TVault } from "../vault";
 
 import { isObject } from "@eoussama/core";
 
+import { isLocale } from "../locale";
 import { isVault } from "../vault";
 
 import { isOneOf, same } from "./values";
@@ -48,9 +50,11 @@ export type TSettings = {
   expireDays: number | null;
   /** Days after which sensitive clips that aren't pinned are deleted; `null` keeps them (as long as other clips). */
   expireSensitiveDays: number | null;
+  /** The language Clave shows in; `null` follows the browser's. */
+  language: TLocale | null;
 };
 
-export const DEFAULT_SETTINGS: Readonly<TSettings> = Object.freeze({ pin: null, vault: null, theme: "system", pinResets: 0, sort: "newest", expireDays: null, expireSensitiveDays: null });
+export const DEFAULT_SETTINGS: Readonly<TSettings> = Object.freeze({ pin: null, vault: null, theme: "system", pinResets: 0, sort: "newest", expireDays: null, expireSensitiveDays: null, language: null });
 
 /**
  * Reads a number of days to keep clips for: one of the choices offered, else none.
@@ -96,6 +100,7 @@ export function parseSettings(value: unknown): TSettings {
     sort: isOneOf(SORTS, stored.sort) ? stored.sort : DEFAULT_SETTINGS.sort,
     expireDays: readDays(stored.expireDays),
     expireSensitiveDays: readDays(stored.expireSensitiveDays),
+    language: isLocale(stored.language) ? stored.language : null,
   };
 }
 

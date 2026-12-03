@@ -3,7 +3,7 @@
   import type { TClip } from "../../../clips/model";
   import type { TIconName } from "../../icons/icons";
 
-  import { i18n } from "#i18n";
+  import { i18n } from "~/lib/i18n";
 
   import { ripple } from "../../../actions/ripple";
   import { detectKind } from "../../../clips/detect";
@@ -116,7 +116,7 @@
 
   // A sensitive clip shows a lock: nothing on its row comes from the content it hides.
   const kind = $derived(clip.sensitive ? "locked" : detectKind(clip.content) ?? "text");
-  const age = $derived(formatAge(clip.createdAt, Date.now()) ?? i18n.t("item.justNow"));
+  const age = $derived(formatAge(clip.createdAt, Date.now(), i18n.t("meta.lang")) ?? i18n.t("item.justNow"));
 
   const content = $derived(clip.sensitive && !visible ? maskContent(clip.content) : clip.content);
 

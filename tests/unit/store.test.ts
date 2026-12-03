@@ -178,6 +178,12 @@ describe("clip store list actions", () => {
 
     await store.setExpiry(30, 1);
     expect(store.settings).toMatchObject({ expireDays: 30, expireSensitiveDays: 1 });
+
+    await store.setLanguage("fr");
+    expect(store.settings.language).toBe("fr");
+
+    await store.setLanguage(null);
+    expect(store.settings.language).toBeNull();
   });
 });
 
@@ -194,7 +200,7 @@ describe("clip store details", () => {
       usage: { bytes: 0, quotaBytes: DEFAULT_SYNC_LIMITS.quotaBytes, items: 0, maxItems: DEFAULT_SYNC_LIMITS.maxItems, ratio: 0 },
       retryAt: null,
     });
-    expect(store.settings).toEqual({ pin: null, theme: "system", pinResets: 0, sort: "newest", expireDays: null, expireSensitiveDays: null, vault: null });
+    expect(store.settings).toEqual({ pin: null, theme: "system", pinResets: 0, sort: "newest", expireDays: null, expireSensitiveDays: null, vault: null, language: null });
     expect(store.locked).toBe(false);
     expect(store.unlocked).toBe(false);
     expect(store.syncing).toBe(false);

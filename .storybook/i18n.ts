@@ -1,7 +1,10 @@
-/** Messages by Chrome key (`detail_titleCreate`), as WXT writes them to `_locales/en/messages.json`. */
-export type TMessages = Record<string, { message: string }>;
+import type { TArgument, TMessages } from "../src/lib/locale";
 
-type TArgument = number | Array<string | number> | undefined;
+import { translate } from "../src/lib/locale";
+
+
+
+export type { TMessages };
 
 /** The `i18n` stories get: the extension's, plus a way to switch languages from the toolbar. */
 export type TStoryI18n = {
@@ -12,10 +15,9 @@ export type TStoryI18n = {
 
 /**
  * Builds the `i18n` that `#i18n` gives the extension, from the messages of
- * every language, so stories show the real text without the browser's i18n API.
- * Follows `@wxt-dev/i18n`: a key's dots become underscores, `$1`… take the
- * substitutions, and a count picks the plural form (`one | other`). A message
- * missing in a language comes in English, as in the browser.
+ * every language, so stories show the real text without the browser's i18n
+ * API. It finds and fills in messages as the extension does for a language
+ * picked in its settings, with English for any a language lacks.
  *
  * @param locales The messages, by language.
  * @returns The `i18n` object.
@@ -28,21 +30,6 @@ export function createStoryI18n(locales: Record<string, TMessages>): TStoryI18n 
     setLocale(locale) {
       messages = locales[locale] ?? english;
     },
-    t(key, ...args) {
-      const count = args.find(arg => typeof arg === "number");
-      const subs = args.find(arg => Array.isArray(arg)) ?? (count === undefined ? [] : [String(count)]);
-      const name = key.replaceAll(".", "_");
-      let message = messages[name]?.message ?? english[name]?.message ?? key;
-
-      message = message.replace(/\$(\d)/g, (match, index: string) => String(subs[Number(index) - 1] ?? match));
-
-      if (count !== undefined) {
-        const forms = message.split(" | ");
-
-        message = forms.length === 2 ? forms[count === 1 ? 0 : 1]! : forms[Math.min(count, forms.length - 1)]!;
-      }
-
-      return message;
-    },
+    t: (key, ...args) => translate(messages, english, key, args),
   };
 }

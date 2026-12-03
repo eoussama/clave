@@ -199,7 +199,7 @@ export const QUESTIONS: ReadonlyArray<TQuestion> = [
   },
   {
     question: "Which languages does Clave speak?",
-    answer: "English, French, Spanish, German, Italian, Brazilian Portuguese and Arabic, right to left. It follows your browser's language.",
+    answer: "English, French, Spanish, German, Italian, Brazilian Portuguese and Arabic, right to left. It follows your browser's language, or you can pick one in the settings.",
   },
   {
     question: "Can I bring my Swift TODO list?",

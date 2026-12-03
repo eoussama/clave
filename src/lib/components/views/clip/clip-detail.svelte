@@ -7,7 +7,7 @@
 
   import { tryCatch } from "@eoussama/core";
   import { untrack } from "svelte";
-  import { i18n } from "#i18n";
+  import { i18n } from "~/lib/i18n";
 
   import { detectKind, retag } from "../../../clips/detect";
   import { CLIP_LIMITS } from "../../../clips/limits";
@@ -473,9 +473,9 @@
       {/if}
 
       <p class="detail__meta">
-        <span>{i18n.t("detail.saved", [formatMoment(clip.createdAt)])}</span>
+        <span>{i18n.t("detail.saved", [formatMoment(clip.createdAt, i18n.t("meta.lang"))])}</span>
         {#if wasEdited(clip.createdAt, clip.updatedAt)}
-          <span>{i18n.t("detail.edited", [formatMoment(clip.updatedAt)])}</span>
+          <span>{i18n.t("detail.edited", [formatMoment(clip.updatedAt, i18n.t("meta.lang"))])}</span>
         {/if}
       </p>
     {/if}

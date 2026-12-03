@@ -30,7 +30,7 @@ Clave is a browser extension that keeps the things you copy at hand: save a piec
 - Clips you haven't changed for a while can go on their own, after a day, a week, 30 days, 90 days or a year, with a separate choice for sensitive clips. Pinned clips always stay.
 - Export every clip to a JSON file from the settings (sensitive clips only once the PIN is given), and import it back, here or in another browser, adding to the clips there or replacing them. Swift TODO backups import too, each to-do as a clip with its hashtags as tags.
 - Light and dark, following the system or as picked in the settings.
-- In English, French, Spanish, German, Italian, Brazilian Portuguese and Arabic (right to left), following the browser's language.
+- In English, French, Spanish, German, Italian, Brazilian Portuguese and Arabic (right to left), following the browser's language, or the one picked in the settings.
 - Fully usable from the keyboard (press <kbd>?</kbd> in the popup for the shortcuts) and with screen readers, with text at WCAG AA contrast in both schemes.
 - Synced across your devices through your browser account (Chrome to Chrome, Firefox to Firefox), as you go or on demand from the sync button, with no sign-up and no server of ours.
 - No limit on the number of clips. Browser sync holds about 100 KB; past that, and for clips too large to sync, clips are kept on the device and marked so. You can also keep any clip on the device, and the settings show how much of the sync space is used. When sync isn't available, everything is kept on the device.

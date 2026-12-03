@@ -3,6 +3,7 @@ import type { Preview } from "@storybook/svelte-vite";
 import { i18n } from "#i18n";
 
 import { applyLocale } from "../src/lib/direction";
+import { LOCALES } from "../src/lib/locale";
 
 import "@fontsource/open-sans/300.css";
 import "@fontsource/open-sans/400.css";
@@ -26,15 +27,7 @@ const preview: Preview = {
       toolbar: {
         title: "Language",
         icon: "globe",
-        items: [
-          { value: "en", title: "English" },
-          { value: "fr", title: "Français" },
-          { value: "es", title: "Español" },
-          { value: "de", title: "Deutsch" },
-          { value: "it", title: "Italiano" },
-          { value: "pt_BR", title: "Português (Brasil)" },
-          { value: "ar", title: "العربية" },
-        ],
+        items: LOCALES.map(locale => ({ value: locale.id, title: locale.name })),
         dynamicTitle: true,
       },
     },

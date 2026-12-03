@@ -2,7 +2,7 @@
   import type { TIconName } from "../icons/icons";
   import type { TButtonColor, TButtonSize, TButtonStyle, TButtonType } from "../types";
 
-  import { i18n } from "#i18n";
+  import { i18n } from "~/lib/i18n";
 
   import { ripple as rippleAction } from "../../actions/ripple";
   import Icon from "../icons/icon.svelte";

@@ -10,7 +10,7 @@
 
   import { onMount, tick } from "svelte";
   import { cubicIn, cubicOut } from "svelte/easing";
-  import { i18n } from "#i18n";
+  import { i18n } from "~/lib/i18n";
 
   import { scrollFade } from "../../actions/scroll-fade";
   import { firstField, trapTab } from "../../focus";

@@ -1,9 +1,11 @@
-import { browser } from "wxt/browser";
-import { i18n } from "#i18n";
+import type { TLocale } from "~/lib/locale";
 
+import { browser } from "wxt/browser";
 import { createClipMenus, readField, saveFromMenu } from "~/lib/clip-menu";
+
 import { FLUSH_ALARM } from "~/lib/clips/limits";
 import { createClipRepository } from "~/lib/clips/sync-repository";
+import { i18n, loadLocale } from "~/lib/i18n";
 import { OMNIBOX_REQUEST, omniboxRequest, suggestClips } from "~/lib/omnibox";
 import { insertText, pasteChoices, pastedClipId, pasteFromMenu } from "~/lib/paste-menu";
 
@@ -30,18 +32,42 @@ export default defineBackground(() => {
   let menuTimer: ReturnType<typeof setTimeout> | undefined;
   // The clips the paste menu offers now, so it's only made again when they change.
   let offered = "";
+  // The language picked in the settings, which the menus and the address bar's hint follow; unknown until read.
+  let language: TLocale | null | undefined;
 
   const flush = (): void => repository.flushInBackground();
 
+  /**
+   * Follows the language picked in the settings.
+   *
+   * @param picked The language, or `null` for the browser's.
+   * @returns Whether it changed, so the menus are named again.
+   */
+  const followLanguage = async (picked: TLocale | null): Promise<boolean> => {
+    if (picked === language) {
+      return false;
+    }
+
+    language = picked;
+    await loadLocale(picked);
+    // Chrome reads suggestions as markup; Firefox shows them as they are.
+    omnibox?.setDefaultSuggestion({ description: i18n.t("omniboxDefault") });
+
+    return true;
+  };
+
   const refreshMenus = async (force: boolean): Promise<void> => {
+    const { clips, settings } = await repository.load();
+    const renamed = await followLanguage(settings.language);
+
     if (menus === undefined) {
       return;
     }
 
-    const choices = pasteChoices((await repository.load()).clips);
+    const choices = pasteChoices(clips);
     const key = JSON.stringify(choices);
 
-    if (force || key !== offered) {
+    if (force || renamed || key !== offered) {
       offered = key;
       await createClipMenus(menus, { save: i18n.t("menuSaveClip"), paste: i18n.t("menuPasteClip") }, choices);
     }
@@ -97,8 +123,8 @@ export default defineBackground(() => {
     });
   });
 
-  // Chrome reads suggestions as markup; Firefox shows them as they are.
-  omnibox?.setDefaultSuggestion({ description: i18n.t("omniboxDefault") });
+  // The address bar's hint, in the language picked (this runs each time the background wakes).
+  void repository.load().then(async ({ settings }) => followLanguage(settings.language)).catch((error: unknown) => console.error("[clave] Could not read the language picked.", error));
 
   omnibox?.onInputChanged.addListener((text, suggest) => {
     void repository.load().then(({ clips }) => suggest(suggestClips(clips, text, !import.meta.env.FIREFOX)));

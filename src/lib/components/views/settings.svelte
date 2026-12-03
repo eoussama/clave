@@ -1,11 +1,13 @@
 <script lang="ts">
   import type { TStorageStatus } from "../../clips/repository";
   import type { TTheme } from "../../clips/settings";
+  import type { TLocale } from "../../locale";
 
   import { tryCatch } from "@eoussama/core";
-  import { i18n } from "#i18n";
+  import { i18n } from "~/lib/i18n";
 
   import { EXPIRY_DAYS } from "../../clips/settings";
+  import { LOCALES } from "../../locale";
   import { isValidPin, PIN_LIMITS } from "../../pin";
   import Button from "../controls/button.svelte";
   import Dropdown from "../controls/dropdown.svelte";
@@ -39,12 +41,24 @@
     expireSensitiveDays?: number | null;
     /** Picks how long clips are kept. */
     onexpiry?: (days: number | null, sensitiveDays: number | null) => void;
+    /** The language picked, or `null` to follow the browser's. */
+    language?: TLocale | null;
+    /** The browser's language, marked among the choices; Clave shows in it when none is picked. */
+    browserLanguage?: TLocale;
+    /** Picks the language; `null` follows the browser's. */
+    onlanguage?: (language: TLocale | null) => void;
     /** The extension version, from the manifest, for the about section. */
     version?: string | null;
     onclose?: () => void;
   };
 
-  const { pinSet, onsetpin, onremovepin, onresetpin, status = null, onexport, onimport, theme = "system", ontheme, expireDays = null, expireSensitiveDays = null, onexpiry, version = null, onclose }: TProps = $props();
+  const { pinSet, onsetpin, onremovepin, onresetpin, status = null, onexport, onimport, theme = "system", ontheme, expireDays = null, expireSensitiveDays = null, onexpiry, language = null, browserLanguage = "en", onlanguage, version = null, onclose }: TProps = $props();
+
+  // Each language in its own words; the browser's is marked, and picking it follows the browser again.
+  const LANGUAGE_OPTIONS = $derived(LOCALES.map(locale => ({
+    value: locale.id,
+    label: locale.id === browserLanguage ? i18n.t("settings.languageBrowser", [locale.name]) : locale.name,
+  })));
 
   const REPO = "https://github.com/eoussama/clave";
   const SITE = "https://clave.ouss.es";
@@ -200,6 +214,21 @@
         options={THEME_OPTIONS}
         value={theme}
         onchange={value => ontheme?.(value as TTheme)}
+      />
+    </div>
+  </section>
+
+  <section class="settings__section" aria-labelledby="settings-language">
+    <h3 class="settings__heading" id="settings-language">{i18n.t("settings.language")}</h3>
+
+    <div class="settings__row">
+      <p class="settings__hint">{i18n.t("settings.languageHint")}</p>
+      <Dropdown
+        required
+        label={i18n.t("settings.language")}
+        options={LANGUAGE_OPTIONS}
+        value={language ?? browserLanguage}
+        onchange={value => onlanguage?.(value === browserLanguage ? null : value as TLocale)}
       />
     </div>
   </section>

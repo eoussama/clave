@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tryCatch } from "@eoussama/core";
-  import { i18n } from "#i18n";
+  import { i18n } from "~/lib/i18n";
 
   import { PIN_LIMITS } from "../../pin";
   import Button from "../controls/button.svelte";

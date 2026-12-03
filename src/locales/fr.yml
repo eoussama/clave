@@ -193,6 +193,9 @@ settings:
   themeSystem: Système
   themeLight: Clair
   themeDark: Sombre
+  language: Langue
+  languageHint: Celle de votre navigateur, ou une autre.
+  languageBrowser: $1 (navigateur)
   pin: Code PIN
   pinOn: Les extraits sensibles sont chiffrés avec votre code PIN, qui est demandé avant de les afficher, de les copier ou de les modifier.
   pinOff: Définissez un code PIN pour verrouiller les extraits sensibles. Ils seront chiffrés avec ce code, qui sera demandé avant de les afficher, de les copier ou de les modifier.

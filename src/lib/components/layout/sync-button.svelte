@@ -2,7 +2,7 @@
   import type { TStorageStatus } from "../../clips/repository";
   import type { TIconName } from "../icons/icons";
 
-  import { i18n } from "#i18n";
+  import { i18n } from "~/lib/i18n";
 
   import Button from "../controls/button.svelte";
   import Tip from "./tip.svelte";

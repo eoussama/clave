@@ -24,7 +24,7 @@ describe("synced settings", () => {
 
     let snapshot = await device.repository.load();
 
-    expect(snapshot.settings).toEqual({ pin, theme: "system", pinResets: 0, sort: "newest", expireDays: null, expireSensitiveDays: null, vault: null });
+    expect(snapshot.settings).toEqual({ pin, theme: "system", pinResets: 0, sort: "newest", expireDays: null, expireSensitiveDays: null, vault: null, language: null });
     expect(snapshot.status.pending).toBe(1);
     expect(snapshot.status.usage.items).toBe(1);
 
@@ -68,7 +68,7 @@ describe("synced settings", () => {
     await device.repository.flush();
 
     expect(device.local.data.get("settings")).toEqual({ pin: null });
-    expect((await device.repository.load()).settings).toEqual({ pin: null, theme: "system", pinResets: 0, sort: "newest", expireDays: null, expireSensitiveDays: null, vault: null });
+    expect((await device.repository.load()).settings).toEqual({ pin: null, theme: "system", pinResets: 0, sort: "newest", expireDays: null, expireSensitiveDays: null, vault: null, language: null });
     expect(device.local.data.get("outbox")).toMatchObject({ "@settings": { op: "doc", value: { pin: null } } });
   });
 
@@ -96,7 +96,7 @@ describe("synced settings", () => {
       changed({ settings: {} }, "sync");
     }
 
-    expect((await two.repository.load()).settings).toEqual({ pin, theme: "system", pinResets: 0, sort: "newest", expireDays: null, expireSensitiveDays: null, vault: null });
+    expect((await two.repository.load()).settings).toEqual({ pin, theme: "system", pinResets: 0, sort: "newest", expireDays: null, expireSensitiveDays: null, vault: null, language: null });
     expect(listener).toHaveBeenCalledWith("sync");
   });
 

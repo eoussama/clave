@@ -100,7 +100,7 @@ The gear in the header opens the settings: the color scheme, how long clips are 
 
 ## Languages
 
-Clave follows the browser's language: English, French, Spanish, German, Italian, Brazilian Portuguese and Arabic, right to left.
+Clave follows the browser's language, or the one picked in the settings: English, French, Spanish, German, Italian, Brazilian Portuguese and Arabic, right to left.
 
 <p align="center">
   <img src="./home-fr.png" width="300" alt="Clave's popup in French">
