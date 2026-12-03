@@ -84,6 +84,8 @@
     theme?: TTheme;
     /** Picks the color scheme. */
     ontheme?: (theme: TTheme) => void;
+    /** The extension version, for the settings' about section. */
+    version?: string | null;
   };
 
   let {
@@ -114,6 +116,7 @@
     onimport,
     theme = "system",
     ontheme,
+    version = null,
   }: TProps = $props();
 
   /** How long a clip just saved stays highlighted. */
@@ -790,7 +793,7 @@
 
   {#if settingsOpen}
     <Overlay block>
-      <Settings {pinSet} {onsetpin} {onremovepin} {onresetpin} {theme} {ontheme} {status} {expireDays} {expireSensitiveDays} {onexpiry} onexport={() => void exportClips()} {onimport} onclose={() => (settingsOpen = false)} />
+      <Settings {pinSet} {onsetpin} {onremovepin} {onresetpin} {theme} {ontheme} {status} {expireDays} {expireSensitiveDays} {onexpiry} {version} onexport={() => void exportClips()} {onimport} onclose={() => (settingsOpen = false)} />
     </Overlay>
   {/if}
 

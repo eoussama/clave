@@ -116,6 +116,7 @@
             theme = picked;
             document.documentElement.dataset.theme = picked === "system" ? "light" : picked;
           }}
+          version="0.1.0"
         />
       </main>
     </Loader>

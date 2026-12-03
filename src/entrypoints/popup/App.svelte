@@ -183,6 +183,7 @@
         {theme}
         ontheme={theme => void store.setTheme(theme)}
         {request}
+        {version}
       />
     </main>
   </Loader>

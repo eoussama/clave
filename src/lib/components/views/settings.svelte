@@ -39,10 +39,28 @@
     expireSensitiveDays?: number | null;
     /** Picks how long clips are kept. */
     onexpiry?: (days: number | null, sensitiveDays: number | null) => void;
+    /** The extension version, from the manifest, for the about section. */
+    version?: string | null;
     onclose?: () => void;
   };
 
-  const { pinSet, onsetpin, onremovepin, onresetpin, status = null, onexport, onimport, theme = "system", ontheme, expireDays = null, expireSensitiveDays = null, onexpiry, onclose }: TProps = $props();
+  const { pinSet, onsetpin, onremovepin, onresetpin, status = null, onexport, onimport, theme = "system", ontheme, expireDays = null, expireSensitiveDays = null, onexpiry, version = null, onclose }: TProps = $props();
+
+  const REPO = "https://github.com/eoussama/clave";
+  const SITE = "https://clave.ouss.es";
+  // The short link leads to PayPal, as the repository's funding link does.
+  const TIP = "https://to.ouss.es/tip";
+  const AUTHOR = "https://ouss.es";
+  const NEW_TAB = i18n.t("about.newTab");
+
+  // Where to learn more, each in a new tab; the release notes once there's a version to point at.
+  const ABOUT_LINKS = $derived([
+    { label: i18n.t("about.site"), href: SITE },
+    ...(version === null ? [] : [{ label: i18n.t("about.releaseNotes"), href: `${REPO}/releases/tag/v${version}` }]),
+    { label: i18n.t("about.source"), href: REPO },
+    { label: i18n.t("about.issues"), href: `${REPO}/issues` },
+    { label: i18n.t("about.privacy"), href: `${SITE}/privacy/` },
+  ]);
 
   const DAY_LABELS: Record<number, string> = {
     1: i18n.t("settings.keep1"),
@@ -311,6 +329,46 @@
     {/if}
   </section>
 
+  <section class="settings__section settings__about" aria-labelledby="settings-about">
+    <h3 class="settings__heading" id="settings-about">{i18n.t("about.title")}</h3>
+
+    <div class="settings__card">
+      <div class="settings__brand">
+        <img src="/images/logo.png" alt="" width="34" height="34" />
+        <div>
+          <p class="settings__name">
+            {i18n.t("extName")}
+            {#if version !== null}
+              <span class="settings__version">{i18n.t("about.version", [version])}</span>
+            {/if}
+          </p>
+          <p class="settings__tagline">{i18n.t("extDescription")}</p>
+        </div>
+      </div>
+
+      <div class="settings__tip">
+        <p class="settings__hint">{i18n.t("about.tipHint")}</p>
+        <Button href={TIP} icon="favorite" label={i18n.t("about.tip")} ariaLabel={`${i18n.t("about.tip")} ${NEW_TAB}`} size="small" variant="fill" color="primary" />
+      </div>
+    </div>
+
+    <ul class="settings__links">
+      {#each ABOUT_LINKS as link (link.href)}
+        <li>
+          <a href={link.href} target="_blank" rel="noopener noreferrer">
+            {link.label}<Icon name="openInNew" /><span class="sr-only"> {NEW_TAB}</span>
+          </a>
+        </li>
+      {/each}
+    </ul>
+
+    <p class="settings__credit">
+      {i18n.t("about.madeBy")}
+      <a href={AUTHOR} target="_blank" rel="noopener noreferrer">Oussama Essamadi<span class="sr-only"> {NEW_TAB}</span></a>
+      ·
+      <a href="{REPO}/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">{i18n.t("about.license")}<span class="sr-only"> {NEW_TAB}</span></a>
+    </p>
+  </section>
 </Modal>
 
 <style lang="scss">
@@ -464,6 +522,119 @@
       justify-content: flex-end;
 
       margin-top: 4px;
+    }
+
+    // The last section: Clave itself, a tip, and where to learn more.
+    &__about {
+      margin-bottom: 4px;
+    }
+
+    // Like the sync usage panel: a tinted card of its own.
+    &__card {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+
+      margin-top: 6px;
+      padding: 12px;
+
+      border-radius: var(--radius-m);
+      background-color: hsl(var(--color-primary-hsl), var(--l97));
+    }
+
+    &__brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+
+      img {
+        flex-shrink: 0;
+      }
+
+      p {
+        margin: 0;
+      }
+    }
+
+    &__name {
+      font-size: 14px;
+      line-height: 1.3;
+      font-weight: var(--font-weight-bold);
+      color: var(--color-primary-strong);
+    }
+
+    &__version {
+      margin-inline-start: 4px;
+
+      font-size: 11px;
+      font-weight: var(--font-weight-regular);
+      color: var(--color-primary-text);
+    }
+
+    &__tagline {
+      font-size: 12px;
+      line-height: 1.4;
+      color: var(--color-text);
+    }
+
+    // The note, then the tip button under it, at its end.
+    &__tip {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+
+      padding-top: 10px;
+      border-top: 1px solid hsl(var(--color-primary-hsl), var(--l90));
+
+      p {
+        align-self: stretch;
+        margin: 0;
+      }
+    }
+
+    &__links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 14px;
+
+      margin: 10px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    &__links a,
+    &__credit a {
+      border-radius: 2px;
+
+      color: var(--color-primary-strong);
+      text-decoration: underline;
+      text-decoration-color: hsl(var(--color-primary-hsl), var(--l80));
+      text-underline-offset: 2px;
+
+      &:hover {
+        text-decoration-color: currentColor;
+      }
+    }
+
+    &__links a {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+
+      font-size: 12px;
+
+      :global(svg) {
+        width: 12px;
+        height: 12px;
+      }
+    }
+
+    &__credit {
+      margin-top: 8px;
+
+      font-size: 11px;
+      color: var(--color-text);
     }
   }
 </style>

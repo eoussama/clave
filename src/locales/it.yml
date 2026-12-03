@@ -207,6 +207,20 @@ settings:
   forgotPin: Hai dimenticato il PIN?
   resetConfirm: Clicca di nuovo per rimuovere il PIN ed eliminare le clip sensibili, su tutti i dispositivi
 
+about:
+  title: Informazioni
+  version: Versione $1
+  tipHint: Clave è gratuito e open source, senza pubblicità né account. Se ti fa risparmiare tempo, una mancia tramite PayPal aiuta a mandarlo avanti.
+  tip: Lascia una mancia
+  site: Sito web
+  releaseNotes: Note di rilascio
+  source: Codice sorgente
+  issues: Segnala un problema
+  privacy: Informativa sulla privacy
+  madeBy: Creato da
+  license: Licenza Apache 2.0
+  newTab: (si apre in una nuova scheda)
+
 sync:
   button: Sincronizzazione
   now: Premi per sincronizzare ora.

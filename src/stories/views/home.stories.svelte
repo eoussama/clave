@@ -28,6 +28,7 @@
       onupdate: fn(async () => {}),
       ondelete: fn(async () => []),
       oncopy: fn(),
+      version: "0.1.0",
     },
   });
 </script>

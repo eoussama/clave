@@ -1,4 +1,5 @@
 import type { TClip } from "~/lib/clips/model";
+import type { TStorageStatus } from "~/lib/clips/repository";
 
 
 
@@ -44,3 +45,14 @@ export const CLIPS: ReadonlyArray<TClip> = [
   makeClip({ id: "c000000002", title: "Work email", content: "oussama@example.com", tags: ["email"], createdAt: NOW - 5 * 24 * 60 * MINUTE }),
   makeClip({ id: "c000000001", title: "Wi-Fi", content: "correct-horse-battery-staple", tags: ["password"], sensitive: true, createdAt: NOW - 9 * 24 * 60 * MINUTE }),
 ];
+
+/** Sync on, with a dozen clips in it and one kept on the device. */
+export const SYNC_STATUS: TStorageStatus = {
+  mode: "sync",
+  pending: 0,
+  synced: 12,
+  deviceOnly: 1,
+  keptOnDevice: 1,
+  usage: { bytes: 18_432, quotaBytes: 102_400, items: 13, maxItems: 512, ratio: 0.18 },
+  retryAt: null,
+};

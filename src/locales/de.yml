@@ -207,6 +207,20 @@ settings:
   forgotPin: PIN vergessen?
   resetConfirm: Klicke erneut, um die PIN zu entfernen und die sensiblen Clips auf allen Geräten zu löschen
 
+about:
+  title: Über
+  version: Version $1
+  tipHint: Clave ist kostenlos und quelloffen, ohne Werbung und ohne Konto. Wenn es dir Zeit spart, hilft ein Trinkgeld über PayPal, es am Laufen zu halten.
+  tip: Trinkgeld geben
+  site: Website
+  releaseNotes: Versionshinweise
+  source: Quellcode
+  issues: Problem melden
+  privacy: Datenschutzerklärung
+  madeBy: Entwickelt von
+  license: Apache-2.0-Lizenz
+  newTab: (öffnet in einem neuen Tab)
+
 sync:
   button: Synchronisierung
   now: Klicke, um jetzt zu synchronisieren.

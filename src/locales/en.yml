@@ -207,6 +207,20 @@ settings:
   forgotPin: Forgot your PIN?
   resetConfirm: Click again to remove the PIN and delete the sensitive clips, on every device
 
+about:
+  title: About
+  version: Version $1
+  tipHint: Clave is free and open source, with no ads and no account. If it saves you time, a tip through PayPal helps keep it going.
+  tip: Leave a tip
+  site: Website
+  releaseNotes: Release notes
+  source: Source code
+  issues: Report a problem
+  privacy: Privacy policy
+  madeBy: Made by
+  license: Apache 2.0 license
+  newTab: (opens in a new tab)
+
 sync:
   button: Sync
   now: Press to sync now.

@@ -207,6 +207,20 @@ settings:
   forgotPin: "Code PIN oublié\u202F?"
   resetConfirm: Cliquez à nouveau pour supprimer le code PIN et les extraits sensibles, sur tous les appareils
 
+about:
+  title: À propos
+  version: Version $1
+  tipHint: Clave est gratuit et open source, sans publicité ni compte. S’il vous fait gagner du temps, un pourboire via PayPal aide à le faire vivre.
+  tip: Laisser un pourboire
+  site: Site web
+  releaseNotes: Notes de version
+  source: Code source
+  issues: Signaler un problème
+  privacy: Politique de confidentialité
+  madeBy: Créé par
+  license: Licence Apache 2.0
+  newTab: (s’ouvre dans un nouvel onglet)
+
 sync:
   button: Synchronisation
   now: Cliquez pour synchroniser maintenant.

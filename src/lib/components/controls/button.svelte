@@ -32,6 +32,8 @@
     shine?: boolean;
     /** A ripple from where the button is pressed; on by default, like every button. */
     ripple?: boolean;
+    /** Makes it a link to this address, opened in a new tab, drawn the same. */
+    href?: string | null;
     onclick?: (event: MouseEvent) => void;
   };
 
@@ -48,6 +50,7 @@
     loadingLabel = null,
     shine = false,
     ripple = true,
+    href = null,
     onclick,
   }: TProps = $props();
 
@@ -65,8 +68,16 @@
    * @param event The click.
    */
   function onClick(event: MouseEvent): void {
-    event.preventDefault();
     event.stopPropagation();
+
+    // A link goes where it points.
+    if (href !== null) {
+      onclick?.(event);
+
+      return;
+    }
+
+    event.preventDefault();
 
     if (!loading && !disabled) {
       onclick?.(event);
@@ -74,16 +85,21 @@
   }
 </script>
 
-<button
+<svelte:element
+  this={href === null ? "button" : "a"}
+  role={href === null ? "button" : "link"}
   class="btn btn--{variant} btn--{color} btn--{size}"
   class:btn--shine={shine}
   class:btn--loading={loading}
   class:btn--disabled={disabled}
   class:btn--icon={iconOnly}
-  {type}
+  type={href === null ? type : undefined}
+  href={href ?? undefined}
+  target={href === null ? undefined : "_blank"}
+  rel={href === null ? undefined : "noopener noreferrer"}
   aria-label={ariaLabel ?? undefined}
   aria-busy={loading || undefined}
-  disabled={disabled || loading}
+  disabled={href === null ? disabled || loading : undefined}
   use:rippleAction={{ disabled: !ripple || disabled || loading }}
   onclick={onClick}
 >
@@ -106,7 +122,7 @@
       {loading && loadingLabel !== null && loadingLabel.length > 0 ? loadingLabel : text}
     </span>
   {/if}
-</button>
+</svelte:element>
 
 <style lang="scss">
   @use "../../../style/utils/focus" as *;
@@ -131,6 +147,8 @@
     color: var(--button-text-color);
     background-color: var(--button-bg-color);
     border: 1px solid var(--button-border-color);
+    // As a link, too.
+    text-decoration: none;
 
     transition-duration: 0.2s;
     transition-property: background-color;

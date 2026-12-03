@@ -32,3 +32,4 @@
 <Story name="Icon & Text" args={{ icon: "check", label: "Save" }} />
 <Story name="Icon" args={{ icon: "contentCopy" }} />
 <Story name="Size" args={{ size: "small", label: "Small" }} />
+<Story name="Link" args={{ href: "https://to.ouss.es/tip", icon: "favorite", label: "Leave a tip", variant: "fill", color: "primary" }} />
