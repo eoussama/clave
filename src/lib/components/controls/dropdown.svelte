@@ -79,15 +79,16 @@
     &__select {
       cursor: pointer;
 
-      max-height: 37px;
+      // As tall as a small button, so stacked ones keep apart.
+      max-height: 30px;
       // On one line, however long the choice: what sits beside it wraps instead.
       white-space: nowrap;
 
       border: none;
-      padding: 7px 6px;
+      padding: 3px 6px;
       border-radius: 4px;
 
-      font-size: 14px;
+      font-size: 13px;
       font-weight: var(--font-weight-light);
       font-family: var(--font-family-primary);
 
@@ -120,7 +121,7 @@
         align-items: center;
         gap: 6px;
 
-        padding-block: 7px;
+        padding-block: 3px;
         padding-inline: 10px 8px;
 
         &::picker-icon {
