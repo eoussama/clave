@@ -20,6 +20,8 @@
     errorMsg?: string | null;
     disabled?: boolean;
     readonly?: boolean;
+    /** Shows the text in a monospace font: it's code. */
+    monospace?: boolean;
     /** Called with the lowercased key on every key release. */
     onkeyup?: (key: string) => void;
   };
@@ -35,6 +37,7 @@
     errorMsg = null,
     disabled = false,
     readonly = false,
+    monospace = false,
     onkeyup,
   }: TProps = $props();
 
@@ -55,6 +58,7 @@
   class:input--error={error}
   class:input--disabled={disabled}
   class:input--readonly={readonly}
+  class:input--mono={monospace}
 >
   {#if type === "editor"}
     <textarea
@@ -160,6 +164,11 @@
       #{$root}__error {
         display: none;
       }
+    }
+
+    &--mono #{$root}__input {
+      font-size: 13px;
+      font-family: var(--font-family-mono);
     }
 
     // Read only: nothing to type, so no text cursor on hover and no caret, even with caret browsing on.

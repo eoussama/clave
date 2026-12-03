@@ -483,7 +483,7 @@
       // After the base font, which it replaces.
       &--code {
         font-size: 12px;
-        font-family: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+        font-family: var(--font-family-mono);
       }
     }
 

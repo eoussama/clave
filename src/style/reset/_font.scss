@@ -9,6 +9,8 @@
 
   --line-height: 1.6;
   --font-family-primary: #{vars.$font-primary};
+  // For code: the system's own monospace.
+  --font-family-mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
 }
 
 body {
