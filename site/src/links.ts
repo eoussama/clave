@@ -1,0 +1,82 @@
+export type TBrowser = "chrome" | "edge" | "firefox";
+
+/**
+ * Store pages, from `site/stores.json`. A store left as `""` there sends its
+ * buttons to the GitHub release instead.
+ */
+export const STORES: Record<TBrowser, string | null> = {
+  chrome: __STORES__.chrome || null,
+  edge: __STORES__.edge || null,
+  firefox: __STORES__.firefox || null,
+};
+
+export const BROWSERS: ReadonlyArray<{ id: TBrowser; name: string; store: string; note: string }> = [
+  { id: "chrome", name: "Chrome", store: "Chrome Web Store", note: "And Brave, Opera, Vivaldi" },
+  { id: "edge", name: "Edge", store: "Microsoft Edge Add-ons", note: "On computers and Android" },
+  { id: "firefox", name: "Firefox", store: "Firefox Add-ons", note: "140 or later, Android too" },
+];
+
+/** The extension's version, from package.json. */
+export const VERSION = __VERSION__;
+export const SITE = "https://clave.ouss.es";
+export const REPO = "https://github.com/eoussama/clave";
+export const RELEASE = `${REPO}/releases/latest`;
+/** The privacy policy page, made from PRIVACY.md; the stores link to it. */
+export const PRIVACY = "/privacy/";
+/** Every component of the popup, in Storybook, built into the site. */
+export const STORYBOOK = "/storybook/";
+export const LICENSE = `${REPO}/blob/main/LICENSE`;
+export const ISSUES = `${REPO}/issues`;
+export const AUTHOR = "https://ouss.es";
+/** Where to support the project. */
+export const TIP = "https://to.ouss.es/tip";
+
+export const TRAILER = {
+  // ▶ YOUTUBE: once the trailer is on YouTube, put its video ID here (the part
+  // after "youtu.be/"), and the site plays it from YouTube, loading nothing from
+  // there until the visitor presses play, instead of /trailer.mp4. Also add the
+  // video to `og:video` in index.html.
+  youtubeId: null as string | null,
+  // The short link to share; it leads to the video.
+  url: "https://to.ouss.es/clave/trailer",
+  // Whether branding/video had trailer.mp4 when the site was built, and its
+  // poster's URL (from poster.jpg, or else thumbnail.png), if it had one.
+  video: __TRAILER__.video,
+  poster: __TRAILER__.poster,
+};
+
+/** Whether there is a trailer to show, from YouTube or as a file. */
+export const HAS_TRAILER = TRAILER.youtubeId !== null || TRAILER.video;
+
+/**
+ * Where a browser's install button goes.
+ *
+ * @param browser The browser.
+ * @returns The store page, or the latest release while there's none.
+ */
+export function installUrl(browser: TBrowser): string {
+  return STORES[browser] ?? RELEASE;
+}
+
+/**
+ * Guesses the visitor's browser, to offer its button first.
+ *
+ * @param agent The user agent.
+ * @returns The browser, or null for one Clave doesn't run in (Safari, iPhones).
+ */
+export function detectBrowser(agent: string): TBrowser | null {
+  if (/iPhone|iPad/i.test(agent)) {
+    return null;
+  }
+
+  if (/Edg(?:A|iOS)?\//.test(agent)) {
+    return "edge";
+  }
+
+  if (/Firefox\//.test(agent)) {
+    return "firefox";
+  }
+
+  // Chrome for Android runs no extensions.
+  return /Chrome\//.test(agent) && !/Android/i.test(agent) ? "chrome" : null;
+}
