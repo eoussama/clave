@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { collapsible } from "../collapsible";
   import { QUESTIONS } from "../content";
   import { ISSUES } from "../links";
   import Icon from "./Icon.svelte";
@@ -16,7 +17,7 @@
 
     <div class="list">
       {#each QUESTIONS as item (item.question)}
-        <details class="item">
+        <details class="item" use:collapsible>
           <summary>
             {item.question}
             <Icon name="expandMore" />
@@ -92,7 +93,8 @@
     }
   }
 
-  .item[open] summary :global(svg) {
+  // Turned back as soon as it starts closing, not once it's closed.
+  .item[open]:not(:global(.closing)) summary :global(svg) {
     transform: rotate(180deg);
   }
 

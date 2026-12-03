@@ -3,7 +3,7 @@
 
   import { onMount } from "svelte";
 
-  import { BROWSERS, detectBrowser, HAS_TRAILER, installUrl, isSoon, OFFERED } from "../links";
+  import { BROWSERS, detectBrowser, HAS_TRAILER, installUrl, isSoon } from "../links";
   import { SHOTS } from "../shots";
   import Icon from "./Icon.svelte";
   import Logo from "./Logo.svelte";
@@ -26,8 +26,6 @@
 <section id="top" class="hero">
   <div class="page grid">
     <div class="copy">
-      <p class="badge"><span class="dot"></span>Free for {OFFERED.now}{OFFERED.soon === "" ? "" : `, ${OFFERED.soon} soon`}</p>
-
       <h1 class="title">The only clipboard manager <span class="highlight">that matters.</span></h1>
 
       <p class="lead">
@@ -131,28 +129,6 @@
     flex-direction: column;
     gap: 26px;
     align-items: flex-start;
-  }
-
-  .badge {
-    display: inline-flex;
-    gap: 10px;
-    align-items: center;
-    padding: 6px 14px 6px 10px;
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--accent-text);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    box-shadow: var(--shadow);
-  }
-
-  .dot {
-    width: 8px;
-    height: 8px;
-    background: hsl(var(--kind-number-hsl), 50%);
-    border-radius: 50%;
-    box-shadow: 0 0 0 4px hsl(var(--kind-number-hsl), 50%, 0.18);
   }
 
   .title {

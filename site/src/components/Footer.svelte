@@ -1,16 +1,11 @@
 <script lang="ts">
   import { AUTHOR, ISSUES, LICENSE, PRIVACY, REPO, STORYBOOK, TIP, VERSION } from "../links";
-  import Logo from "./Logo.svelte";
 </script>
 
 <footer class="footer">
   <div class="page inner">
     <div class="about">
-      <p class="brand">
-        <Logo size={30} />
-        <span class="name">Clave</span>
-        <span class="version">v{VERSION}</span>
-      </p>
+      <p class="version">v{VERSION}</p>
       <p class="credit">
         Made by <a href={AUTHOR} target="_blank" rel="noopener noreferrer">Oussama Essamadi</a>, under the
         <a href={LICENSE} target="_blank" rel="noopener noreferrer">Apache 2.0 license</a>. Enjoying it?
@@ -44,19 +39,6 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
-  }
-
-  .brand {
-    display: flex;
-    gap: 10px;
-    align-items: center;
-  }
-
-  .name {
-    font-size: 14px;
-    font-weight: 800;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
   }
 
   .version {

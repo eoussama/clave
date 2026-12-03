@@ -76,12 +76,11 @@ export const AUTHOR = "https://ouss.es";
 export const TIP = "https://to.ouss.es/tip";
 
 export const TRAILER = {
-  // ▶ YOUTUBE: once the trailer is on YouTube, put its video ID here (the part
-  // after "youtu.be/"), and the site plays it from YouTube, loading nothing from
-  // there until the visitor presses play, instead of /trailer.mp4. Also add the
-  // video to `og:video` in index.html.
-  youtubeId: null as string | null,
-  // The short link to share; it leads to the video.
+  // The video on YouTube (the part after "youtu.be/"): the site plays it from
+  // there, loading nothing from YouTube until the visitor presses play. With
+  // `null`, it plays /trailer.mp4 instead. `og:video` in index.html has it too.
+  youtubeId: "L8-oB8Kwr1s" as string | null,
+  // The short link to share; it leads to the video on YouTube.
   url: "https://to.ouss.es/clave/trailer",
   // Whether branding/video had trailer.mp4 when the site was built, and its
   // poster's URL (from poster.jpg, or else thumbnail.png), if it had one.
