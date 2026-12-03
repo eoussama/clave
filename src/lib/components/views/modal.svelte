@@ -252,6 +252,30 @@
           align-items: center;
           justify-content: center;
           gap: 4px;
+
+          // Only the close button shows until the pointer comes near the head (or focus reaches the
+          // buttons): the others fade in then. With no pointer to hover, on a touch screen, they all show.
+          & > :global(.modal__control:not(.modal__control--close)) {
+            opacity: 0;
+
+            transition-duration: 0.2s;
+            transition-property: opacity;
+
+            @media (hover: none) {
+              opacity: 1;
+            }
+          }
+        }
+
+        // Reaching a little below the head, so coming close counts.
+        padding-bottom: 8px;
+        margin-bottom: -8px;
+
+        &:hover,
+        &:focus-within {
+          #{$root}__controls > :global(.modal__control) {
+            opacity: 1;
+          }
         }
       }
 
