@@ -12,6 +12,8 @@ import { clipRows, expect, openClip, record, shownContents, test } from "./fixtu
  * @returns Once open.
  */
 async function openMenu(page: Page, text: string): Promise<void> {
+  // A menu just closed may still be fading out, slow machines (CI) taking longer.
+  await expect(page.getByRole("menu")).toHaveCount(0);
   await clipRows(page).filter({ hasText: text }).click({ button: "right", position: { x: 120, y: 20 } });
   await expect(page.getByRole("menu")).toBeVisible();
 }
