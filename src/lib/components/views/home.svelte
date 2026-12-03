@@ -13,6 +13,7 @@
   import { normalizeContent } from "../../clips/model";
   import { transform, TRANSFORMS, transformsFor } from "../../clips/transforms";
   import { isTyping, shortcutFor } from "../../shortcuts";
+  import { fillSnippet, isSnippet, snippetFields } from "../../snippets";
   import Action from "../controls/action.svelte";
   import Button from "../controls/button.svelte";
   import Menu, { menuIsOpen } from "../controls/menu.svelte";
@@ -21,8 +22,10 @@
   import ClipList from "./clip/clip-list.svelte";
   import Overlay from "./overlay.svelte";
   import PinPrompt from "./pin-prompt.svelte";
+  import QrCode from "./qr-code.svelte";
   import Settings from "./settings.svelte";
   import Shortcuts from "./shortcuts.svelte";
+  import SnippetFill from "./snippet-fill.svelte";
 
 
 
@@ -132,10 +135,36 @@
   // Picking clips, to act on them together.
   let selecting = $state(false);
   let selected = $state<Set<string>>(new Set());
+  // The clip shown as a QR code.
+  let qrClip = $state<TClip | null>(null);
+  // A snippet being filled in, to be copied.
+  let fillClip = $state<TClip | null>(null);
   // What just happened, with a way to undo it.
   let toast = $state<{ message: string; action?: string; onaction?: () => void; key: number } | null>(null);
 
-  const dialogOpen = $derived(modalVisible || helpOpen || settingsOpen || pinResolver !== null || rowMenu !== null);
+  const dialogOpen = $derived(modalVisible || helpOpen || settingsOpen || pinResolver !== null || rowMenu !== null || qrClip !== null || fillClip !== null);
+
+  /**
+   * Copies a clip: as it is, or filled in when it's a snippet (its fields asked for first).
+   *
+   * @param clip The clip.
+   * @param text Another form of it to copy instead, if any.
+   */
+  function copyClip(clip: TClip, text?: string): void {
+    if (text !== undefined || !isSnippet(clip.content)) {
+      oncopy(clip, text);
+
+      return;
+    }
+
+    if (snippetFields(clip.content).length > 0) {
+      fillClip = clip;
+
+      return;
+    }
+
+    oncopy(clip, fillSnippet(clip.content, {}, new Date()));
+  }
   const picked = $derived(clips.filter(clip => selected.has(clip.id)));
 
   /**
@@ -252,6 +281,7 @@
       { id: "pin", label: i18n.t(clip.pinned ? "menu.unpin" : "menu.pin"), icon: "pushPin" },
       ...(clip.sensitive ? [{ id: "reveal", label: i18n.t("item.visibility"), icon: "visibility" as const }] : []),
       { id: "sync", label: i18n.t(clip.location === "sync" ? "detail.keepOnDevice" : "detail.syncIt"), icon: clip.location === "sync" ? "smartphone" : "sync" },
+      { id: "qr", label: i18n.t("qr.show"), icon: "qrCode" },
       { id: "select", label: i18n.t("menu.select"), icon: "checkBox" },
       { separator: true },
       { id: "delete", label: i18n.t("detail.delete"), icon: "delete", danger: true },
@@ -322,6 +352,13 @@
         say(i18n.t(problem === null ? (clip.location === "sync" ? "detail.kept" : "detail.synced") : problem === "sync-full" ? "detail.syncFull" : "detail.syncOff"));
         break;
       }
+
+      case "qr":
+        if (!clip.sensitive || (await requestReveal())) {
+          qrClip = clip;
+        }
+
+        break;
 
       case "select":
         selecting = true;
@@ -646,7 +683,7 @@
     <ClipList
       {clips}
       onview={onView}
-      {oncopy}
+      oncopy={copyClip}
       onreveal={requestReveal}
       highlight={highlightId}
       {sort}
@@ -708,7 +745,7 @@
         onclose={onClose}
         ondelete={() => void onDelete()}
         onreveal={requestReveal}
-        oncopy={() => (selectedClip === null ? undefined : oncopy(clips.find(clip => clip.id === selectedClip?.id) ?? selectedClip))}
+        oncopy={() => (selectedClip === null ? undefined : copyClip(clips.find(clip => clip.id === selectedClip?.id) ?? selectedClip))}
         onsynced={async synced => (selectedClip === null ? null : onsynced(selectedClip.id, synced))}
       />
     </Overlay>
@@ -740,6 +777,18 @@
   {#if helpOpen}
     <Overlay block>
       <Shortcuts onclose={() => (helpOpen = false)} />
+    </Overlay>
+  {/if}
+
+  {#each fillClip === null ? [] : [fillClip] as clip (clip.id)}
+    <Overlay block>
+      <SnippetFill text={clip.content} oncopy={filled => oncopy(clip, filled)} onclose={() => (fillClip = null)} />
+    </Overlay>
+  {/each}
+
+  {#if qrClip !== null}
+    <Overlay block>
+      <QrCode text={qrClip.content} title={qrClip.title} onclose={() => (qrClip = null)} />
     </Overlay>
   {/if}
 </div>

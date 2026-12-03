@@ -181,3 +181,44 @@ test("brings a clip saved again back to the top instead of keeping it twice", as
 
   await expect.poll(async () => shownContents(popup)).toEqual(["Again", "Other"]);
 });
+
+test("asks for a snippet's fields as it's copied, filling the date in", async ({ seed, openPopup }) => {
+  await seed({ sync: { "c:aaaaaaaaaa": record("Hi {?Name}, see you {date}.", 1) } });
+
+  const popup = await openPopup();
+
+  await expect(clipRows(popup).first().locator(".clip__badge--snippet")).toBeVisible();
+  await clipRows(popup).first().locator(".clip__main").click();
+
+  const fill = popup.getByRole("dialog", { name: "Fill In" });
+
+  await fill.getByPlaceholder("Name").fill("Ada");
+  await expect(fill.locator(".fill__preview")).toContainText("Hi Ada, see you ");
+  await fill.getByRole("button", { name: "Copy" }).click();
+
+  await expect(fill).toBeHidden();
+  await expect.poll(async () => clipboard(popup)).toMatch(/^Hi Ada, see you \S.+\.$/u);
+  await expect.poll(async () => clipboard(popup)).not.toContain("{date}");
+});
+
+test("shows a clip as a QR code from its menu, and colors and code at a glance", async ({ seed, openPopup }) => {
+  await seed({ sync: {
+    "c:aaaaaaaaaa": record("https://clave.ouss.es", 1),
+    "c:bbbbbbbbbb": record("#61A3BA", 2),
+    "c:cccccccccc": record("const x = (a) => {\n  return a;\n};", 3),
+  } });
+
+  const popup = await openPopup();
+
+  await expect(clipRows(popup).filter({ hasText: "#61A3BA" }).locator(".clip__badge--color")).toHaveCSS("background-image", /rgb\(97, 163, 186\)/u);
+  await expect(clipRows(popup).filter({ hasText: "const x" }).locator(".clip__content--code")).toBeVisible();
+
+  await openMenu(popup, "clave.ouss.es");
+  await popup.getByRole("menuitem", { name: "Show QR code" }).click();
+
+  const qr = popup.getByRole("dialog", { name: "QR Code" });
+
+  await expect(qr.getByRole("img", { name: "QR code of https://clave.ouss.es" })).toBeVisible();
+  await popup.keyboard.press("Escape");
+  await expect(qr).toBeHidden();
+});

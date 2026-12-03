@@ -52,6 +52,17 @@ menu:
   deletePicked: Delete them
   donePicking: Done
 
+snippet:
+  title: Fill In
+  preview: What gets copied
+
+qr:
+  title: QR Code
+  label: QR code of $1
+  hint: Scan it with your phone's camera to get the clip there.
+  tooLong: Too long for a QR code. Only clips of up to about 2,000 characters fit.
+  show: Show QR code
+
 transform:
   trim: Trimmed
   line: One line
