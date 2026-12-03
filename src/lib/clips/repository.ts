@@ -39,8 +39,8 @@ export type TClipSnapshot = {
   status: TStorageStatus;
 };
 
-/** What `update` can change. */
-export type TClipPatch = Partial<TClipFields>;
+/** What `update` can change: the fields, and whether it's pinned or where it sits in the user's order. */
+export type TClipPatch = Partial<TClipFields & Pick<TClip, "pinned" | "order">>;
 
 /** Merging adds the clips that aren't here yet; replacing deletes the current ones first. */
 export type TImportMode = "merge" | "replace";
@@ -63,6 +63,18 @@ export type TClipRepository = {
   update: (id: string, patch: TClipPatch) => Promise<void>;
   /** Deletes a clip. @returns the removed clip, or `null` when it was already gone. */
   remove: (id: string) => Promise<TClip | null>;
+  /** Deletes several clips. @returns those removed. */
+  removeMany: (ids: ReadonlyArray<string>) => Promise<Array<TClip>>;
+  /** Puts deleted clips back as they were. */
+  restore: (clips: ReadonlyArray<TClip>) => Promise<void>;
+  /** Moves clips in the user's own order. */
+  reorder: (orders: ReadonlyMap<string, number>) => Promise<void>;
+  /** Notes, on this device, that a clip was used. */
+  markUsed: (id: string) => Promise<void>;
+  /** Seals every sensitive clip held in the clear, once a PIN is set. */
+  sealAll: () => Promise<void>;
+  /** Opens every sealed clip back into the clear, once the PIN is removed. */
+  unsealAll: (open: (sealed: string) => Promise<string | null>) => Promise<void>;
   /**
    * Chooses whether a clip is synced. Turning sync off keeps it on the
    * device for good; turning it on fails with `sync-full` when it doesn't fit.

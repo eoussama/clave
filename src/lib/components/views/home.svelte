@@ -1,7 +1,10 @@
 <script lang="ts">
   import type { TClip, TClipFields } from "../../clips/model";
   import type { TClipPatch, TStorageStatus } from "../../clips/repository";
-  import type { TTheme } from "../../clips/settings";
+  import type { TSort, TTheme } from "../../clips/settings";
+  import type { TTransform } from "../../clips/transforms";
+  import type { TOmniboxRequest } from "../../omnibox";
+  import type { TMenuItem } from "../controls/menu.svelte";
   import type { TMorphFrom } from "../morph";
   import type { TInteraction } from "../types";
 
@@ -9,14 +12,21 @@
   import { i18n } from "#i18n";
 
   import { normalizeContent } from "../../clips/model";
+  import { transform, TRANSFORMS, transformsFor } from "../../clips/transforms";
   import { isTyping, shortcutFor } from "../../shortcuts";
+  import { fillSnippet, isSnippet, snippetFields } from "../../snippets";
   import Action from "../controls/action.svelte";
+  import Button from "../controls/button.svelte";
+  import Menu, { menuIsOpen } from "../controls/menu.svelte";
+  import Toast from "../layout/toast.svelte";
   import ClipDetail from "./clip/clip-detail.svelte";
   import ClipList from "./clip/clip-list.svelte";
   import Overlay from "./overlay.svelte";
   import PinPrompt from "./pin-prompt.svelte";
+  import QrCode from "./qr-code.svelte";
   import Settings from "./settings.svelte";
   import Shortcuts from "./shortcuts.svelte";
+  import SnippetFill from "./snippet-fill.svelte";
 
 
 
@@ -27,10 +37,25 @@
     oncreate: (fields: TClipFields) => Promise<TClip>;
     /** Saves changes to a clip. */
     onupdate: (id: string, patch: TClipPatch) => Promise<void>;
-    /** Deletes a clip. */
-    ondelete: (id: string) => Promise<void>;
-    /** Copies a clip's content. */
-    oncopy: (clip: TClip) => void;
+    /** Deletes clips. @returns those deleted, to put back. */
+    ondelete: (ids: ReadonlyArray<string>) => Promise<Array<TClip>>;
+    /** Puts deleted clips back as they were. */
+    onrestore?: (clips: ReadonlyArray<TClip>) => Promise<void>;
+    /** Copies a clip's content, or another form of it. */
+    oncopy: (clip: TClip, text?: string) => void;
+    /** How the list is ordered. */
+    sort?: TSort;
+    /** Picks how the list is ordered. */
+    onsort?: (sort: TSort) => void;
+    /** Moves clips in the user's own order. */
+    onreorder?: (orders: Map<string, number>) => Promise<void>;
+    /** How long clips are kept, in days (`null`: for good), and sensitive ones. */
+    expireDays?: number | null;
+    expireSensitiveDays?: number | null;
+    /** Picks how long clips are kept. */
+    onexpiry?: (days: number | null, sensitiveDays: number | null) => void;
+    /** What the address bar asked to show: a search, or a clip picked there, focused to copy with Enter. */
+    request?: TOmniboxRequest | null;
     /** Shows the keyboard shortcuts. */
     helpOpen?: boolean;
     /** Shows the settings. */
@@ -66,7 +91,15 @@
     oncreate,
     onupdate,
     ondelete,
+    onrestore,
     oncopy,
+    sort = "newest",
+    onsort,
+    onreorder,
+    expireDays = null,
+    expireSensitiveDays = null,
+    onexpiry,
+    request = null,
     helpOpen = $bindable(false),
     settingsOpen = $bindable(false),
     locked = false,
@@ -101,8 +134,281 @@
   let root = $state<HTMLElement>();
   // The answer to an open PIN prompt.
   let pinResolver = $state<((unlocked: boolean) => void) | null>(null);
+  // A clip's menu, open where it was asked for.
+  let rowMenu = $state<{ clip: TClip; x: number; y: number } | null>(null);
+  // Picking clips, to act on them together.
+  let selecting = $state(false);
+  let selected = $state<Set<string>>(new Set());
+  // What the list is searched for.
+  let search = $state("");
+  // The request from the address bar, once acted on.
+  let answered: TOmniboxRequest | null = null;
 
-  const dialogOpen = $derived(modalVisible || helpOpen || settingsOpen || pinResolver !== null);
+  // Opened from the address bar: the search typed there, or the clip picked, focused so Enter copies it.
+  $effect(() => {
+    const asked = request;
+
+    if (asked === null || asked === answered || clips.length === 0) {
+      return;
+    }
+
+    answered = asked;
+    search = asked.query;
+    // The first row the search keeps (those it leaves out are inert while they slide away).
+    void tick().then(() => (asked.clipId === null ? root?.querySelector<HTMLElement>(".clips-item:not([inert]) .clip__main") : rowButton(asked.clipId))?.focus());
+  });
+
+  // The clip shown as a QR code.
+  let qrClip = $state<TClip | null>(null);
+  // A snippet being filled in, to be copied.
+  let fillClip = $state<TClip | null>(null);
+  // What just happened, with a way to undo it.
+  let toast = $state<{ message: string; action?: string; onaction?: () => void; key: number } | null>(null);
+
+  const dialogOpen = $derived(modalVisible || helpOpen || settingsOpen || pinResolver !== null || rowMenu !== null || qrClip !== null || fillClip !== null);
+
+  /**
+   * A clip as it is now: a sealed one's content is only there once the PIN was given,
+   * which may have been just now, after the clip was picked.
+   *
+   * @param clip The clip, as picked.
+   * @returns The clip, as it is now.
+   */
+  function latest(clip: TClip): TClip {
+    return clips.find(item => item.id === clip.id) ?? clip;
+  }
+
+  /**
+   * Copies a clip: as it is, or filled in when it's a snippet (its fields asked for first).
+   *
+   * @param given The clip, as picked.
+   * @param text Another form of it to copy instead, if any.
+   */
+  function copyClip(given: TClip, text?: string): void {
+    const clip = latest(given);
+
+    if (text !== undefined || !isSnippet(clip.content)) {
+      oncopy(clip, text);
+
+      return;
+    }
+
+    if (snippetFields(clip.content).length > 0) {
+      fillClip = clip;
+
+      return;
+    }
+
+    oncopy(clip, fillSnippet(clip.content, {}, new Date()));
+  }
+  const picked = $derived(clips.filter(clip => selected.has(clip.id)));
+
+  /**
+   * Says what just happened, with a way to undo it.
+   *
+   * @param message What happened.
+   * @param undo Undoes it, when it can be.
+   */
+  function say(message: string, undo?: () => void): void {
+    toast = { message, key: Date.now(), ...(undo === undefined ? {} : { action: i18n.t("common.undo"), onaction: undo }) };
+  }
+
+  /**
+   * Deletes clips at once, offering to put them back.
+   *
+   * @param ids The clips.
+   * @returns Once deleted.
+   */
+  async function deleteClips(ids: ReadonlyArray<string>): Promise<void> {
+    const removed = await ondelete(ids);
+
+    if (removed.length === 0) {
+      return;
+    }
+
+    say(removed.length === 1 ? i18n.t("list.deleted") : i18n.t("list.deletedMany", [removed.length]), () => {
+      toast = null;
+      void onrestore?.(removed);
+    });
+  }
+
+  /**
+   * Leaves picking clips.
+   */
+  function stopSelecting(): void {
+    selecting = false;
+    selected = new Set();
+  }
+
+  /**
+   * Picks a clip, or leaves it out; the first one starts picking.
+   *
+   * @param clip The clip.
+   */
+  function toggle(clip: TClip): void {
+    selecting = true;
+    selected = selected.has(clip.id) ? new Set([...selected].filter(id => id !== clip.id)) : new Set([...selected, clip.id]);
+  }
+
+  /**
+   * Copies the clips picked, one after another, a sensitive one only once the PIN is given.
+   *
+   * @returns Once copied.
+   */
+  async function copyPicked(): Promise<void> {
+    if (picked.length === 0 || (picked.some(clip => clip.sensitive) && !(await requestReveal()))) {
+      return;
+    }
+
+    oncopy(picked[0]!, picked.map(clip => clip.content).join("\n"));
+  }
+
+  /**
+   * Pins the clips picked, or unpins them when all are pinned already.
+   */
+  function pinPicked(): void {
+    const pin = picked.some(clip => !clip.pinned);
+
+    for (const clip of picked.filter(item => item.pinned !== pin)) {
+      void onupdate(clip.id, { pinned: pin });
+    }
+  }
+
+  /**
+   * Exports the clips picked; sensitive ones only once the PIN is given.
+   *
+   * @returns Once exported.
+   */
+  async function exportPicked(): Promise<void> {
+    const withSensitive = !picked.some(clip => clip.sensitive) || (await requestReveal());
+
+    onexport?.(withSensitive ? picked : picked.filter(clip => !clip.sensitive));
+  }
+
+  /**
+   * Moves clips by hand; in the newest-first order, the list switches to the user's own.
+   *
+   * @param orders The new places.
+   */
+  function reorder(orders: Map<string, number>): void {
+    if (sort === "newest") {
+      onsort?.("custom");
+    }
+
+    void onreorder?.(orders);
+  }
+
+  /**
+   * The entries of a clip's menu, for what can be done with it.
+   *
+   * @param clip The clip.
+   * @returns The entries.
+   */
+  function rowMenuItems(clip: TClip): Array<TMenuItem> {
+    // A hidden clip's forms are only worked out once shown, so all are offered.
+    const forms = clip.sensitive ? TRANSFORMS.filter(form => form !== "json") : transformsFor(clip.content);
+
+    return [
+      { id: "copy", label: i18n.t("item.copy"), icon: "contentCopy" },
+      ...(forms.length === 0 ? [] : [{ id: "copyAs", label: i18n.t("menu.copyAs"), icon: "textFormat" as const, items: forms.map(form => ({ id: `as:${form}`, label: i18n.t(`transform.${form}`) })) }]),
+      { id: "open", label: i18n.t("item.open"), icon: "openInFull" },
+      { id: "edit", label: i18n.t("detail.edit"), icon: "edit" },
+      { separator: true },
+      { id: "pin", label: i18n.t(clip.pinned ? "menu.unpin" : "menu.pin"), icon: "pushPin" },
+      ...(clip.sensitive ? [{ id: "reveal", label: i18n.t("item.visibility"), icon: "visibility" as const }] : []),
+      { id: "sync", label: i18n.t(clip.location === "sync" ? "detail.keepOnDevice" : "detail.syncIt"), icon: clip.location === "sync" ? "smartphone" : "sync" },
+      { id: "qr", label: i18n.t("qr.show"), icon: "qrCode" },
+      { id: "select", label: i18n.t("menu.select"), icon: "checkBox" },
+      { separator: true },
+      { id: "delete", label: i18n.t("detail.delete"), icon: "delete", danger: true },
+    ];
+  }
+
+  /**
+   * The open buttons of a clip's row: its main one and its controls.
+   *
+   * @param id The clip ID.
+   * @param control A control's name, or none for the row itself.
+   * @returns The button.
+   */
+  function rowButton(id: string, control?: string): HTMLElement | null {
+    return root?.querySelector<HTMLElement>(`[data-clip-id="${id}"] ${control === undefined ? ".clip__main" : `.clip__control--${control} button`}`) ?? null;
+  }
+
+  /**
+   * Runs what was picked in a clip's menu.
+   *
+   * @param clip The clip.
+   * @param id The entry picked.
+   * @returns Once done.
+   */
+  async function onRowMenu(clip: TClip, id: string): Promise<void> {
+    rowMenu = null;
+
+    if (id.startsWith("as:")) {
+      if (clip.sensitive && !(await requestReveal())) {
+        return;
+      }
+
+      const text = transform(latest(clip).content, id.slice(3) as TTransform);
+
+      if (text !== null) {
+        oncopy(clip, text);
+      }
+
+      return;
+    }
+
+    switch (id) {
+      // Through the row's own buttons, so its checks (the PIN) and feedback run.
+      case "copy":
+        rowButton(clip.id, "copy")?.click();
+        break;
+
+      case "reveal":
+        rowButton(clip.id, "visibility")?.click();
+        break;
+
+      case "open":
+        onView(clip);
+        break;
+
+      case "edit":
+        void editClip(clip);
+        break;
+
+      case "pin":
+        void onupdate(clip.id, { pinned: !clip.pinned });
+        say(i18n.t(clip.pinned ? "list.unpinned" : "list.pinned"));
+        break;
+
+      case "sync": {
+        const problem = await onsynced(clip.id, clip.location !== "sync");
+
+        say(i18n.t(problem === null ? (clip.location === "sync" ? "detail.kept" : "detail.synced") : problem === "sync-full" ? "detail.syncFull" : "detail.syncOff"));
+        break;
+      }
+
+      case "qr":
+        if (!clip.sensitive || (await requestReveal())) {
+          qrClip = latest(clip);
+        }
+
+        break;
+
+      case "select":
+        selecting = true;
+        selected = new Set([clip.id]);
+        break;
+
+      case "delete":
+        await deleteClips([clip.id]);
+        break;
+
+      default:
+        break;
+    }
+  }
 
   /**
    * Makes sure sensitive content may be used: right away when unlocked, else once the PIN is entered.
@@ -221,6 +527,14 @@
    * @param event The key press.
    */
   function onKeyDown(event: KeyboardEvent): void {
+    // Picking clips: Escape stops.
+    if (selecting && event.key === "Escape" && !dialogOpen) {
+      event.preventDefault();
+      stopSelecting();
+
+      return;
+    }
+
     const action = shortcutFor(event, { typing: isTyping(document.activeElement), dialog: dialogOpen });
 
     switch (action) {
@@ -312,7 +626,7 @@
    * @param event The paste.
    */
   function onPaste(event: ClipboardEvent): void {
-    if (dialogOpen || isTyping(document.activeElement)) {
+    if (dialogOpen || menuIsOpen() || isTyping(document.activeElement)) {
       return;
     }
 
@@ -361,12 +675,14 @@
    * @returns Once deleted.
    */
   async function onDelete(): Promise<void> {
-    if (selectedClip !== null) {
-      await ondelete(selectedClip.id);
-    }
+    const id = selectedClip?.id;
 
     focusTarget = null;
     onClose();
+
+    if (id !== undefined) {
+      await deleteClips([id]);
+    }
   }
 
   /**
@@ -401,26 +717,72 @@
 
   <div class="home__content">
     <ClipList
+      bind:search
       {clips}
       onview={onView}
-      {oncopy}
+      oncopy={copyClip}
       onreveal={requestReveal}
       highlight={highlightId}
+      {sort}
+      {onsort}
+      onreorder={onreorder === undefined ? undefined : reorder}
+      {selecting}
+      {selected}
+      ontoggle={toggle}
+      onselectall={(ids, all) => (selected = all ? new Set(ids) : new Set())}
+      oncontext={(clip, x, y) => (rowMenu = { clip, x, y })}
     />
   </div>
+
+  {#if selecting}
+    <div class="selection" role="toolbar" aria-label={i18n.t("list.pickedLabel")}>
+      <span class="selection__count" role="status">{i18n.t("list.picked", [picked.length])}</span>
+
+      <Button ripple size="small" variant="text" color="primary" icon="contentCopy" ariaLabel={i18n.t("menu.copyPicked")} disabled={picked.length === 0} onclick={() => void copyPicked()} />
+      <Button ripple size="small" variant="text" color="primary" icon="pushPin" ariaLabel={i18n.t("menu.pinPicked")} disabled={picked.length === 0} onclick={pinPicked} />
+      <Button ripple size="small" variant="text" color="primary" icon="fileDownload" ariaLabel={i18n.t("menu.exportPicked")} disabled={picked.length === 0} onclick={() => void exportPicked()} />
+      <Button ripple size="small" variant="text" color="failure" icon="delete" ariaLabel={i18n.t("menu.deletePicked")} disabled={picked.length === 0} onclick={() => void deleteClips([...selected]).then(stopSelecting)} />
+      <Button ripple size="small" variant="fill" color="primary" icon="check" ariaLabel={i18n.t("menu.donePicking")} onclick={stopSelecting} />
+    </div>
+  {/if}
+
+  {#if toast !== null && !selecting}
+    {#key toast.key}
+      <Toast message={toast.message} action={toast.action} onaction={toast.onaction} ondismiss={() => (toast = null)} />
+    {/key}
+  {/if}
+
+  <!-- One menu at a time, each with the clip it was opened for, even as it closes. -->
+  {#each rowMenu === null ? [] : [rowMenu] as menu (menu)}
+    <Menu
+      items={rowMenuItems(menu.clip)}
+      x={menu.x}
+      y={menu.y}
+      label={menu.clip.title.length > 0 ? menu.clip.title : i18n.t("menu.label")}
+      onselect={id => void onRowMenu(menu.clip, id)}
+      onclose={(reason) => {
+        rowMenu = null;
+
+        // From the keyboard, focus goes back to the row.
+        if (reason !== "outside") {
+          rowButton(menu.clip.id)?.focus();
+        }
+      }}
+    />
+  {/each}
 
   {#if modalVisible}
     <Overlay block>
       <ClipDetail
         {morphFrom}
         bind:mode={modalMode}
-        clip={clips.find(clip => clip.id === selectedClip?.id) ?? selectedClip}
+        clip={selectedClip === null ? null : latest(selectedClip)}
         {draft}
         onsave={onSave}
         onclose={onClose}
         ondelete={() => void onDelete()}
         onreveal={requestReveal}
-        oncopy={() => (selectedClip === null ? undefined : oncopy(clips.find(clip => clip.id === selectedClip?.id) ?? selectedClip))}
+        oncopy={() => (selectedClip === null ? undefined : copyClip(selectedClip))}
         onsynced={async synced => (selectedClip === null ? null : onsynced(selectedClip.id, synced))}
       />
     </Overlay>
@@ -428,7 +790,7 @@
 
   {#if settingsOpen}
     <Overlay block>
-      <Settings {pinSet} {onsetpin} {onremovepin} {onresetpin} {theme} {ontheme} {status} onexport={() => void exportClips()} {onimport} onclose={() => (settingsOpen = false)} />
+      <Settings {pinSet} {onsetpin} {onremovepin} {onresetpin} {theme} {ontheme} {status} {expireDays} {expireSensitiveDays} {onexpiry} onexport={() => void exportClips()} {onimport} onclose={() => (settingsOpen = false)} />
     </Overlay>
   {/if}
 
@@ -454,14 +816,57 @@
       <Shortcuts onclose={() => (helpOpen = false)} />
     </Overlay>
   {/if}
+
+  {#each fillClip === null ? [] : [fillClip] as clip (clip.id)}
+    <Overlay block>
+      <SnippetFill text={clip.content} oncopy={filled => oncopy(clip, filled)} onclose={() => (fillClip = null)} />
+    </Overlay>
+  {/each}
+
+  {#if qrClip !== null}
+    <Overlay block>
+      <QrCode text={qrClip.content} title={qrClip.title} onclose={() => (qrClip = null)} />
+    </Overlay>
+  {/if}
 </div>
 
 <style lang="scss">
   .home {
     $head-height: 50px;
 
+    // No position of its own: the overlays, the toast and the bar of picked clips sit on the whole popup.
     width: 100%;
     height: 100%;
+
+    // The clips picked, and what can be done with them together, over the bottom of the list.
+    .selection {
+      z-index: 20;
+      position: absolute;
+      left: 50%;
+      bottom: 22px;
+      translate: -50% 0;
+
+      display: flex;
+      align-items: center;
+      gap: 2px;
+
+      padding-block: 4px;
+      padding-inline: 12px 4px;
+
+      border-radius: var(--radius-m);
+      border: 1px solid var(--card-border);
+      background-color: var(--surface);
+      box-shadow: var(--card-shadow), 0 8px 24px 0 var(--shadow-color);
+
+      &__count {
+        margin-inline-end: 6px;
+        white-space: nowrap;
+
+        font-size: 12px;
+        font-weight: var(--font-weight-bold);
+        color: var(--color-primary-strong);
+      }
+    }
 
     &__head {
       height: $head-height;

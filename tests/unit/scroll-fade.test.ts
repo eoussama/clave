@@ -83,6 +83,28 @@ describe("scroll fade", () => {
     expect(fades(node)).toEqual(["0px", "0px"]);
   });
 
+  it("takes focus while it scrolls with nothing in it the keyboard can reach", () => {
+    const { node, metrics } = scroller({ scrollTop: 0, clientHeight: 100, scrollHeight: 300 });
+
+    scrollFade(node);
+    expect(node.getAttribute("tabindex")).toBe("0");
+
+    // A button inside does: the area needn't.
+    node.append(document.createElement("button"));
+    node.dispatchEvent(new Event("scroll"));
+    expect(node.hasAttribute("tabindex")).toBe(false);
+
+    // Nothing to scroll: nothing to reach either.
+    node.replaceChildren();
+    metrics.scrollHeight = 101;
+    node.dispatchEvent(new Event("scroll"));
+    expect(node.hasAttribute("tabindex")).toBe(false);
+
+    metrics.scrollHeight = 102;
+    node.dispatchEvent(new Event("scroll"));
+    expect(node.getAttribute("tabindex")).toBe("0");
+  });
+
   it("fades the bottom at the top, both edges in the middle, and the top at the bottom", () => {
     const { node, metrics } = scroller({ scrollTop: 0, clientHeight: 100, scrollHeight: 300 });
 

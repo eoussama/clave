@@ -9,6 +9,11 @@
   font-weight: normal;
 }
 
+// Only isolates its text's direction: it takes its weight from where it is.
+bdi {
+  font-weight: inherit;
+}
+
 :root {
   --spacing-padding: #{spacing.$spacing-padding};
 

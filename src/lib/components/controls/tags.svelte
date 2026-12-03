@@ -130,12 +130,12 @@
 
       #{$root}__btn {
         position: absolute;
-        right: 7px;
+        inset-inline-end: 7px;
         top: 7px;
       }
 
       :global(.input__input) {
-        padding-right: 35px;
+        padding-inline-end: 35px;
       }
     }
 

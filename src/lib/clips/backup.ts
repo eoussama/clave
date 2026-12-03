@@ -22,6 +22,9 @@ export type TBackupClip = {
   createdAt: number;
   updatedAt: number;
   keepOnDevice: boolean;
+  pinned: boolean;
+  /** Its place in the user's own order, if it was moved. */
+  order: number | null;
 };
 
 export type TBackup = {
@@ -56,6 +59,8 @@ export function toBackup(clips: ReadonlyArray<TClip>, settings: { theme: TTheme 
       createdAt: clip.createdAt,
       updatedAt: clip.updatedAt,
       keepOnDevice: clip.keepOnDevice,
+      pinned: clip.pinned,
+      order: clip.order,
     })),
     settings: { theme: settings.theme },
   };
@@ -81,7 +86,7 @@ export const MAX_BACKUP_CLIPS = 5_000;
 export const SWIFT_TODO_APP = "swift-todo";
 
 /** A clip read from a backup, ready to import. */
-export type TImportClip = TClipFields & Pick<TClip, "id" | "createdAt" | "updatedAt" | "keepOnDevice">;
+export type TImportClip = TClipFields & Pick<TClip, "id" | "createdAt" | "updatedAt" | "keepOnDevice" | "pinned" | "order">;
 
 export type TBackupPreview = {
   /** Which app made the backup. */
@@ -131,6 +136,8 @@ function readEntry(entry: Record<string, unknown>, text: unknown, now: number, r
     createdAt,
     updatedAt: Math.max(positiveOr(entry.updatedAt, createdAt), createdAt),
     keepOnDevice: entry.keepOnDevice === true,
+    pinned: entry.pinned === true,
+    order: typeof entry.order === "number" && Number.isFinite(entry.order) ? entry.order : null,
   };
 }
 

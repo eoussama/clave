@@ -1,0 +1,260 @@
+extName: Clave
+extDescription: Der einzige Zwischenablage-Manager, der zählt.
+commandOpen: Clave öffnen
+menuSaveClip: Als Clip speichern
+menuPasteClip: Clip einfügen
+omniboxDefault: Durchsuche deine Clips und drücke Enter, um sie in Clave zu öffnen
+
+# The language these messages are in, and the way it runs; not shown.
+meta:
+  lang: de
+  dir: ltr
+
+common:
+  cancel: Abbrechen
+  clickMe: Klick mich!
+  close: Schließen
+  loading: Wird geladen...
+  logo: Clave-Logo
+  noContent: Kein Inhalt!
+  check: Häkchen
+  failed: Etwas ist schiefgelaufen. Versuche es noch einmal.
+  toggle: Schalter
+  undo: Rückgängig
+
+foot:
+  version: v$1
+
+action:
+  newClip: Neuen Clip speichern...
+
+search:
+  label: Clips durchsuchen
+  placeholder: Suchen...
+  selectAll: Alle Clips auswählen
+  deleteSelected: Ausgewählte Clips löschen
+
+list:
+  label: Clips
+  emptyAlt: Keine Clips
+  emptyTitle: Keine Clips gespeichert!
+  emptyHint: Speichere deine Zwischenablage mit
+  noMatch: Keine Clips passen zu deiner Suche.
+  deleted: Clip gelöscht
+  deletedMany: $1 Clips gelöscht
+  pinned: Oben angeheftet
+  unpinned: Losgelöst
+  picked: $1 ausgewählt
+  pickedLabel: Ausgewählte Clips
+
+menu:
+  label: Clip
+  copyAs: Kopieren als
+  pin: Oben anheften
+  unpin: Loslösen
+  select: Auswählen
+  copyPicked: Auswahl kopieren
+  pinPicked: Auswahl anheften oder loslösen
+  exportPicked: Auswahl exportieren
+  deletePicked: Auswahl löschen
+  donePicking: Fertig
+
+snippet:
+  title: Ausfüllen
+  preview: Was kopiert wird
+
+qr:
+  title: QR-Code
+  label: QR-Code von $1
+  hint: Scanne ihn mit der Kamera deines Handys, um den Clip dorthin zu holen.
+  tooLong: Zu lang für einen QR-Code. Nur Clips mit bis zu etwa 2.000 Zeichen passen.
+  show: QR-Code anzeigen
+
+transform:
+  trim: Getrimmt
+  line: Eine Zeile
+  upper: GROSSBUCHSTABEN
+  lower: kleinbuchstaben
+  title: Jedes Wort Groß
+  json: Formatiertes JSON
+
+sort:
+  label: Sortierung
+  newest: Neueste zuerst
+  oldest: Älteste zuerst
+  used: Zuletzt verwendet
+  frequent: Meistverwendet
+  title: Nach Titel
+  custom: Eigene Reihenfolge
+
+item:
+  copy: Kopieren
+  copied: Kopiert
+  open: Öffnen
+  clickToCopy: Kopiert ihn
+  clickToSelect: Wählt ihn aus
+  pinned: Angeheftet
+  visibility: Ein- oder ausblenden
+  deviceOnly: Nur auf diesem Gerät
+  hiddenContent: Inhalt verborgen
+  justNow: jetzt
+
+detail:
+  titleCreate: Clip erstellen
+  titleUpdate: Clip bearbeiten
+  titleView: Clip-Details
+  actionCreate: Erstellen
+  actionUpdate: Aktualisieren
+  delete: Löschen
+  edit: Bearbeiten
+  titleLabel: Optionaler Titel...
+  contentLabel: Gib ein, was du speichern willst...
+  contentRequired: Inhalt ist erforderlich
+  sensitive: Sensibel
+  detected: Als $1 getaggt
+  detectedSensitive: Als $1 getaggt und als sensibel markiert
+  tags: Tags
+  reset: Zurücksetzen
+  synced: Mit deinen Geräten synchronisiert.
+  kept: Wird nur auf diesem Gerät behalten.
+  waiting: Bleibt auf diesem Gerät, bis im Sync-Speicher Platz ist.
+  keepOnDevice: Auf diesem Gerät behalten
+  syncIt: Synchronisieren
+  syncFull: Der Sync-Speicher ist voll. Behalte einen anderen Clip auf diesem Gerät, um Platz zu schaffen.
+  syncOff: Die Synchronisierung ist in diesem Browser ausgeschaltet.
+  saved: Gespeichert am $1
+  edited: Bearbeitet am $1
+
+announce:
+  copied: In die Zwischenablage kopiert
+  copyFailed: Kopieren in die Zwischenablage fehlgeschlagen
+  saved: Clip gespeichert
+  updated: Clip aktualisiert
+  deleted: Clip gelöscht
+  exported:
+    0: Keine Clips zum Exportieren
+    1: 1 Clip exportiert
+    n: $1 Clips exportiert
+
+shortcuts:
+  title: Tastenkürzel
+  new: Neuen Clip speichern
+  paste: Kopiertes als neuen Clip speichern
+  search: Clips durchsuchen
+  next: Nächster Clip
+  previous: Vorheriger Clip oder zurück zur Suche
+  copy: Markierten Clip kopieren (auch mit Enter oder einem Klick darauf)
+  view: Markierten Clip öffnen
+  edit: Markierten Clip bearbeiten
+  save: Den Clip speichern, den du gerade schreibst
+  help: Diese Tastenkürzel anzeigen
+  open: Clave von jeder Seite aus öffnen
+
+pin:
+  title: Gib deine PIN ein
+  hint: Dieser Clip ist sensibel. Gib deine PIN ein, um ihn anzuzeigen, zu kopieren oder zu bearbeiten.
+  label: PIN
+  unlock: Entsperren
+  checking: Wird geprüft...
+  wrong: Falsche PIN
+
+settings:
+  title: Einstellungen
+  clips: Clips
+  keepHint: Clips, die du eine Weile nicht geändert hast, können von allein verschwinden. Angeheftete Clips bleiben immer.
+  keep: Clips löschen nach
+  keepSensitive: Sensible Clips löschen nach
+  keepForever: Nie
+  keepSame: Wie die anderen
+  keep1: 1 Tag
+  keep7: 1 Woche
+  keep30: 30 Tagen
+  keep90: 90 Tagen
+  keep365: 1 Jahr
+  backup: Backup
+  backupHint: Speichere alle Clips in einer Datei, zum Aufbewahren oder um sie in einen anderen Browser zu bringen.
+  export: Exportieren
+  import: Importieren
+  importLabel: Clips importieren, in einem neuen Tab
+  sync: Synchronisierung
+  syncOn: Clips werden über dein Browserkonto mit deinen Geräten synchronisiert, die denselben Browser nutzen. Um sie in einen anderen Browser zu bringen, exportiere und importiere sie.
+  syncUsage: $1 % des Sync-Speichers belegt
+  syncSpace: Sync-Speicher
+  syncUsed: $1 % belegt
+  syncedCount: $1 synchronisiert
+  deviceCount: $1 nur auf diesem Gerät
+  theme: Darstellung
+  themeHint: Hell, dunkel oder wie im System.
+  themeSystem: System
+  themeLight: Hell
+  themeDark: Dunkel
+  pin: PIN
+  pinOn: Sensible Clips werden mit deiner PIN verschlüsselt. Vor dem Anzeigen, Kopieren oder Bearbeiten wird sie abgefragt.
+  pinOff: Lege eine PIN fest, um sensible Clips zu sperren. Sie werden damit verschlüsselt, und vor dem Anzeigen, Kopieren oder Bearbeiten wird die PIN abgefragt.
+  currentPin: Aktuelle PIN
+  newPin: Neue PIN
+  confirmPin: Neue PIN wiederholen
+  setPin: PIN festlegen
+  changePin: PIN ändern
+  removePin: PIN entfernen
+  pinSet: PIN festgelegt. Sensible Clips sind gesperrt.
+  pinChanged: PIN geändert.
+  pinRemoved: PIN entfernt.
+  pinLength: Verwende $1 bis $2 Zeichen.
+  pinMismatch: Die beiden PINs stimmen nicht überein.
+  forgotPin: PIN vergessen?
+  resetConfirm: Klicke erneut, um die PIN zu entfernen und die sensiblen Clips auf allen Geräten zu löschen
+
+sync:
+  button: Synchronisierung
+  now: Klicke, um jetzt zu synchronisieren.
+  done: Synchronisiert.
+  pending:
+    1: 1 Änderung wartet auf die Synchronisierung.
+    n: $1 Änderungen warten auf die Synchronisierung.
+  off: Die Synchronisierung ist in diesem Browser ausgeschaltet, also bleiben Clips auf diesem Gerät.
+
+import:
+  title: Clips importieren
+  hint: Aus einem Clave-Backup oder einem von Swift TODO (jedes To-do wird zum Clip, seine Hashtags zu seinen Tags).
+  pick: Wähle eine Backup-Datei oder ziehe sie hierher
+  picked: $1, wähle eine andere Datei oder ziehe sie hierher
+  invalid: Diese Datei ist kein Backup von Clave oder Swift TODO.
+  foundClave:
+    0: Keine Clips in diesem Clave-Backup.
+    1: 1 Clip in diesem Clave-Backup.
+    n: $1 Clips in diesem Clave-Backup.
+  foundSwiftTodo:
+    0: Keine To-dos in diesem Backup von Swift TODO.
+    1: 1 To-do in diesem Backup von Swift TODO.
+    n: $1 To-dos in diesem Backup von Swift TODO.
+  unreadable:
+    1: 1 Eintrag konnte nicht gelesen werden.
+    n: $1 Einträge konnten nicht gelesen werden.
+  how: Art des Imports
+  merge: Hinzufügen
+  mergeHint: zu den Clips hier, ohne die schon vorhandenen.
+  replace: Ersetzen
+  replaceHint: der Clips hier durch die importierten. Die aktuellen Clips werden gelöscht.
+  go:
+    0: Importieren
+    1: 1 Clip importieren
+    n: $1 Clips importieren
+  replaceConfirm: Klicke erneut, um die aktuellen Clips zu löschen und zu importieren
+  added:
+    0: Nichts importiert.
+    1: 1 Clip importiert.
+    n: $1 Clips importiert.
+  skipped:
+    1: 1 war schon hier.
+    n: $1 waren schon hier.
+  removed:
+    1: 1 Clip gelöscht.
+    n: $1 Clips gelöscht.
+  back: Die Clips sind jetzt in Clave.
+
+tags:
+  placeholder: Tag hinzufügen...
+  add: Tag hinzufügen
+  exists: Tag existiert bereits
+  remove: Tag $1 entfernen

@@ -5,10 +5,12 @@
   import { tryCatch } from "@eoussama/core";
   import { i18n } from "#i18n";
 
+  import { EXPIRY_DAYS } from "../../clips/settings";
   import { isValidPin, PIN_LIMITS } from "../../pin";
   import Button from "../controls/button.svelte";
   import Dropdown from "../controls/dropdown.svelte";
   import Input from "../controls/input.svelte";
+  import Icon from "../icons/icon.svelte";
   import Modal from "./modal.svelte";
 
 
@@ -32,10 +34,36 @@
     theme?: TTheme;
     /** Picks the color scheme. */
     ontheme?: (theme: TTheme) => void;
+    /** How long clips are kept, in days (`null`: for good), and sensitive ones (`null`: as long as the others). */
+    expireDays?: number | null;
+    expireSensitiveDays?: number | null;
+    /** Picks how long clips are kept. */
+    onexpiry?: (days: number | null, sensitiveDays: number | null) => void;
     onclose?: () => void;
   };
 
-  const { pinSet, onsetpin, onremovepin, onresetpin, status = null, onexport, onimport, theme = "system", ontheme, onclose }: TProps = $props();
+  const { pinSet, onsetpin, onremovepin, onresetpin, status = null, onexport, onimport, theme = "system", ontheme, expireDays = null, expireSensitiveDays = null, onexpiry, onclose }: TProps = $props();
+
+  const DAY_LABELS: Record<number, string> = {
+    1: i18n.t("settings.keep1"),
+    7: i18n.t("settings.keep7"),
+    30: i18n.t("settings.keep30"),
+    90: i18n.t("settings.keep90"),
+    365: i18n.t("settings.keep365"),
+  };
+
+  const KEEP_OPTIONS = [{ value: "", label: i18n.t("settings.keepForever") }, ...EXPIRY_DAYS.map(days => ({ value: String(days), label: DAY_LABELS[days]! }))];
+  const KEEP_SENSITIVE_OPTIONS = [{ value: "", label: i18n.t("settings.keepSame") }, ...EXPIRY_DAYS.map(days => ({ value: String(days), label: DAY_LABELS[days]! }))];
+
+  /**
+   * Reads a choice of days.
+   *
+   * @param value The choice.
+   * @returns The days, or `null` for none.
+   */
+  function days(value: string): number | null {
+    return value === "" ? null : Number(value);
+  }
 
   const usedPercent = $derived(status === null ? 0 : Math.round(status.usage.ratio * 100));
 
@@ -158,6 +186,34 @@
     </div>
   </section>
 
+  <section class="settings__section" aria-labelledby="settings-clips">
+    <h3 class="settings__heading" id="settings-clips">{i18n.t("settings.clips")}</h3>
+
+    <p class="settings__hint">{i18n.t("settings.keepHint")}</p>
+
+    <div class="settings__row">
+      <p class="settings__hint">{i18n.t("settings.keep")}</p>
+      <Dropdown
+        required
+        label={i18n.t("settings.keep")}
+        options={KEEP_OPTIONS}
+        value={expireDays === null ? "" : String(expireDays)}
+        onchange={value => onexpiry?.(days(value), expireSensitiveDays)}
+      />
+    </div>
+
+    <div class="settings__row">
+      <p class="settings__hint">{i18n.t("settings.keepSensitive")}</p>
+      <Dropdown
+        required
+        label={i18n.t("settings.keepSensitive")}
+        options={KEEP_SENSITIVE_OPTIONS}
+        value={expireSensitiveDays === null ? "" : String(expireSensitiveDays)}
+        onchange={value => onexpiry?.(expireDays, days(value))}
+      />
+    </div>
+  </section>
+
   {#if status !== null}
     <section class="settings__section" aria-labelledby="settings-sync">
       <h3 class="settings__heading" id="settings-sync">{i18n.t("settings.sync")}</h3>
@@ -167,14 +223,19 @@
       {:else}
         <p class="settings__hint">{i18n.t("settings.syncOn")}</p>
 
-        <div class="settings__meter">
-          <progress max="100" value={usedPercent} aria-label={i18n.t("settings.syncUsage", [usedPercent])}></progress>
-          <span>{i18n.t("settings.syncUsage", [usedPercent])}</span>
-        </div>
+        <div class="settings__usage">
+          <p class="settings__usage-head">
+            <span>{i18n.t("settings.syncSpace")}</span>
+            <span>{i18n.t("settings.syncUsed", [usedPercent])}</span>
+          </p>
 
-        <p class="settings__hint">
-          {i18n.t("settings.syncCounts", [status.synced, status.deviceOnly])}
-        </p>
+          <progress max="100" value={usedPercent} aria-label={i18n.t("settings.syncUsage", [usedPercent])}></progress>
+
+          <ul class="settings__stats">
+            <li><Icon name="cloudDone" />{i18n.t("settings.syncedCount", [status.synced])}</li>
+            <li><Icon name="smartphone" />{i18n.t("settings.deviceCount", [status.deviceOnly])}</li>
+          </ul>
+        </div>
       {/if}
     </section>
   {/if}
@@ -276,6 +337,10 @@
       #{"&"} > p {
         margin: 0;
       }
+
+      #{"&"} > :not(p) {
+        flex-shrink: 0;
+      }
     }
 
     &__buttons {
@@ -288,7 +353,85 @@
       margin-bottom: 8px;
 
       font-size: 12px;
+      line-height: 1.45;
       color: var(--color-text);
+    }
+
+    // How much of the sync space is in use, and where the clips are: a small panel of its own.
+    &__usage {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+
+      margin-top: 10px;
+      padding: 10px 12px;
+
+      border-radius: var(--radius-m);
+      background-color: hsl(var(--color-primary-hsl), var(--l97));
+
+      &-head {
+        display: flex;
+        justify-content: space-between;
+
+        font-size: 11px;
+        color: var(--color-primary-text);
+
+        span:first-child {
+          font-weight: var(--font-weight-bold);
+          color: var(--color-primary-strong);
+        }
+      }
+
+      progress {
+        width: 100%;
+        height: 8px;
+
+        appearance: none;
+        border: none;
+        border-radius: 4px;
+        overflow: hidden;
+
+        background-color: hsl(var(--color-primary-hsl), var(--l90));
+
+        &::-webkit-progress-bar {
+          background-color: hsl(var(--color-primary-hsl), var(--l90));
+        }
+
+        &::-webkit-progress-value {
+          border-radius: 4px;
+          background-color: var(--color-primary);
+        }
+
+        &::-moz-progress-bar {
+          border-radius: 4px;
+          background-color: var(--color-primary);
+        }
+      }
+    }
+
+    &__stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+
+      margin: 0;
+      padding: 0;
+      list-style: none;
+
+      li {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+
+        font-size: 11px;
+        color: var(--color-text);
+
+        :global(svg) {
+          width: 14px;
+          height: 14px;
+          color: var(--color-primary-strong);
+        }
+      }
     }
 
     &__fields {
@@ -298,43 +441,6 @@
 
       :global(.input) {
         display: block;
-      }
-    }
-
-    &__meter {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-
-      margin-bottom: 4px;
-
-      progress {
-        flex: 1;
-        height: 6px;
-
-        appearance: none;
-        border: none;
-        border-radius: 3px;
-        overflow: hidden;
-
-        background-color: hsl(var(--color-primary-hsl), var(--l92));
-
-        &::-webkit-progress-bar {
-          background-color: hsl(var(--color-primary-hsl), var(--l92));
-        }
-
-        &::-webkit-progress-value {
-          background-color: var(--color-primary);
-        }
-
-        &::-moz-progress-bar {
-          background-color: var(--color-primary);
-        }
-      }
-
-      span {
-        font-size: 11px;
-        color: var(--color-primary-text);
       }
     }
 

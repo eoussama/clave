@@ -1,4 +1,8 @@
+import type { TVault } from "../vault";
+
 import { isObject } from "@eoussama/core";
+
+import { isVault } from "../vault";
 
 import { isOneOf, same } from "./values";
 
@@ -18,10 +22,20 @@ export type TTheme = "system" | "light" | "dark";
 
 export const THEMES: ReadonlyArray<TTheme> = ["system", "light", "dark"];
 
+/** How the list is ordered (pinned clips always first). */
+export type TSort = "newest" | "oldest" | "used" | "frequent" | "title" | "custom";
+
+export const SORTS: ReadonlyArray<TSort> = ["newest", "oldest", "used", "frequent", "title", "custom"];
+
+/** How long clips last before they're deleted, in days; pinned clips never are. */
+export const EXPIRY_DAYS: ReadonlyArray<number> = [1, 7, 30, 90, 365];
+
 /** Settings synced across devices. */
 export type TSettings = {
   /** The PIN that guards sensitive clips; `null` when none is set. */
   pin: TPinHash | null;
+  /** What seals sensitive clips while a PIN is set; `null` without one (or set before sealing came). */
+  vault: TVault | null;
   theme: TTheme;
   /**
    * How many times a forgotten PIN was reset. Sensitive clips are stamped with
@@ -29,9 +43,24 @@ export type TSettings = {
    * device, wherever they were kept, and deleted there.
    */
   pinResets: number;
+  sort: TSort;
+  /** Days after which clips that aren't pinned are deleted; `null` keeps them. */
+  expireDays: number | null;
+  /** Days after which sensitive clips that aren't pinned are deleted; `null` keeps them (as long as other clips). */
+  expireSensitiveDays: number | null;
 };
 
-export const DEFAULT_SETTINGS: Readonly<TSettings> = Object.freeze({ pin: null, theme: "system", pinResets: 0 });
+export const DEFAULT_SETTINGS: Readonly<TSettings> = Object.freeze({ pin: null, vault: null, theme: "system", pinResets: 0, sort: "newest", expireDays: null, expireSensitiveDays: null });
+
+/**
+ * Reads a number of days to keep clips for: one of the choices offered, else none.
+ *
+ * @param value A stored value.
+ * @returns The days, or `null`.
+ */
+function readDays(value: unknown): number | null {
+  return typeof value === "number" && EXPIRY_DAYS.includes(value) ? value : null;
+}
 
 /** The storage key of the settings document. */
 export const SETTINGS_KEY = "settings";
@@ -61,8 +90,12 @@ export function parseSettings(value: unknown): TSettings {
 
   return {
     pin: isPinHash(stored.pin) ? stored.pin : null,
+    vault: isVault(stored.vault) ? stored.vault : null,
     theme: isOneOf(THEMES, stored.theme) ? stored.theme : DEFAULT_SETTINGS.theme,
     pinResets: Number.isSafeInteger(stored.pinResets) && (stored.pinResets as number) > 0 ? stored.pinResets as number : 0,
+    sort: isOneOf(SORTS, stored.sort) ? stored.sort : DEFAULT_SETTINGS.sort,
+    expireDays: readDays(stored.expireDays),
+    expireSensitiveDays: readDays(stored.expireSensitiveDays),
   };
 }
 

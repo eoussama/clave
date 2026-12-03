@@ -3,7 +3,7 @@ import type { TBadge, TClipMenuApi, TFieldText, TMenus } from "~/lib/clip-menu";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { BADGE_MS, createClipMenu, menuClip, readField, SAVE_CLIP_MENU, saveFromMenu } from "~/lib/clip-menu";
+import { BADGE_MS, createClipMenus, menuClip, readField, SAVE_CLIP_MENU, saveFromMenu } from "~/lib/clip-menu";
 
 
 
@@ -188,6 +188,12 @@ describe("reading the field right-clicked", () => {
     expect(readField()).toEqual({ text: "s3cret", sensitive: true });
   });
 
+  it("reads nothing when nothing at all has focus", () => {
+    vi.spyOn(document, "activeElement", "get").mockReturnValue(null);
+    expect(readField()).toBeNull();
+    vi.restoreAllMocks();
+  });
+
   it("reads nothing when no field has focus", () => {
     const button = focusField(document.createElement("button"));
 
@@ -206,10 +212,23 @@ describe("the context menu", () => {
       create: vi.fn(() => calls.push("create")),
     };
 
-    await createClipMenu(menus, "Save as Clip");
+    await createClipMenus(menus, { save: "Save as Clip", paste: "Paste a Clip" });
 
     expect(calls).toEqual(["removeAll", "create"]);
     expect(menus.create).toHaveBeenCalledWith({ id: SAVE_CLIP_MENU, title: "Save as Clip", contexts: ["selection", "editable"] });
+  });
+
+  it("offers clips to paste in fields, under their own submenu", async () => {
+    const menus: TMenus = { removeAll: vi.fn(async () => {}), create: vi.fn() };
+
+    await createClipMenus(menus, { save: "Save as Clip", paste: "Paste a Clip" }, [{ id: "clave:paste:a", title: "One" }, { id: "clave:paste:b", title: "Two" }]);
+
+    expect(vi.mocked(menus.create).mock.calls.map(([item]) => item)).toEqual([
+      { id: SAVE_CLIP_MENU, title: "Save as Clip", contexts: ["selection", "editable"] },
+      { id: "clave:paste", title: "Paste a Clip", contexts: ["editable"] },
+      { id: "clave:paste:a", title: "One", contexts: ["editable"], parentId: "clave:paste" },
+      { id: "clave:paste:b", title: "Two", contexts: ["editable"], parentId: "clave:paste" },
+    ]);
   });
 });
 

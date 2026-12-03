@@ -119,7 +119,7 @@ describe("a PIN reset", () => {
     expect(clipKeys(device.sync)).toEqual([`c:${open.id}`]);
     expect(clipKeys(device.local)).toEqual([]);
     expect(device.local.data.get("outbox")).toEqual({});
-    expect(device.sync.data.get("settings")).toEqual({ pin: null, pinResets: 1 });
+    expect(device.sync.data.get("settings")).toEqual({ pin: null, vault: null, pinResets: 1 });
   });
 
   it("deletes the sensitive clips another device kept to itself or hadn't synced yet, once it hears of the reset", async () => {

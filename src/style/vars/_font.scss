@@ -1,4 +1,5 @@
-$font-primary: "Open Sans";
+// Letters Open Sans lacks (Arabic, say) come from the system's own sans-serif.
+$font-primary: "Open Sans", system-ui, sans-serif;
 
 $font-weight-bold: 700;
 $font-weight-light: 300;

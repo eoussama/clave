@@ -45,6 +45,8 @@ $dark-steps: (
   --kind-email-hsl: 231, 38%;
   --kind-number-hsl: 152, 38%;
   --kind-password-hsl: 38, 80%;
+  --kind-code-hsl: 268, 36%;
+  --kind-snippet-hsl: 186, 48%;
   --kind-text-hsl: 200, 14%;
 
   @if $scheme == light {

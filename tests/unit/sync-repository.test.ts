@@ -655,6 +655,9 @@ describe("subscribe", () => {
 
 describe("browser wiring", () => {
   it("creates a repository on the browser's storage areas", async () => {
+    // A clean browser: writes logged by tests before (in the write budget) would hold this flush back.
+    fakeBrowser.reset();
+
     const repository = createClipRepository();
 
     await repository.add(fields("Real"));

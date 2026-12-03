@@ -77,8 +77,15 @@
           onupdate={async (id, fields) => {
             clips = clips.map(clip => (clip.id === id ? { ...clip, ...fields, updatedAt: Date.now() } : clip));
           }}
-          ondelete={async (id) => {
-            clips = clips.filter(clip => clip.id !== id);
+          ondelete={async (ids) => {
+            const removed = clips.filter(clip => ids.includes(clip.id));
+
+            clips = clips.filter(clip => !ids.includes(clip.id));
+
+            return removed;
+          }}
+          onrestore={async (removed) => {
+            clips = [...clips, ...removed];
           }}
           oncopy={() => {}}
           onunlock={async (pin) => {

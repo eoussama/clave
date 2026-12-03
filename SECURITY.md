@@ -24,6 +24,7 @@ Clave keeps clips in the browser's extension storage and has no servers of its o
 
 - Content from a clip, a backup file or a page's selected text being run as code, or shown as HTML.
 - Sensitive clips being shown, copied or exported without the PIN.
+- Sensitive clips readable in storage while a PIN is set, or the PIN or the key that opens them stored anywhere but in memory while unlocked.
 - Anything Clave sends off the device. It never should.
 
-The PIN is a privacy screen, not encryption: someone with access to the browser's storage can read every clip. That is documented in the [privacy policy](PRIVACY.md) and not a vulnerability in itself.
+Sensitive clips are encrypted once a PIN is set; other clips are stored as they are, by design, as the [privacy policy](PRIVACY.md) says. A PIN as short as four digits can be guessed, given a copy of the browser's storage and enough time: each guess is slowed down, not prevented.

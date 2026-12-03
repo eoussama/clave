@@ -8,6 +8,7 @@
   import { ripple } from "../../../actions/ripple";
   import { detectKind } from "../../../clips/detect";
   import { maskContent } from "../../../clips/model";
+  import { isRtl } from "../../../direction";
   import { scrollBehavior } from "../../../motion";
   import { formatAge } from "../../../time";
   import Button from "../../controls/button.svelte";
@@ -28,13 +29,68 @@
     onreveal?: () => Promise<boolean>;
     /** Brings the row into view and flashes it, for a clip just saved. */
     highlighted?: boolean;
+    /** Clips are being picked: a click picks this one, rather than copying it. */
+    selecting?: boolean;
+    /** Picked, among the clips being picked. */
+    selected?: boolean;
+    /** Called to pick it or leave it out (a click while picking, or Ctrl/⌘ + click). */
+    ontoggle?: (clip: TClip) => void;
+    /** It can be moved by dragging its tile. */
+    draggable?: boolean;
+    /** Called to open its menu, where it should open (a right-click, or the menu key). */
+    oncontext?: (clip: TClip, x: number, y: number) => void;
   };
 
-  const { clip, onview, oncopy, onreveal, highlighted = false }: TProps = $props();
+  const { clip, onview, oncopy, onreveal, highlighted = false, selecting = false, selected = false, ontoggle, draggable = false, oncontext }: TProps = $props();
 
   let visible = $state(false);
   let copied = $state(false);
   let element = $state<HTMLElement>();
+
+  /**
+   * A click on the row: picks it while picking (or with Ctrl/⌘), else copies it.
+   *
+   * @param event The click.
+   */
+  function onMainClick(event: MouseEvent): void {
+    if (selecting || event.ctrlKey || event.metaKey) {
+      ontoggle?.(clip);
+
+      return;
+    }
+
+    void onCopy();
+  }
+
+  // A right-click anywhere on the row (its buttons too) opens its menu; the menu key, on its focused button.
+  $effect(() => {
+    const row = element;
+
+    row?.addEventListener("contextmenu", onContextMenu);
+
+    return () => row?.removeEventListener("contextmenu", onContextMenu);
+  });
+
+  /**
+   * Opens the row's menu: where the pointer is, or by the row from the keyboard.
+   *
+   * @param event The right-click, or the menu key.
+   */
+  function onContextMenu(event: MouseEvent): void {
+    if (oncontext === undefined) {
+      return;
+    }
+
+    event.preventDefault();
+
+    const box = element!.getBoundingClientRect();
+    const fromKeyboard = event.clientX === 0 && event.clientY === 0;
+
+    const inset = isRtl(element!) ? box.right - 40 : box.left + 40;
+
+    oncontext(clip, fromKeyboard ? inset : event.clientX, fromKeyboard ? box.bottom - 8 : event.clientY);
+  }
+
 
   $effect(() => {
     if (highlighted) {
@@ -51,6 +107,9 @@
     link: "link",
     number: "numbers",
     password: "key",
+    color: "palette",
+    code: "code",
+    snippet: "bolt",
     text: "subject",
     locked: "lock",
   };
@@ -111,22 +170,39 @@
   class="clip"
   class:clip--sensitive={clip.sensitive}
   class:clip--highlighted={highlighted}
+  class:clip--selected={selected}
+  class:clip--pinned={clip.pinned}
   transition:fade|global={{ duration: 150 }}
 >
   <button
     type="button"
     class="clip__main"
     aria-describedby="clip-hint-{clip.id}"
+    aria-pressed={selecting ? selected : undefined}
     use:ripple={{ color: "rgba(var(--color-primary-rgb), 0.1)" }}
-    onclick={() => void onCopy()}
+    onclick={onMainClick}
   >
-    <span class="clip__badge clip__badge--{kind}" aria-hidden="true">
-      <Icon name={KIND_ICONS[kind]} />
+    <span
+      class={`clip__badge clip__badge--${selecting ? "select" : kind}`}
+      class:clip__badge--grab={draggable && !selecting}
+      style:--swatch={kind === "color" && !selecting ? clip.content.trim() : undefined}
+      aria-hidden="true"
+    >
+      {#if kind !== "color" || selecting}
+        <Icon name={selecting ? (selected ? "checkBox" : "checkBoxBlank") : KIND_ICONS[kind]} />
+      {/if}
     </span>
 
     <span class="clip__info">
-      {#if clip.title.length > 0 || clip.tags.length > 0 || clip.location === "device"}
+      {#if clip.title.length > 0 || clip.tags.length > 0 || clip.location === "device" || clip.pinned}
         <span class="clip__head">
+          {#if clip.pinned}
+            <span class="clip__pin" title={i18n.t("item.pinned")}>
+              <Icon name="pushPin" />
+              <span class="sr-only">{i18n.t("item.pinned")}</span>
+            </span>
+          {/if}
+
           {#if clip.location === "device"}
             <span class="clip__device" title={i18n.t("item.deviceOnly")}>
               <Icon name="smartphone" />
@@ -135,11 +211,11 @@
           {/if}
 
           {#if clip.title.length > 0}
-            <span class="clip__title">{clip.title}</span>
+            <span class="clip__title"><bdi>{clip.title}</bdi></span>
           {/if}
 
           {#each clip.tags.slice(0, SHOWN_TAGS) as tag (tag)}
-            <span class="clip__tag">{tag}</span>
+            <span class="clip__tag"><bdi>{tag}</bdi></span>
           {/each}
 
           {#if clip.tags.length > SHOWN_TAGS}
@@ -148,7 +224,7 @@
         </span>
       {/if}
 
-      <span class="clip__content" class:clip__content--hidden={clip.sensitive && !visible} aria-hidden={clip.sensitive && !visible}>{content}</span>
+      <span class="clip__content" class:clip__content--hidden={clip.sensitive && !visible} class:clip__content--code={kind === "code"} aria-hidden={clip.sensitive && !visible}><bdi>{content}</bdi></span>
 
       {#if clip.sensitive && !visible}
         <span class="sr-only">{i18n.t("item.hiddenContent")}</span>
@@ -157,7 +233,7 @@
   </button>
 
   <!-- What a click on the row does, told to screen readers along with the row. -->
-  <span id="clip-hint-{clip.id}" class="sr-only">{i18n.t("item.clickToCopy")}</span>
+  <span id="clip-hint-{clip.id}" class="sr-only">{i18n.t(selecting ? "item.clickToSelect" : "item.clickToCopy")}</span>
 
   <time class="clip__age" datetime={new Date(clip.createdAt).toISOString()} aria-hidden="true">{age}</time>
 
@@ -284,6 +360,33 @@
       &--locked {
         --kind-hsl: var(--kind-password-hsl);
       }
+
+      &--code {
+        --kind-hsl: var(--kind-code-hsl);
+      }
+
+      &--snippet {
+        --kind-hsl: var(--kind-snippet-hsl);
+      }
+
+      // A color shows itself, on a checkered ground for any transparency.
+      &--color {
+        border: 1px solid var(--card-border);
+        background:
+          linear-gradient(var(--swatch), var(--swatch)),
+          repeating-conic-gradient(#ccc 0 25%, #fff 0 50%) 0 0 / 8px 8px;
+      }
+
+      // Picking clips: the tile becomes a check box.
+      &--select {
+        --kind-hsl: var(--color-primary-hsl);
+      }
+
+      // Dragged by its tile, in an order the user can change.
+      &--grab {
+        cursor: grab;
+        touch-action: none;
+      }
     }
 
     &__info {
@@ -320,7 +423,8 @@
       font-family: var(--font-family-primary);
     }
 
-    &__device {
+    &__device,
+    &__pin {
       display: inline-flex;
       flex-shrink: 0;
 
@@ -328,6 +432,11 @@
       height: 12px;
 
       color: var(--color-primary-text);
+    }
+
+    &__pin {
+      color: var(--color-primary-strong);
+      rotate: 30deg;
     }
 
     &__tag {
@@ -351,6 +460,11 @@
     }
 
     &__content {
+      &--code {
+        font-size: 12px;
+        font-family: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+      }
+
       width: 100%;
       overflow: hidden;
       white-space: nowrap;
@@ -365,7 +479,7 @@
     &__age {
       position: absolute;
       top: 50%;
-      right: var(--spacing-padding);
+      inset-inline-end: var(--spacing-padding);
 
       pointer-events: none;
       transform: translateY(-50%);
@@ -382,7 +496,7 @@
       align-items: center;
       gap: var(--spacing-padding);
 
-      padding-right: var(--spacing-padding);
+      padding-inline-end: var(--spacing-padding);
 
       opacity: 0;
 
@@ -427,6 +541,10 @@
 
     &--highlighted {
       animation: clip-highlight 1.6s ease-out;
+    }
+
+    &--selected {
+      background-color: hsl(var(--color-primary-hsl), var(--l95));
     }
 
     @keyframes clip-highlight {

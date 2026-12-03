@@ -1,3 +1,9 @@
+// A spring letting go: quickly there, a little past the mark, then back to rest. The curve of
+// springOut in src/lib/motion.ts, sampled.
+:root {
+  --ease-spring: linear(0, 0.44, 0.78, 0.982, 1.069, 1.084, 1.066, 1.04, 1.018, 1.004, 0.997, 0.995, 0.996, 0.997, 0.999, 0.999, 1, 1, 1, 1, 1);
+}
+
 // With reduced motion asked for, everything animated ends at once: here, the CSS animations and
 // transitions (the shine, the ripple, the highlight of a clip just saved, the loader); Svelte's
 // transitions (the overlay, the dialogs' morph, fades and slides) run as Web Animations, which this

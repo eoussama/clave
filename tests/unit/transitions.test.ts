@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { crossfade, fade, fly, slide, still } from "~/lib/components/transitions";
+import { crossfade, fade, flip, fly, slide, still } from "~/lib/components/transitions";
 
 
 
@@ -65,6 +65,19 @@ describe("transitions", () => {
       expect(outro()).toMatchObject(reduce ? { delay: 0, duration: 0 } : { delay: 30, duration: 240 });
       expect(send(element(), { key: "alone" })()).toMatchObject(reduce ? { delay: 0, duration: 0 } : { delay: 10, duration: 150 });
     }
+  });
+
+  it("moves rows to their new spots in time, or at once", () => {
+    const from = { left: 0, top: 0, width: 10, height: 10 } as DOMRect;
+    const to = { left: 0, top: 50, width: 10, height: 10 } as DOMRect;
+
+    for (const reduce of [false, true]) {
+      stubMotion(reduce);
+      expect(flip(element(), { from, to }, { duration: 200 }).duration).toBe(reduce ? 0 : 200);
+    }
+
+    stubMotion(false);
+    expect(flip(element(), { from, to })).toHaveProperty("css");
   });
 
   it("does without a fallback", () => {
