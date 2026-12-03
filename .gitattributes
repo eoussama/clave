@@ -5,3 +5,9 @@
 *.zip binary
 *.woff binary
 *.woff2 binary
+
+# GitHub's language bar counts what the extension and its site are written in (Svelte, then TypeScript),
+# not the tests or the settings of the tools that build and show them.
+tests/** linguist-detectable=false
+config/** linguist-detectable=false
+.storybook/** linguist-detectable=false
