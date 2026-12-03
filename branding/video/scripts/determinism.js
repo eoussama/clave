@@ -64,7 +64,46 @@ function compare(a, b) {
   return { count, max };
 }
 
-let failed = 0;
+/**
+ * Tweens that change the same property of the same thing at the same time: which wins depends on how
+ * the time was reached, so there must be none.
+ *
+ * @returns {Array<string>} Each clash.
+ */
+function overlaps() {
+  const skip = new Set(["duration", "ease", "delay", "stagger", "immediateRender", "lazy", "overwrite", "parent", "runBackwards", "startAt", "data", "id"]);
+  const seen = new Map();
+  const clashes = [];
+
+  for (const tween of window.trailer.timeline.getChildren(true, true, false).filter(child => child.duration() > 0)) {
+    const start = tween.startTime();
+    const end = start + tween.duration();
+
+    for (const target of tween.targets()) {
+      const list = seen.get(target) ?? [];
+
+      seen.set(target, list);
+
+      for (const key of Object.keys(tween.vars).filter(name => !skip.has(name))) {
+        for (const other of list.filter(entry => entry.key === key && entry.start < end - 1e-6 && start < entry.end - 1e-6)) {
+          clashes.push(`${key} of ${target.el?.className ?? target.className ?? "the camera"}: ${other.start.toFixed(2)} to ${other.end.toFixed(2)} s, and ${start.toFixed(2)} to ${end.toFixed(2)} s`);
+        }
+
+        list.push({ key, start, end });
+      }
+    }
+  }
+
+  return clashes;
+}
+
+const clashes = await fresh.evaluate(overlaps);
+
+for (const clash of clashes) {
+  log(`Overlapping tweens: ${clash}`);
+}
+
+let failed = clashes.length;
 
 for (const t of times) {
   // A cold jump: a page just loaded (at 0) seeks straight to it, as each render worker starts.
