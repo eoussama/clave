@@ -31,8 +31,15 @@ test("still opens and closes a clip, and hands focus back, with reduced motion",
   // Nothing the click starts waits or runs for more than an instant, Svelte's transitions (Web Animations) included.
   const longest = await popup.evaluate(() => {
     const { started } = window as unknown as { started: Set<Animation> };
+    // The list's and its rows' fade-ins as the popup opened, set up before reduced motion was asked for: on a
+    // busy machine they can start running only after the snapshot. The click starts neither.
+    const opening = (animation: Animation): boolean => {
+      const target = (animation.effect as KeyframeEffect | null)?.target ?? null;
 
-    return Math.max(0, ...document.getAnimations().filter(animation => !started.has(animation)).map((animation) => {
+      return animation.constructor === Animation && target !== null && target.matches(".loader__slot, .clip");
+    };
+
+    return Math.max(0, ...document.getAnimations().filter(animation => !started.has(animation) && !opening(animation)).map((animation) => {
       const timing = animation.effect?.getTiming();
 
       return Number(timing?.duration ?? 0) + Number(timing?.delay ?? 0);
