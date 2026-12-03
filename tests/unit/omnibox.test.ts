@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { escapeMarkup, OMNIBOX_LIMIT, OMNIBOX_REQUEST, omniboxRequest, suggestClips, takeOmniboxRequest } from "~/lib/omnibox";
 import { makeClip } from "~/stories/fixtures";
@@ -54,5 +54,22 @@ describe("the address bar", () => {
       await session.set({ [OMNIBOX_REQUEST]: broken });
       expect(await takeOmniboxRequest(session, 1)).toBeNull();
     }
+  });
+});
+
+describe("the address bar's edge cases", () => {
+  it("shows a clip on one line, its runs of white space as one, and nothing around it", () => {
+    const clips = [makeClip({ id: "a", title: "", content: "  one \n\n two\t\tthree  " })];
+
+    expect(suggestClips(clips, "one", false)).toEqual([{ content: "clip:a", description: "one two three" }]);
+  });
+
+  it("leaves its request under the omnibox key, and touches nothing when there's none", async () => {
+    const session = memoryArea("session");
+    const remove = vi.spyOn(session, "remove");
+
+    expect(OMNIBOX_REQUEST).toBe("omnibox");
+    expect(await takeOmniboxRequest(session, 0)).toBeNull();
+    expect(remove).not.toHaveBeenCalled();
   });
 });

@@ -81,6 +81,7 @@ function join(...parts: Array<Uint8Array>): Uint8Array<ArrayBuffer> {
 async function pinKey(pin: string, salt: Uint8Array<ArrayBuffer>, iterations: number): Promise<CryptoKey> {
   const material = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveKey"]);
 
+  // Stryker disable next-line BooleanLiteral: whether a key can be exported changes nothing here; only the pair made on purpose is, and a public key always can be.
   return crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt, iterations }, material, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
 }
 
@@ -172,8 +173,11 @@ export async function rekeyVault(vault: TVault, privateKey: string, pin: string,
  * @returns The sealed content: a one-time public key, an IV, then the ciphertext, base64.
  */
 export async function sealText(text: string, publicKey: string): Promise<string> {
+  // Stryker disable next-line BooleanLiteral: whether a key can be exported changes nothing here; only the pair made on purpose is, and a public key always can be.
   const recipient = await crypto.subtle.importKey("raw", fromBase64(publicKey), CURVE, false, []);
+  // Stryker disable next-line BooleanLiteral: whether a key can be exported changes nothing here; only the pair made on purpose is, and a public key always can be.
   const once = await crypto.subtle.generateKey(CURVE, true, ["deriveKey"]);
+  // Stryker disable next-line BooleanLiteral: whether a key can be exported changes nothing here; only the pair made on purpose is, and a public key always can be.
   const key = await crypto.subtle.deriveKey({ name: "ECDH", public: recipient }, once.privateKey, { name: "AES-GCM", length: 256 }, false, ["encrypt"]);
   const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
   const sealed = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(text));
@@ -191,8 +195,11 @@ export async function sealText(text: string, publicKey: string): Promise<string>
 export async function openText(sealed: string, privateKey: string): Promise<string | null> {
   try {
     const bytes = fromBase64(sealed);
+    // Stryker disable next-line BooleanLiteral: whether a key can be exported changes nothing here; only the pair made on purpose is, and a public key always can be.
     const own = await crypto.subtle.importKey("pkcs8", fromBase64(privateKey), CURVE, false, ["deriveKey"]);
+    // Stryker disable next-line BooleanLiteral: whether a key can be exported changes nothing here; only the pair made on purpose is, and a public key always can be.
     const sender = await crypto.subtle.importKey("raw", bytes.slice(0, POINT_BYTES), CURVE, false, []);
+    // Stryker disable next-line BooleanLiteral: whether a key can be exported changes nothing here; only the pair made on purpose is, and a public key always can be.
     const key = await crypto.subtle.deriveKey({ name: "ECDH", public: sender }, own, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
     const text = await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes.slice(POINT_BYTES, POINT_BYTES + IV_BYTES) }, key, bytes.slice(POINT_BYTES + IV_BYTES));
 

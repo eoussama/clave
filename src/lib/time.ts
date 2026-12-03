@@ -19,9 +19,11 @@ const formats = new Map<string, Intl.DateTimeFormat | Intl.NumberFormat>();
  * @returns The formatter.
  */
 function dateFormat(locale: string | undefined, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  // Stryker disable next-line StringLiteral: the kind only keeps the keys of both formatters apart, which their other parts do too.
   const key = JSON.stringify(["date", locale, options]);
   const format = formats.get(key) ?? new Intl.DateTimeFormat(locale, options);
 
+  // Stryker disable next-line CallExpression: kept only to save making it again.
   formats.set(key, format);
 
   return format as Intl.DateTimeFormat;
@@ -49,9 +51,11 @@ const MINUTE = 60_000;
  * @returns The count with its unit.
  */
 function compact(value: number, unit: "minute" | "hour" | "day", locale: string | undefined): string {
+  // Stryker disable next-line StringLiteral: the kind only keeps the keys of both formatters apart, which their other parts do too.
   const key = JSON.stringify(["unit", locale, unit]);
   const format = formats.get(key) ?? new Intl.NumberFormat(locale, { style: "unit", unit, unitDisplay: "narrow" });
 
+  // Stryker disable next-line CallExpression: kept only to save making it again.
   formats.set(key, format);
 
   return format.format(value);

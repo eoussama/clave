@@ -329,3 +329,82 @@ describe("sealing sensitive clips in the store", () => {
     expect(store.clips[0]).toEqual(expect.objectContaining({ content: "", sealed: expect.any(String) }));
   });
 });
+
+describe("sealing's edge cases", () => {
+  it("normalizes a sealed clip's title and tags as it keeps its seal", async () => {
+    const { device } = await sealedDevice();
+    const clip = await device.repository.add(fields("Secret", { sensitive: true }));
+
+    await device.repository.update(clip.id, { title: "  Named  ", tags: ["Work", "work"] });
+    expect(await recordOf(device, clip.id)).toEqual(expect.objectContaining({ t: "Named", g: ["work"], b: "" }));
+  });
+
+  it("seals only what is held in the clear, and opens only what is sealed", async () => {
+    const { device, vault, key } = await sealedDevice();
+    const sealed = await device.repository.add(fields("Sealed", { sensitive: true }));
+    const seal = (await recordOf(device, sealed.id)).e;
+
+    // Held in the clear from before the vault, as a device without it would have saved it.
+    await device.sync.set({ "c:plainsecret": { b: "Plain secret", c: 1, u: 1, s: 1 }, "c:public": { b: "Public", c: 1, u: 1 } });
+    await device.repository.sealAll();
+
+    expect((await recordOf(device, sealed.id)).e).toBe(seal);
+    expect(await openText((await recordOf(device, "plainsecret")).e!, key)).toBe("Plain secret");
+    expect(await recordOf(device, "public")).toEqual({ b: "Public", c: 1, u: 1 });
+
+    const open = vi.fn(async (text: string) => openText(text, key));
+
+    await device.sync.set({ "c:public2": { b: "Public 2", c: 2, u: 2 } });
+    await device.repository.unsealAll(open);
+
+    expect(open).toHaveBeenCalledTimes(2);
+    expect(await recordOf(device, "public2")).toEqual({ b: "Public 2", c: 2, u: 2 });
+    expect(vault.publicKey).toEqual(expect.any(String));
+  });
+
+  it("forgets the key once locked: a reload keeps sealed clips shut, and plain ones as they are", async () => {
+    const device = createDevice();
+    const store = new ClipStore(device.repository, { session: device.session, now: () => 0, pinIterations: 2 });
+
+    await store.start();
+    await store.add(fields("Public"));
+    await store.add(fields("Secret", { sensitive: true }));
+    await store.setPin("1234");
+    await store.unlock("1234");
+    await store.lock();
+
+    expect(store.clips.map(item => item.content).sort()).toEqual(["", "Public"]);
+
+    await store.refresh();
+    expect(store.clips.map(item => item.content).sort()).toEqual(["", "Public"]);
+  });
+
+  it("keeps a sealed clip's seal through a title change, and gives back the content of the clip asked", async () => {
+    const device = createDevice();
+    const store = new ClipStore(device.repository, { session: device.session, now: () => 0, pinIterations: 2 });
+
+    await store.start();
+
+    const first = await store.add(fields("First", { sensitive: true }));
+    const second = await store.add(fields("Second", { sensitive: true }));
+
+    await store.setPin("1234");
+    await store.unlock("1234");
+
+    const seal = (await recordOf(device, first.id)).e;
+
+    await store.update(first.id, { title: "Named" });
+    expect((await recordOf(device, first.id)).e).toBe(seal);
+
+    await store.update(first.id, { sensitive: false });
+    expect(await recordOf(device, first.id)).toEqual(expect.objectContaining({ b: "First" }));
+    expect(store.clips.find(item => item.id === second.id)?.content).toBe("Second");
+  });
+
+  it("says a clip that's gone is gone", async () => {
+    const store = new ClipStore(createDevice().repository);
+
+    await store.start();
+    await expect(store.update("missing", { sensitive: false })).rejects.toEqual(new ClipError("not-found"));
+  });
+});
