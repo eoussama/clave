@@ -38,8 +38,8 @@
     font-size: 11px;
     text-align: center;
 
-    background-color: transparent;
-    border-top: 1px solid var(--card-border);
+    // A faint tint of the accent sets it apart from the clips, on either scheme.
+    background-color: rgba(var(--color-primary-rgb), 0.06);
 
     transition-duration: 0.2s;
     transition-property: background-color;
@@ -53,7 +53,7 @@
     }
 
     &:hover {
-      background-color: hsl(var(--color-primary-hsl), var(--l93));
+      background-color: rgba(var(--color-primary-rgb), 0.12);
     }
   }
 </style>
