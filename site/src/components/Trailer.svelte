@@ -7,7 +7,8 @@
   let playing = $state(false);
   let player = $state<HTMLIFrameElement | null>(null);
 
-  const poster = TRAILER.poster ? "/trailer-poster.png" : "/og.png";
+  // The trailer's own poster, else the site's link preview.
+  const poster = TRAILER.poster ?? "/og.png";
 
   // The poster had focus; the player that replaces it takes it.
   $effect(() => {
@@ -36,7 +37,7 @@
     <div class="page">
       <div class="head head--center">
         <p class="eyebrow">See it in action</p>
-        <h2 id="trailer-title" class="title">Thirty seconds of Clave</h2>
+        <h2 id="trailer-title" class="title">Clave, in under a minute</h2>
       </div>
 
       <div class="frame" data-reveal>

@@ -1,11 +1,10 @@
 import type { TIconName } from "./icons";
+import type { SHOTS } from "./shots";
 
 
 
-// Everything the home page says about Clave, in one place.
-//
-// Lines marked "NEW" market features added to Clave in December 2026: check
-// each one shipped (and still works as described) before publishing.
+// Everything the home page says about Clave, in one place. README.md's
+// "Description" is the source of truth for what Clave does.
 
 export type TKind = "link" | "email" | "number" | "password" | "text";
 
@@ -13,10 +12,12 @@ export type TStory = {
   id: string;
   eyebrow: string;
   title: string;
+  /** May hold <kbd> and <b>; written here, never from outside. */
   body: string;
+  /** May hold <kbd>; written here, never from outside. */
   points: ReadonlyArray<string>;
   /** The showcase scene shown with it (see shots.ts). */
-  shot: "home" | "search" | "create" | "detail" | "pin" | "settings" | "shortcuts";
+  shot: keyof typeof SHOTS;
   alt: string;
 };
 
@@ -24,75 +25,81 @@ export type TExtra = {
   icon: TIconName;
   kind: TKind;
   title: string;
+  /** May hold <kbd>; written here, never from outside. */
   body: string;
 };
 
 export type TQuestion = {
   question: string;
-  /** May hold the HTML of a link or a key; written here, never from outside. */
+  /** May hold the HTML of a link, a key or bold text; written here, never from outside. */
   answer: string;
 };
+
+/** The languages the popup speaks, each in its own words. */
+export const LANGUAGES: ReadonlyArray<{ code: string; name: string; dir?: "rtl" }> = [
+  { code: "en", name: "English" },
+  { code: "fr", name: "Français" },
+  { code: "es", name: "Español" },
+  { code: "de", name: "Deutsch" },
+  { code: "it", name: "Italiano" },
+  { code: "pt-BR", name: "Português (Brasil)" },
+  { code: "ar", name: "العربية", dir: "rtl" },
+];
 
 /** The main features, each with a screenshot, alternating sides. */
 export const STORIES: ReadonlyArray<TStory> = [
   {
-    id: "save",
-    eyebrow: "Save",
-    title: "Save it once. It's there when you need it.",
-    body: "Press <kbd>Ctrl</kbd>+<kbd>V</kbd> in the popup to keep what you just copied, or write a clip with a title and tags. On any page, right-click selected text or a field and pick <b>Save as Clip</b>; a password field's clip is saved as sensitive.",
+    id: "copy",
+    eyebrow: "Copy",
+    title: "One click to copy. Any way you need it.",
+    body: "Click a clip and it's on your clipboard. Right-click it, or press the menu key, to copy it trimmed, on one line, in UPPERCASE or lowercase, in Title Case, or as pretty JSON.",
     points: [
-      "Ctrl+V in the popup saves what you copied",
-      "Save as Clip from any page's right-click menu",
-      // NEW
-      "Snippets with placeholders: today's date, fill-in fields",
-      // NEW
-      "No duplicates: the same text is kept once",
+      "A click on a clip copies it",
+      "Six ways to copy it as something else",
+      "Saving the same text again brings it back to the top",
+      "<kbd>Ctrl</kbd>+<kbd>V</kbd> in the popup saves what you just copied",
     ],
-    shot: "create",
-    alt: "Clave's Create Clip form, with a title, a link as its content, and the tag it was given",
+    shot: "menu",
+    alt: "A clip's menu open on an address, with Copy as showing One line, UPPERCASE, lowercase and Title Case",
   },
   {
-    id: "find",
-    eyebrow: "Find",
-    title: "Find any clip in a keystroke.",
-    body: "Press <kbd>/</kbd> and type: titles, tags and content are searched as you go. Links, emails, numbers and passwords are tagged as they're saved, so you can tell them apart at a glance. Click a clip to copy it back.",
-    points: [
-      "Instant search across titles, tags and content",
-      "Links, emails, numbers and passwords tagged for you",
-      // NEW
-      "Smart previews of links, colors and code",
-      // NEW
-      "Search from the address bar: type clave, then a space",
-    ],
-    shot: "search",
-    alt: "Clave's popup searching for “dev”, showing the two clips tagged dev",
-  },
-  {
-    // NEW: the whole story.
     id: "organize",
     eyebrow: "Organize",
     title: "Your clips, in your order.",
-    body: "Pin the clips you reach for to the top. Sort by newest, most used or recently used, or drag them where you want them. Right-click a clip for everything it can do, select several at once, and undo a delete you didn't mean.",
+    body: "Pin the clips you reach for to the top. Sort by newest, oldest, recently used, most used or title, or drag clips where you want them. Select a few to copy, pin, export or delete them at once.",
     points: [
-      "Pin to the top, sort, or drag and drop",
-      "A right-click menu on every clip",
-      "Select several clips at once",
-      "Undo after a delete",
+      "Pinned clips always stay on top",
+      "Drag to reorder, or press <kbd>Alt</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd>",
+      "Work on several clips at once",
+      "Deleted the wrong one? Undo puts it back",
     ],
-    shot: "home",
-    alt: "Clave's popup with seven clips: a link, an email address, a hidden password, a card number, a reply template, a command and an address",
+    shot: "sort",
+    alt: "Clave's Order menu: newest first, oldest first, recently used, most used, by title and my order",
+  },
+  {
+    id: "snippets",
+    eyebrow: "Snippets",
+    title: "Snippets that fill themselves in.",
+    body: "Write <b>{date}</b>, <b>{time}</b> or <b>{datetime}</b> in a clip and Clave puts in the moment you copy it. Add a field like <b>{?Name}</b> and it asks for it first. Then right-click any field on a page and pick <b>Paste a Clip</b> to drop it right in.",
+    points: [
+      "Dates and times filled in as you copy",
+      "Fill-in fields, asked for in a small form",
+      "Paste a Clip puts a clip into any page's field",
+      "Save as Clip keeps what you select on any page",
+    ],
+    shot: "snippet",
+    alt: "The Fill In form for a status update snippet: the name Ada typed in, and the message with today's date",
   },
   {
     id: "secure",
     eyebrow: "Protect",
-    title: "Secrets stay secret.",
-    body: "Mark a clip as sensitive and it stays out of sight, behind a PIN of your own. Clave never stores the PIN itself, only a slow salted hash of it, and the clip is encrypted with it. Enter it once, and sensitive clips stay unlocked for 15 minutes.",
+    title: "Secrets stay secret. Really.",
+    body: "Mark a clip as sensitive and set a PIN: the clip is encrypted, in storage and in sync, with a key that only your PIN opens. Clave never stores the PIN itself, and once you enter it, sensitive clips stay open for 15 minutes.",
     points: [
-      "Hidden on screen, shown only with your PIN",
-      // NEW
-      "Encrypted with your PIN, not just hidden",
-      "The PIN is never stored, only a PBKDF2 hash",
-      "Locks again after 15 minutes",
+      "Encrypted with AES-256-GCM, unlocked by your PIN",
+      "The PIN is never stored, only a slow salted hash",
+      "Locks itself again after 15 minutes",
+      "Never offered to pages, and only titled in the address bar",
     ],
     shot: "pin",
     alt: "Clave asking for the PIN before a sensitive clip is copied",
@@ -101,34 +108,29 @@ export const STORIES: ReadonlyArray<TStory> = [
     id: "sync",
     eyebrow: "Sync",
     title: "On all your devices. Nowhere else.",
-    body: "Clips sync through your browser's own account, the one you're already signed in to. There's no sign-up, no server of ours and no tracking. A clip too big for sync, or meant for one device, stays on the device, and backups are a click away.",
+    body: "Clips sync through your browser's own account, the one you're already signed in to. There's no sign-up, no server of ours and no tracking. Old clips can tidy themselves away, and backups are a click away.",
     points: [
       "Synced by your browser, across your devices",
+      "Auto-delete after a day, a week, a month or a year",
       "Keep any clip on this device only",
       "JSON backups to export and import (Swift TODO's too)",
-      "Works on Firefox and Edge for Android",
     ],
     shot: "settings",
-    alt: "Clave's settings: appearance, how much of the sync space is used, backups and the PIN",
+    alt: "Clave's settings: the color scheme, how long clips are kept, and how much of the sync space is used",
   },
 ];
 
 /** The smaller things, in a grid. */
 export const EXTRAS: ReadonlyArray<TExtra> = [
-  // NEW
-  { icon: "subject", kind: "text", title: "Copy, transformed", body: "Copy a clip in UPPERCASE, lowercase, trimmed, or as JSON." },
-  // NEW
-  { icon: "qrCode", kind: "email", title: "To your phone", body: "Show a clip as a QR code and scan it, no cable or account needed." },
-  // NEW
-  { icon: "contentPaste", kind: "link", title: "Paste anywhere", body: "Paste a clip into any page's field from its right-click menu." },
-  // NEW
-  { icon: "schedule", kind: "password", title: "Clips that expire", body: "Let the clips you only need for a while delete themselves." },
-  { icon: "keyboard", kind: "link", title: "Keyboard first", body: "Every action has a key, and <kbd>?</kbd> lists them all." },
+  { icon: "qrCode", kind: "email", title: "To your phone", body: "Show a clip as a QR code, drawn on your device, and scan it." },
+  { icon: "search", kind: "link", title: "From the address bar", body: "Type <kbd>clave</kbd> and a space to search your clips there." },
+  { icon: "label", kind: "number", title: "Knows what it holds", body: "Links, emails, colors, code, numbers, passwords and snippets each get their own tile." },
+  { icon: "schedule", kind: "password", title: "Tidies itself", body: "Old clips can go on their own. Pinned ones always stay." },
+  { icon: "fileDownload", kind: "text", title: "Backups", body: "Export every clip to a file, and import it in any browser." },
   { icon: "darkMode", kind: "email", title: "Light and dark", body: "Follows your system, or the scheme you pick." },
-  // NEW
-  { icon: "translate", kind: "number", title: "In your language", body: "The popup follows your browser's language." },
   { icon: "smartphone", kind: "number", title: "On Android too", body: "Runs in Firefox and Edge for Android, filling the screen." },
-  { icon: "visibilityOff", kind: "text", title: "Calm motion", body: "Animations stop when your system asks for less motion." },
+  { icon: "visibilityOff", kind: "text", title: "Easy on the eyes", body: "Text at WCAG AA contrast, and calm when your system asks for less motion." },
+  { icon: "github", kind: "link", title: "Open source", body: "Every line is on GitHub, under the Apache 2.0 license." },
 ];
 
 /** What the popup's keys do. */
@@ -140,7 +142,10 @@ export const SHORTCUTS: ReadonlyArray<{ keys: ReadonlyArray<string>; does: strin
   { keys: ["C"], does: "Copy" },
   { keys: ["O"], does: "Open" },
   { keys: ["E"], does: "Edit" },
+  { keys: ["Alt", "↑", "↓"], does: "Move a clip in your order" },
+  { keys: ["Shift", "F10"], does: "A clip's menu" },
   { keys: ["Ctrl", "Enter"], does: "Save the clip being written" },
+  { keys: ["?"], does: "Every shortcut" },
   { keys: ["Alt", "Shift", "C"], does: "Open Clave from any page" },
 ];
 
@@ -148,8 +153,8 @@ export const SHORTCUTS: ReadonlyArray<{ keys: ReadonlyArray<string>; does: strin
 export const PROMISES: ReadonlyArray<{ icon: TIconName; title: string; body: string }> = [
   { icon: "cloudDone", title: "No account, no server", body: "Your clips live in your browser's storage, synced by your browser. Clave has nowhere else to put them." },
   { icon: "shield", title: "Nothing collected", body: "No analytics, no tracking, no ads. Clave sends nothing, to anyone." },
-  { icon: "lock", title: "Your PIN stays yours", body: "Only a salted hash of it is kept, and sensitive clips are encrypted with it." },
-  { icon: "mouse", title: "Reads only when asked", body: "A page only when you pick Save as Clip, your clipboard only when you paste into Clave." },
+  { icon: "lock", title: "Encrypted with your PIN", body: "Sensitive clips are stored and synced sealed, with a key only your PIN opens." },
+  { icon: "mouse", title: "Reads only when asked", body: "A page only when you pick Save as Clip or Paste a Clip, your clipboard only when you paste into Clave." },
 ];
 
 /** The questions, answered. */
@@ -167,6 +172,22 @@ export const QUESTIONS: ReadonlyArray<TQuestion> = [
     answer: "In your browser's extension storage. With sync on, your browser carries them to your other devices through your account (Google, Microsoft or Mozilla). Clave has no server and never sees them.",
   },
   {
+    question: "How safe are sensitive clips?",
+    answer: "With a PIN set, they're encrypted, in storage and in sync (ECDH P-256 and AES-256-GCM), under a key that only your PIN opens. The PIN is never stored, only a slow salted hash of it (PBKDF2-SHA-256). Once entered, it holds for 15 minutes.",
+  },
+  {
+    question: "What if I forget my PIN?",
+    answer: "Reset it from the settings. Since nothing else can open them, resetting deletes the sensitive clips, on every device; every other clip stays. While you know it, removing the PIN decrypts them back instead.",
+  },
+  {
+    question: "How do snippets work?",
+    answer: "Write <b>{date}</b>, <b>{time}</b> or <b>{datetime}</b> in a clip, and the moment you copy it goes in their place. A field like <b>{?Name}</b> is asked for in a small form first. Snippets fill in the same way when you paste them into a page.",
+  },
+  {
+    question: "Can I put a clip straight into a page?",
+    answer: "Yes: right-click a field and pick <b>Paste a Clip</b>, then one of your clips (pinned ones first, then the newest). Sensitive clips are never offered to pages. It needs a computer: Firefox for Android has no right-click menu.",
+  },
+  {
     question: "Can I move my clips between Chrome and Firefox?",
     answer: "Browser sync stays within one browser, so export a backup from Clave's settings and import it in the other. Backups are plain JSON files.",
   },
@@ -175,16 +196,8 @@ export const QUESTIONS: ReadonlyArray<TQuestion> = [
     answer: "Browser sync holds about 100 KB. Past that, and for clips too big to sync, clips are kept on the device and marked so, and the settings show how much of the sync space is used.",
   },
   {
-    question: "How safe are sensitive clips?",
-    answer: "They're hidden on screen and need your PIN to be shown, copied or edited, and they're encrypted with it. The PIN is never stored, only a slow salted hash of it (PBKDF2-SHA-256). After 15 minutes, they lock again.",
-  },
-  {
-    question: "What if I forget my PIN?",
-    answer: "Reset it from the settings. The sensitive clips are locked with it, so resetting it deletes them, on every device; every other clip stays.",
-  },
-  {
-    question: "Does it work on my phone?",
-    answer: "On Android, in Firefox and in Edge, where the popup fills the screen. Saving from a page's right-click menu needs a computer.",
+    question: "Which languages does Clave speak?",
+    answer: "English, French, Spanish, German, Italian, Brazilian Portuguese and Arabic, right to left. It follows your browser's language.",
   },
   {
     question: "Can I bring my Swift TODO list?",

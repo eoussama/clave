@@ -23,7 +23,8 @@
             <p class="body">{@html story.body}</p>
             <ul class="points" role="list">
               {#each story.points as point (point)}
-                <li><Icon name="check" />{point}</li>
+                <!-- eslint-disable-next-line svelte/no-at-html-tags -- Written in content.ts, with only <kbd>. -->
+                <li><Icon name="check" /><span>{@html point}</span></li>
               {/each}
             </ul>
           </div>

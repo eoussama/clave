@@ -39,7 +39,8 @@ export const TRAILER = {
   youtubeId: null as string | null,
   // The short link to share; it leads to the video.
   url: "https://to.ouss.es/clave/trailer",
-  // Whether branding/video had trailer.mp4 and thumbnail.png when the site was built.
+  // Whether branding/video had trailer.mp4 when the site was built, and its
+  // poster's URL (from poster.jpg, or else thumbnail.png), if it had one.
   video: __TRAILER__.video,
   poster: __TRAILER__.poster,
 };

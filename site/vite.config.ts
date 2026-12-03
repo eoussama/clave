@@ -16,6 +16,11 @@ const { version } = JSON.parse(readFileSync(resolve(REPO, "package.json"), "utf8
 /** Each browser's store page, or `""` while it isn't live. */
 const stores = JSON.parse(readFileSync(resolve(ROOT, "stores.json"), "utf8")) as Record<"chrome" | "edge" | "firefox", string>;
 
+const VIDEO = resolve(REPO, "branding/video");
+
+/** The trailer's poster: `poster.jpg`, or the YouTube thumbnail, whichever `branding/video` has. */
+const poster = [resolve(VIDEO, "poster.jpg"), resolve(VIDEO, "thumbnail.png")].find(file => existsSync(file)) ?? null;
+
 /**
  * Files the site serves from elsewhere in the repository, by their URL on the
  * site. `build.ts` copies them into the built site; the dev server serves them
@@ -23,8 +28,8 @@ const stores = JSON.parse(readFileSync(resolve(ROOT, "stores.json"), "utf8")) as
  * leaves the video out until `branding/video/trailer.mp4` is there.
  */
 export const EXTRA_FILES: Record<string, string> = {
-  "/trailer.mp4": resolve(REPO, "branding/video/trailer.mp4"),
-  "/trailer-poster.png": resolve(REPO, "branding/video/thumbnail.png"),
+  "/trailer.mp4": resolve(VIDEO, "trailer.mp4"),
+  ...(poster === null ? {} : { [`/trailer-poster${extname(poster)}`]: poster }),
 };
 
 /** The extension's own images (`public/images`), at `/images`, where Storybook's components look for them too. */
@@ -32,10 +37,10 @@ export const IMAGES_DIR = resolve(REPO, "public/images");
 
 const trailer = {
   video: existsSync(EXTRA_FILES["/trailer.mp4"]!),
-  poster: existsSync(EXTRA_FILES["/trailer-poster.png"]!),
+  poster: poster === null ? null : `/trailer-poster${extname(poster)}`,
 };
 
-const TYPES: Record<string, string> = { ".mp4": "video/mp4", ".png": "image/png", ".svg": "image/svg+xml" };
+const TYPES: Record<string, string> = { ".mp4": "video/mp4", ".jpg": "image/jpeg", ".png": "image/png", ".svg": "image/svg+xml" };
 
 /**
  * Lists the live store pages in the page's structured data, so search

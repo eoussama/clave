@@ -13,5 +13,5 @@ declare const __VERSION__: string;
 /** The store pages from `site/stores.json`, set by `vite.config.ts`; `""` for a store not live yet. */
 declare const __STORES__: Record<"chrome" | "edge" | "firefox", string>;
 
-/** Whether `branding/video` has the trailer and its poster, set by `vite.config.ts`. */
-declare const __TRAILER__: { video: boolean; poster: boolean };
+/** Whether `branding/video` has the trailer, and its poster's URL on the site if it has one, set by `vite.config.ts`. */
+declare const __TRAILER__: { video: boolean; poster: string | null };

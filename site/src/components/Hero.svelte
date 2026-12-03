@@ -28,8 +28,8 @@
       <h1 class="title">The only clipboard manager <span class="highlight">that matters.</span></h1>
 
       <p class="lead">
-        Clave keeps what you copy at hand. Save a piece of text once, find it again in a keystroke, and copy it
-        back with a click. Synced through your browser, private by design.
+        Clave keeps what you copy at hand. Save a piece of text once, find it in a keystroke, and copy it back
+        with a click, any way you need it. Synced by your browser, encrypted where it counts.
       </p>
 
       <div class="actions">
@@ -59,6 +59,7 @@
         <li><Icon name="check" />Open source</li>
         <li><Icon name="check" />No sign-up</li>
         <li><Icon name="check" />No tracking</li>
+        <li><Icon name="check" />7 languages</li>
       </ul>
     </div>
 

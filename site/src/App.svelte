@@ -4,6 +4,7 @@
   import Footer from "./components/Footer.svelte";
   import Hero from "./components/Hero.svelte";
   import Install from "./components/Install.svelte";
+  import Languages from "./components/Languages.svelte";
   import Nav from "./components/Nav.svelte";
   import Promises from "./components/Promises.svelte";
   import Stories from "./components/Stories.svelte";
@@ -16,6 +17,7 @@
   <Hero />
   <Trailer />
   <Stories />
+  <Languages />
   <Extras />
   <Promises />
   <Install />
