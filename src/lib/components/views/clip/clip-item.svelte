@@ -104,6 +104,9 @@
     link: "link",
     number: "numbers",
     password: "key",
+    color: "palette",
+    code: "code",
+    snippet: "bolt",
     text: "subject",
     locked: "lock",
   };
@@ -176,8 +179,15 @@
     use:ripple={{ color: "rgba(var(--color-primary-rgb), 0.1)" }}
     onclick={onMainClick}
   >
-    <span class={`clip__badge clip__badge--${selecting ? "select" : kind}`} class:clip__badge--grab={draggable && !selecting} aria-hidden="true">
-      <Icon name={selecting ? (selected ? "checkBox" : "checkBoxBlank") : KIND_ICONS[kind]} />
+    <span
+      class={`clip__badge clip__badge--${selecting ? "select" : kind}`}
+      class:clip__badge--grab={draggable && !selecting}
+      style:--swatch={kind === "color" && !selecting ? clip.content.trim() : undefined}
+      aria-hidden="true"
+    >
+      {#if kind !== "color" || selecting}
+        <Icon name={selecting ? (selected ? "checkBox" : "checkBoxBlank") : KIND_ICONS[kind]} />
+      {/if}
     </span>
 
     <span class="clip__info">
@@ -211,7 +221,7 @@
         </span>
       {/if}
 
-      <span class="clip__content" class:clip__content--hidden={clip.sensitive && !visible} aria-hidden={clip.sensitive && !visible}>{content}</span>
+      <span class="clip__content" class:clip__content--hidden={clip.sensitive && !visible} class:clip__content--code={kind === "code"} aria-hidden={clip.sensitive && !visible}>{content}</span>
 
       {#if clip.sensitive && !visible}
         <span class="sr-only">{i18n.t("item.hiddenContent")}</span>
@@ -348,6 +358,22 @@
         --kind-hsl: var(--kind-password-hsl);
       }
 
+      &--code {
+        --kind-hsl: var(--kind-code-hsl);
+      }
+
+      &--snippet {
+        --kind-hsl: var(--kind-snippet-hsl);
+      }
+
+      // A color shows itself, on a checkered ground for any transparency.
+      &--color {
+        border: 1px solid var(--card-border);
+        background:
+          linear-gradient(var(--swatch), var(--swatch)),
+          repeating-conic-gradient(#ccc 0 25%, #fff 0 50%) 0 0 / 8px 8px;
+      }
+
       // Picking clips: the tile becomes a check box.
       &--select {
         --kind-hsl: var(--color-primary-hsl);
@@ -431,6 +457,11 @@
     }
 
     &__content {
+      &--code {
+        font-size: 12px;
+        font-family: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+      }
+
       width: 100%;
       overflow: hidden;
       white-space: nowrap;

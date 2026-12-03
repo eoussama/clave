@@ -4,6 +4,33 @@ import { detectKind, retag } from "~/lib/clips/detect";
 
 
 
+describe("colors and code", () => {
+  it("tells a CSS color, in hex or a color function", () => {
+    for (const color of ["#fff", "#61A3BA", "#61a3ba80", "#abcd", "rgb(97, 163, 186)", "rgba(0 0 0 / 50%)", "hsl(196deg 40% 55%)", "oklch(0.7 0.1 210)", "hwb(196 38% 27%)"]) {
+      expect(detectKind(color), color).toBe("color");
+    }
+
+    for (const notColor of ["#ggg", "#12345", "rgb(red)", "rgb(1,2,3); background: url(x)", "fff", "rgb()x"]) {
+      expect(detectKind(notColor), notColor).not.toBe("color");
+    }
+  });
+
+  it("tells code: JSON, or text with several signs of code", () => {
+    expect(detectKind("{\"name\": \"clave\"}")).toBe("code");
+    expect(detectKind("[1, 2, 3]")).toBe("code");
+    expect(detectKind("const add = (a, b) => {\n  return a + b;\n};")).toBe("code");
+    expect(detectKind("SELECT id FROM clips WHERE pinned = 1;")).toBe("code");
+    expect(detectKind("<div class=\"row\">\n  <span>{name}</span>\n</div>")).toBe("code");
+    expect(detectKind("def greet(name):\n\treturn name")).toBe("code");
+  });
+
+  it("leaves prose with a brace or a semicolon as text", () => {
+    expect(detectKind("Buy milk; call Sam (later) {maybe}")).toBeNull();
+    expect(detectKind("Meeting notes: see https://example.com")).toBeNull();
+    expect(detectKind("{not json")).toBeNull();
+  });
+});
+
 describe("detecting what a clip holds", () => {
   it("tells email addresses", () => {
     expect(detectKind("oussama@example.com")).toBe("email");
