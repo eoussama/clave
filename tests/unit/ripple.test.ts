@@ -106,6 +106,26 @@ describe("ripple geometry", () => {
     expect(px(wave.style.height)).toBeCloseTo(radius * 2, 4);
   });
 
+  it("spreads from the press in the element's own pixels when it is drawn scaled", () => {
+    const node = document.createElement("button");
+
+    document.body.append(node);
+    Object.defineProperty(node, "offsetWidth", { value: 30 });
+    Object.defineProperty(node, "offsetHeight", { value: 40 });
+    // Drawn twice its size, as zoomed in Storybook's docs.
+    vi.spyOn(node, "getBoundingClientRect").mockReturnValue({ left: 100, top: 50, width: 60, height: 80 } as DOMRect);
+
+    ripple(node, {});
+    press(node, 120, 70);
+
+    const radius = Math.hypot(20, 30);
+    const wave = node.querySelector<HTMLElement>(".ripple")!;
+
+    expect(Number.parseFloat(wave.style.left)).toBeCloseTo(10 - radius, 4);
+    expect(Number.parseFloat(wave.style.top)).toBeCloseTo(10 - radius, 4);
+    expect(Number.parseFloat(wave.style.width)).toBeCloseTo(radius * 2, 4);
+  });
+
   it("stops listening for the release once released", () => {
     const node = document.createElement("button");
 

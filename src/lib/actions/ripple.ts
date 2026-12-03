@@ -56,8 +56,10 @@ export const ripple: Action<HTMLElement, TRippleOptions | undefined> = (node, in
     }
 
     const rect = node.getBoundingClientRect();
-    const x = event.clientX - rect.left;
-    const y = event.clientY - rect.top;
+    // Drawn scaled (zoomed, or in a scaled ancestor), the screen's pixels aren't the element's own.
+    const scale = rect.width / node.offsetWidth || 1;
+    const x = (event.clientX - rect.left) / scale;
+    const y = (event.clientY - rect.top) / scale;
     const radius = farthestCorner(x, y, node.offsetWidth, node.offsetHeight);
     const wave = document.createElement("span");
 

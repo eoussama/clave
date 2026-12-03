@@ -3,7 +3,7 @@ import type { TBox } from "~/lib/components/morph";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { contentBox, DialogMorph, isClear, isShown, MORPH_MS, overlaps, sizeRatio, travel } from "~/lib/components/morph";
+import { contentBox, DialogMorph, inFrame, isClear, isShown, MORPH_MS, overlaps, sizeRatio, travel } from "~/lib/components/morph";
 
 
 
@@ -164,6 +164,13 @@ describe("morph geometry", () => {
     ]);
   });
 
+  it("turns a box on the screen into one for where fixed elements are laid out", () => {
+    const box = { left: 110, top: 70, width: 40, height: 20 };
+
+    expect(inFrame(box, { left: 0, top: 0, scale: 1 })).toEqual(box);
+    expect(inFrame(box, { left: 100, top: 50, scale: 2 })).toEqual({ left: 5, top: 10, width: 20, height: 10 });
+  });
+
   it("compares text sizes, and falls back on the same size", () => {
     expect(sizeRatio("12px", "18px")).toBe(1.5);
     expect(sizeRatio("normal", "18px")).toBe(1);
@@ -251,6 +258,31 @@ describe("the dialog morph", () => {
     expect(row.dataset.morphedBy).toBeUndefined();
     // The dialog stays faded out until it's taken off the page.
     expect(played.filter(animation => animation.target === dialog).at(-1)!.cancelled).toBe(false);
+  });
+
+  it("lays its stand-ins out where fixed elements are, in a moved and scaled ancestor", () => {
+    const { row, dialog } = scene();
+    const create = document.createElement.bind(document);
+    let probed = false;
+
+    // The first element made is the probe, here laid out from (100, 50), twice the size.
+    vi.spyOn(document, "createElement").mockImplementation((tag: string) => {
+      const element = create(tag);
+
+      if (!probed) {
+        probed = true;
+        element.getBoundingClientRect = () => ({ left: 100, top: 50, width: 200, height: 200, x: 100, y: 50, right: 300, bottom: 250, toJSON: () => ({}) });
+      }
+
+      return element;
+    });
+    new DialogMorph({ element: row, texts: {} }).open(dialog);
+    vi.restoreAllMocks();
+
+    expect(played[0]!.keyframes[0]).toMatchObject({ left: "-45px", top: "75px", width: "180px", height: "25px" });
+    expect(played[0]!.keyframes[1]).toMatchObject({ left: "-35px", top: "25px", width: "160px", height: "150px" });
+    // The probe is gone: only the surface is left.
+    expect(document.querySelectorAll("[data-morph]")).toHaveLength(1);
   });
 
   it("turns back from where the opening got to", () => {

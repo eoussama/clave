@@ -17,6 +17,12 @@ export type TMorphFrom = {
 /** A box on the screen. */
 export type TBox = { left: number; top: number; width: number; height: number };
 
+/**
+ * Where fixed elements are laid out: the viewport, unless an ancestor is transformed, contained or
+ * zoomed (a Storybook docs block is), which moves their origin and scales their pixels.
+ */
+export type TFrame = { left: number; top: number; scale: number };
+
 /** What a text looks like: the styles a stand-in copies. */
 type TTextLook = Record<(typeof TEXT_STYLES)[number], string>;
 
@@ -150,6 +156,40 @@ function standIn(parent: Element, before: Element | null = null): HTMLElement {
   parent.insertBefore(node, before);
 
   return node;
+}
+
+/**
+ * Measures where fixed elements placed in a parent are laid out, with a probe at its origin.
+ *
+ * @param parent Where the stand-ins go.
+ * @returns The frame.
+ */
+function frameOf(parent: Element): TFrame {
+  const probe = standIn(parent);
+
+  Object.assign(probe.style, { left: "0px", top: "0px", width: "100px", height: "100px", visibility: "hidden" });
+
+  const { left, top, width } = probe.getBoundingClientRect();
+
+  probe.remove();
+
+  return { left, top, scale: width / 100 || 1 };
+}
+
+/**
+ * Turns a box on the screen into one for a fixed element laid out in a frame.
+ *
+ * @param box The box on the screen.
+ * @param frame Where fixed elements are laid out.
+ * @returns The box to give the element.
+ */
+export function inFrame(box: TBox, frame: TFrame): TBox {
+  return {
+    left: (box.left - frame.left) / frame.scale,
+    top: (box.top - frame.top) / frame.scale,
+    width: box.width / frame.scale,
+    height: box.height / frame.scale,
+  };
 }
 
 /**
@@ -298,8 +338,9 @@ export class DialogMorph {
   private play(dialog: HTMLElement, direction: PlaybackDirection): void {
     const parent = dialog.parentElement!;
     const timing: KeyframeAnimationOptions = { duration: MORPH_MS, easing: EASING, direction, fill: "both" };
-    const fromBox = boxOf(this.from.element);
-    const dialogBox = boxOf(dialog);
+    const frame = frameOf(parent);
+    const fromBox = inFrame(boxOf(this.from.element), frame);
+    const dialogBox = inFrame(boxOf(dialog), frame);
     const body = dialog.querySelector(".modal__body");
     const fromLook = getComputedStyle(this.from.surface ?? this.from.element);
     const dialogLook = getComputedStyle(dialog);
@@ -332,7 +373,7 @@ export class DialogMorph {
       const target = dialog.querySelector<HTMLElement>(TARGETS[slot]);
 
       if (target !== null) {
-        this.travelText(parent, source, target, body, timing);
+        this.travelText(parent, source, target, body, timing, frame);
       }
     }
 
@@ -348,8 +389,9 @@ export class DialogMorph {
    * @param target The text as it will be.
    * @param body The dialog's scrolling body, if any.
    * @param timing How the morph plays.
+   * @param frame Where the stand-ins are laid out.
    */
-  private travelText(parent: Element, source: HTMLElement, target: HTMLElement, body: Element | null, timing: KeyframeAnimationOptions): void {
+  private travelText(parent: Element, source: HTMLElement, target: HTMLElement, body: Element | null, timing: KeyframeAnimationOptions, frame: TFrame): void {
     const before = readText(source);
     const after = readText(target);
 
@@ -375,7 +417,7 @@ export class DialogMorph {
         transformOrigin: "0 0",
       });
       this.standIns.push(node);
-      this.animations.push(node.animate(travel(before.box, after.box, scales), timing));
+      this.animations.push(node.animate(travel(inFrame(before.box, frame), inFrame(after.box, frame), scales), timing));
       this.animations.push(node.animate([{ opacity: fade[0] }, { opacity: fade[1], offset: 0.3 }, { opacity: fade[2], offset: 0.7 }, { opacity: fade[2] }], { ...timing, easing: "linear" }));
     }
 

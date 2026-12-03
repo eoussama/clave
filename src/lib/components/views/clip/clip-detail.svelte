@@ -363,7 +363,7 @@
   {#snippet controls()}
     {#if readonly}
       <div class="modal__control modal__control--delete" transition:fly={{ x: -5, duration: 200 }}>
-        <Tip message={i18n.t(confirmingDelete ? "detail.deleteConfirm" : "detail.delete")} position="top">
+        <Tip message={i18n.t(confirmingDelete ? "detail.deleteConfirm" : "detail.delete")} position="bottom">
           <Button
             ripple
             shine={confirmingDelete}
@@ -379,7 +379,7 @@
 
       {#if clip !== null}
         <div class="modal__control modal__control--sync" transition:fly={{ x: -5, duration: 200, delay: 50 }}>
-          <Tip message={i18n.t(clip.location === "sync" ? "detail.keepOnDevice" : "detail.syncIt")} position="top">
+          <Tip message={i18n.t(clip.location === "sync" ? "detail.keepOnDevice" : "detail.syncIt")} position="bottom">
             <Button
               ripple
               icon={clip.location === "sync" ? "smartphone" : "sync"}
@@ -395,14 +395,14 @@
       {/if}
 
       <div class="modal__control modal__control--edit" transition:fly={{ x: -5, duration: 200, delay: 100 }}>
-        <Tip message={i18n.t("detail.edit")} position="top">
+        <Tip message={i18n.t("detail.edit")} position="bottom">
           <Button ripple icon="edit" ariaLabel={i18n.t("detail.edit")} size="small" variant="fill" color="primary" onclick={() => void onEdit()} />
         </Tip>
       </div>
 
       {#if initial.sensitive}
         <div class="modal__control modal__control--visibility" transition:fly={{ x: -5, duration: 200, delay: 150 }}>
-          <Tip message={i18n.t("item.visibility")} position="top">
+          <Tip message={i18n.t("item.visibility")} position="bottom">
             <Button
               ripple
               disabled={loading}
