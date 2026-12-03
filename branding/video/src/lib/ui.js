@@ -1,149 +1,381 @@
-// Clave's interface, rebuilt in HTML and CSS (src/ui.css) after the extension's components, with its
-// own tokens and icons. The class names follow the components' (`clip__badge`, `add__box`...), so a
-// change to a component is easy to carry over.
+// Clave's interface, as the extension draws it: copies of the real popup in each state the trailer
+// shows (captured by scripts/capture.js from the extension's own components), with its compiled
+// styles. Nothing here imitates the interface; the trailer only moves these copies, a cursor over
+// them, and the morph, ripples and lifts the extension itself makes.
 
-import { icon } from "./tokens.js";
+import gsap from "gsap";
+
+import { sfx } from "./sound.js";
+import { effect } from "./time.js";
 
 
 
-/** The icon on each kind of clip's tile (clip-item.svelte). */
-const KIND_ICONS = { email: "mail", link: "link", number: "numbers", password: "key", text: "subject", locked: "lock" };
+/** The popup's own size, in pixels. */
+export const POPUP = { width: 380, height: 520 };
+
+/** The captured states, by name. */
+let SHOTS = {};
 
 /**
  * An element from markup.
  *
- * @param {string} html The markup, one root element.
+ * @param {string} markup The markup, one root element.
  * @returns {HTMLElement} The element.
  */
-export function html(html) {
+export function html(markup) {
   const template = document.createElement("template");
 
-  template.innerHTML = html.trim();
+  template.innerHTML = markup.trim();
 
   return template.content.firstElementChild;
 }
 
 /**
- * Escapes text for markup.
+ * Loads the captured interface and its styles. The extension's styles apply inside `.ui` only (its
+ * resets would otherwise reach the trailer's own type), and its own animations are stopped: the
+ * trailer moves everything itself, on its timeline.
  *
- * @param {string} text The text.
- * @returns {string} The escaped text.
+ * @returns {Promise<void>} Once loaded.
  */
-function escape(text) {
-  return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+export async function loadUI() {
+  const { css, shots } = await (await fetch("/branding/video/.render/capture/ui.json")).json();
+  const style = document.createElement("style");
+
+  SHOTS = shots;
+  style.textContent = [
+    ...css.top,
+    `@scope (.ui) {\n${css.scoped.join("\n")}\n}`,
+    ".ui *, .ui *::before, .ui *::after { animation: none !important; transition: none !important; }",
+  ].join("\n");
+  document.head.append(style);
 }
 
 /**
- * @typedef {object} TClip
- * @property {"email" | "link" | "number" | "password" | "text" | "locked"} kind What it holds.
- * @property {string} content Its content (masked when locked).
- * @property {string} [title] Its title.
- * @property {Array<string>} [tags] Its tags.
- * @property {string} [age] How long ago it was saved.
- * @property {boolean} [device] Kept on this device only.
- */
-
-/**
- * The tile that leads a clip's row, in the color of what it holds.
+ * A copy of the popup in one of its captured states, at its own size (380 × 520), as the browser
+ * shows it: its scheme's tokens and its page's text styles put back around it.
  *
- * @param {TClip["kind"]} kind What the clip holds.
- * @returns {string} Its markup.
+ * @param {string} name The state.
+ * @returns {HTMLElement} The popup.
  */
-export function badge(kind) {
-  return `<span class="clip__badge clip__badge--${kind}">${icon(KIND_ICONS[kind])}</span>`;
+export function screen(name) {
+  const shot = SHOTS[name];
+
+  if (shot === undefined) {
+    throw new Error(`No captured state: ${name} (run pnpm capture)`);
+  }
+
+  const root = document.createElement("div");
+
+  root.className = "ui";
+  root.dir = shot.dir;
+  root.lang = shot.lang;
+  root.dataset.screen = name;
+
+  for (const [property, value] of Object.entries({ ...shot.vars, ...shot.body })) {
+    root.style.setProperty(property, value);
+  }
+
+  root.innerHTML = `<div class="ui__app">${shot.html}</div>`;
+
+  return root;
 }
 
 /**
- * A clip's row (clip-item.svelte).
+ * Where an element sits in its popup, in the popup's own pixels. Measured while nothing is moved yet.
  *
- * @param {TClip} clip The clip.
- * @returns {HTMLElement} The row.
+ * @param {HTMLElement} element The element.
+ * @returns {{ x: number, y: number, width: number, height: number }} Its box.
  */
-export function clipRow(clip) {
-  const tags = (clip.tags ?? []).map(tag => `<span class="clip__tag">${escape(tag)}</span>`).join("");
-  const head = clip.title || tags
-    ? `<span class="clip__head">${clip.device ? `<span class="clip__device">${icon("smartphone")}</span>` : ""}${clip.title ? `<span class="clip__title">${escape(clip.title)}</span>` : ""}${tags}</span>`
-    : "";
+export function boxOf(element) {
+  const ui = element.closest(".ui");
+  const outer = ui.getBoundingClientRect();
+  const inner = element.getBoundingClientRect();
+  const scale = outer.width / POPUP.width;
 
-  return html(`
-    <div class="clip${clip.kind === "locked" ? " clip--sensitive" : ""}">
-      <span class="clip__main">
-        ${badge(clip.kind)}
-        <span class="clip__info">${head}<span class="clip__content">${escape(clip.content)}</span></span>
-      </span>
-      <time class="clip__age">${escape(clip.age ?? "now")}</time>
-      <span class="clip__controls">
-        <span class="clip__control">${icon("openInFull")}</span>
-        <span class="clip__control">${icon("contentCopy")}</span>
-      </span>
-    </div>`);
+  return { x: (inner.left - outer.left) / scale, y: (inner.top - outer.top) / scale, width: inner.width / scale, height: inner.height / scale };
 }
 
 /**
- * A clip on its own: its row on a card, to float through space. Like the popup, it is drawn at twice
- * its size (CSS zoom, which would also double a transform: so the zoom is inside, the position outside).
+ * The center of an element in its popup.
  *
- * @param {TClip} clip The clip.
- * @returns {HTMLElement} The chip.
+ * @param {HTMLElement} element The element.
+ * @returns {{ x: number, y: number }} The point.
  */
-export function chip(clip) {
-  const frame = html(`<div class="frame"><div class="chip"></div></div>`);
+export function centerOf(element) {
+  const box = boxOf(element);
 
-  frame.firstElementChild.append(clipRow(clip));
-
-  return frame;
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
 /**
- * A key, drawn like the extension's `kbd`.
+ * The popup the trailer follows: every state it goes through stacked in one frame, one shown at a
+ * time, with a layer over them for the cursor, ripples and morphs.
+ */
+export class Hero {
+  /**
+   * Builds the frame.
+   *
+   * @param {Array<string>} names The states it goes through.
+   */
+  constructor(names) {
+    /** The frame: place it in the world. */
+    this.el = html(`<div class="hero"><div class="hero__frame"><div class="hero__screens"></div><div class="hero__over"></div></div></div>`);
+    this.screens = this.el.querySelector(".hero__screens");
+    /** Over the screens, in the popup's own pixels. */
+    this.over = this.el.querySelector(".hero__over");
+    /** Each state's copy, by name. */
+    this.states = {};
+
+    for (const name of names) {
+      const copy = screen(name);
+
+      this.screens.append(copy);
+      this.states[name] = copy;
+    }
+  }
+
+  /**
+   * Switches to a state.
+   *
+   * @param {gsap.core.Timeline} tl The timeline.
+   * @param {string} name The state.
+   * @param {number} at When.
+   */
+  show(tl, name, at) {
+    for (const [other, copy] of Object.entries(this.states)) {
+      tl.set(copy, { display: other === name ? "block" : "none" }, at);
+    }
+  }
+
+  /**
+   * An element of a state.
+   *
+   * @param {string} name The state.
+   * @param {string} selector The element.
+   * @returns {HTMLElement} The element.
+   */
+  find(name, selector) {
+    const found = this.states[name].querySelector(selector);
+
+    if (found === null) {
+      throw new Error(`Nothing matches ${selector} in ${name}`);
+    }
+
+    return found;
+  }
+
+  /**
+   * A clip's row in a state.
+   *
+   * @param {string} name The state.
+   * @param {string} id The clip's ID.
+   * @returns {HTMLElement} Its row.
+   */
+  row(name, id) {
+    return this.find(name, `[data-clip-id="${id}"]`);
+  }
+}
+
+/**
+ * A color written with the popup's tokens (`hsl(var(--color-primary-hsl), var(--l97))`), worked out
+ * where an element is, for GSAP, which can't read `var()`.
+ *
+ * @param {HTMLElement} element Where (its popup's scheme).
+ * @param {string} value The color.
+ * @returns {string} The color, as `rgb()`.
+ */
+export function tokenColor(element, value) {
+  const probe = document.createElement("span");
+
+  probe.style.color = value;
+  element.append(probe);
+
+  const color = getComputedStyle(probe).color;
+
+  probe.remove();
+
+  return color;
+}
+
+/**
+ * Shows a row as the pointer sees it: its controls in place of its age, its tile a little larger.
+ *
+ * @param {gsap.core.Timeline} tl The timeline.
+ * @param {HTMLElement} row The row.
+ * @param {number} at When the pointer comes over it.
+ * @param {number} [until] When it leaves.
+ */
+export function hover(tl, row, at, until) {
+  const controls = row.querySelector(".clip__controls");
+  const age = row.querySelector(".clip__age");
+  const badge = row.querySelector(".clip__badge");
+
+  tl.set(row, { backgroundColor: tokenColor(row, "hsl(var(--color-primary-hsl), var(--l97))") }, at);
+  tl.set(controls, { opacity: 1 }, at);
+  tl.set(age, { opacity: 0 }, at);
+  tl.set(badge, { scale: 1.06 }, at);
+
+  if (until !== undefined) {
+    tl.set(row, { backgroundColor: "" }, until);
+    tl.set(controls, { opacity: 0 }, until);
+    tl.set(age, { opacity: 1 }, until);
+    tl.set(badge, { scale: 1 }, until);
+  }
+}
+
+/**
+ * The extension's ripple (src/lib/actions/ripple.ts): a circle spreading from where something is
+ * pressed, then fading.
+ *
+ * @param {gsap.core.Timeline} tl The timeline.
+ * @param {HTMLElement} over The layer over the popup.
+ * @param {{ x: number, y: number }} point Where it's pressed.
+ * @param {{ x: number, y: number, width: number, height: number }} box The box it stays within.
+ * @param {number} at When.
+ */
+export function ripple(tl, over, point, box, at) {
+  const size = Math.hypot(box.width, box.height) * 2;
+  const frame = html(`<div class="ripple-frame"><span class="ripple-dot"></span></div>`);
+  const dot = frame.firstElementChild;
+
+  gsap.set(frame, { left: box.x, top: box.y, width: box.width, height: box.height, opacity: 0 });
+  gsap.set(dot, { left: point.x - box.x - size / 2, top: point.y - box.y - size / 2, width: size, height: size, scale: 0 });
+  over.append(frame);
+  tl.set(frame, { opacity: 1 }, at);
+  tl.to(dot, { scale: 1, duration: 0.4, ease: "power2.out" }, at);
+  tl.to(frame, { opacity: 0, duration: 0.5, ease: "power1.out" }, at + 0.3);
+}
+
+/**
+ * The pointer over a popup: it glides from point to point and clicks.
+ */
+export class Cursor {
+  /**
+   * Puts the pointer over a popup's frame.
+   *
+   * @param {HTMLElement} over The layer over the popup (`Hero.over`).
+   * @param {{ x: number, y: number }} start Where it starts.
+   */
+  constructor(over, start) {
+    this.over = over;
+    this.el = html(`<svg class="cursor" viewBox="0 0 28 32" width="28" height="32"><path d="M3 2 L3 25 L9.2 19.6 L13.4 29 L17.6 27.1 L13.5 18 L22 18 Z" /></svg>`);
+    this.state = { x: start.x, y: start.y, press: 1, opacity: 0 };
+    over.append(this.el);
+
+    effect(() => {
+      const { x, y, press, opacity } = this.state;
+
+      // Its tip, at (3, 2) in its drawing, on the point.
+      this.el.style.transform = `translate(${x - 3}px, ${y - 2}px) scale(${press})`;
+      this.el.style.opacity = String(opacity);
+    });
+  }
+
+  /**
+   * Shows or hides it.
+   *
+   * @param {gsap.core.Timeline} tl The timeline.
+   * @param {number} at When.
+   * @param {boolean} visible Shown.
+   */
+  fade(tl, at, visible = true) {
+    tl.to(this.state, { opacity: visible ? 1 : 0, duration: 0.2, ease: "power1.out" }, at);
+  }
+
+  /**
+   * Glides to a point.
+   *
+   * @param {gsap.core.Timeline} tl The timeline.
+   * @param {number} at When it sets off.
+   * @param {number} duration How long.
+   * @param {{ x: number, y: number }} to Where to.
+   */
+  move(tl, at, duration, to) {
+    tl.to(this.state, { x: to.x, y: to.y, duration, ease: "power3.inOut" }, at);
+  }
+
+  /**
+   * Clicks where it is: it presses, and, for a left click on something, a ripple spreads from it.
+   *
+   * @param {gsap.core.Timeline} tl The timeline.
+   * @param {number} at When the click lands.
+   * @param {{ x: number, y: number, width: number, height: number }} [box] What it presses, for the ripple.
+   * @param {{ x: number, y: number }} [point] Where (the cursor's point, by default given by the caller).
+   */
+  click(tl, at, box, point) {
+    tl.to(this.state, { press: 0.82, duration: 0.06, ease: "power2.out" }, at - 0.06);
+    tl.to(this.state, { press: 1, duration: 0.18, ease: "power2.out" }, at);
+    sfx("click-tap-soft", at, -4);
+
+    if (box !== undefined && point !== undefined) {
+      ripple(tl, this.over, point, box, at);
+    }
+  }
+}
+
+/**
+ * A key, drawn like the extension's `kbd`, at the trailer's size.
  *
  * @param {string} label What's on it.
  * @returns {HTMLElement} The key.
  */
 export function keycap(label) {
-  return html(`<kbd class="key"><span class="key__top">${escape(label)}</span></kbd>`);
+  const element = document.createElement("kbd");
+
+  element.className = "key";
+  element.innerHTML = `<span class="key__top"></span>`;
+  element.firstElementChild.textContent = label;
+
+  return element;
 }
 
+/** A captured clip of each kind, to dress as another clip of that kind. */
+const KIND_SAMPLES = { link: "roadmap", color: "teal", snippet: "reply", code: "config", locked: "wifi", password: "wifi", text: "tagline", email: "maya", number: "phone" };
+
 /**
- * The popup (App.svelte): its head, the new clip action, the list with its search, and its foot.
+ * A clip on its own, as a card: a real row of the popup (from a captured state) with other words.
  *
- * @param {object} options What it shows.
- * @param {Array<TClip>} options.clips The clips, in order.
- * @param {string} options.logo The logo's address.
- * @returns {HTMLElement} The popup.
+ * @param {{ kind: string, content: string, title?: string, tags?: Array<string> }} clip The clip.
+ * @param {string} state The state to take the row from (its scheme and language).
+ * @returns {HTMLElement} The card.
  */
-export function popup({ clips, logo }) {
-  const root = html(`
-    <div class="frame"><div class="popup">
-      <header class="head">
-        <div class="brand">
-          <div class="brand__logo"><img src="${logo}" alt=""></div>
-          <div class="brand__info"><h1 class="brand__name">Clave</h1><div class="brand__tagline">The only clipboard manager that matters.</div></div>
-        </div>
-        <div class="head__controls">
-          <span class="btn">${icon("cloudDone")}</span>
-          <span class="btn">${icon("settings")}</span>
-          <span class="btn">${icon("keyboard")}</span>
-        </div>
-      </header>
-      <main class="body">
-        <div class="add"><div class="add__box"><span class="add__message">Save a new clip...</span><span class="add__icon">${icon("add")}</span></div></div>
-        <div class="clips-list">
-          <div class="search"><span class="search__icon">${icon("search")}</span><span class="search__input"><span class="search__placeholder">Search...</span></span></div>
-          <ul class="clips-items"></ul>
-        </div>
-      </main>
-      <footer class="foot">Clave • v1.0.0</footer>
-    </div></div>`);
-  const list = root.querySelector(".clips-items");
+export function chip(clip, state = "list-dark") {
+  const copy = screen(state);
+  const row = copy.querySelector(`[data-clip-id="${KIND_SAMPLES[clip.kind] ?? "tagline"}"]`).cloneNode(true);
+  const title = row.querySelector(".clip__title");
+  const content = row.querySelector(".clip__content bdi");
 
-  for (const clip of clips) {
-    const item = document.createElement("li");
+  content.textContent = clip.kind === "locked" || clip.kind === "password" ? "•".repeat(Math.min(18, clip.content.length + 6)) : clip.content;
 
-    item.className = "clips-item";
-    item.append(clipRow(clip));
-    list.append(item);
+  for (const extra of row.querySelectorAll(".clip__pin, .clip__age, .clip__tag, .clip__controls")) {
+    extra.remove();
   }
 
-  return root;
+  if (title !== null) {
+    if (clip.title) {
+      title.firstElementChild.textContent = clip.title;
+    }
+    else {
+      title.remove();
+    }
+  }
+
+  if (!clip.title) {
+    row.querySelector(".clip__head")?.remove();
+  }
+
+  if (clip.kind === "color") {
+    row.querySelector(".clip__badge").style.setProperty("--swatch", clip.content);
+  }
+
+  copy.classList.add("chip");
+  copy.style.removeProperty("background-color");
+  copy.replaceChildren(row);
+
+  // Drawn at twice its size inside a frame that is placed (a zoom on the placed element would double its moves).
+  const frame = html(`<div class="chip-frame"></div>`);
+
+  frame.append(copy);
+
+  return frame;
 }

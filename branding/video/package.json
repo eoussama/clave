@@ -11,6 +11,7 @@
   },
   "scripts": {
     "dev": "node scripts/serve.js",
+    "capture": "node scripts/capture.js",
     "render": "node scripts/render.js",
     "preview": "node scripts/preview.js",
     "beats": "node scripts/beats.js",
