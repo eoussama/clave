@@ -29,6 +29,7 @@ export const scrollFade: Action<HTMLElement> = (node) => {
 
   resizes.observe(node);
   mutations.observe(node, { childList: true, subtree: true, characterData: true });
+  // Stryker disable next-line ObjectLiteral,BooleanLiteral: passive only tells the browser the listener never holds up a scroll.
   node.addEventListener("scroll", update, { passive: true });
   update();
 

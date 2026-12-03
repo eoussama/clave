@@ -8,10 +8,12 @@ import { SCROLL_FADE_PX, scrollFade } from "~/lib/actions/scroll-fade";
 type TMetrics = { scrollTop: number; clientHeight: number; scrollHeight: number };
 
 let resized: Array<() => void> = [];
+let observed: Array<Element> = [];
 const disconnect = vi.fn();
 
 beforeEach(() => {
   resized = [];
+  observed = [];
   vi.stubGlobal("ResizeObserver", class {
     /**
      * Keeps the callback, to call it as a resize would.
@@ -22,7 +24,14 @@ beforeEach(() => {
       resized.push(callback);
     }
 
-    observe(): void {}
+    /**
+     * Notes what is watched.
+     *
+     * @param target The element.
+     */
+    observe(target: Element): void {
+      observed.push(target);
+    }
 
     disconnect(): void {
       disconnect();
@@ -96,13 +105,25 @@ describe("scroll fade", () => {
 
   it("follows the content as it grows, and the element as it resizes", async () => {
     const { node, metrics } = scroller({ scrollTop: 0, clientHeight: 100, scrollHeight: 100 });
+    const section = document.createElement("section");
+    const text = document.createTextNode("Short");
 
+    section.append(text);
+    node.append(section);
     scrollFade(node);
+    expect(observed).toEqual([node]);
 
+    // A field added deep inside.
     metrics.scrollHeight = 200;
-    node.append(document.createElement("p"));
+    section.append(document.createElement("p"));
     await vi.waitFor(() => expect(fades(node)).toEqual(["0px", FADE]));
 
+    // Text that changes, and no longer overflows.
+    metrics.scrollHeight = 100;
+    text.data = "Shorter";
+    await vi.waitFor(() => expect(fades(node)).toEqual(["0px", "0px"]));
+
+    metrics.scrollHeight = 200;
     metrics.clientHeight = 200;
     resized.forEach(callback => callback());
     expect(fades(node)).toEqual(["0px", "0px"]);
