@@ -54,7 +54,7 @@
     </div>
     <input
       class="search__input"
-      dir="auto"
+      dir={value.length > 0 ? "auto" : undefined}
       type="search"
       aria-label={i18n.t("search.label")}
       placeholder={i18n.t("search.placeholder")}
