@@ -102,30 +102,33 @@ export const BEAT = { intro: MUSIC.intro.period, main: MUSIC.main.period };
 /** A bar in seconds, in each section. */
 export const BAR = { intro: INTRO_BAR, main: MAIN_BAR };
 
+/** The drop, in the trailer. */
+const DROP = toTrailer(sourceMain(1));
+
 /**
- * A time in the trailer on the intro grid: its 4 bars (the source's bars 5 to 8), the last of them 3 beats long.
+ * A time in the trailer on the intro grid: its 4 bars (the source's bars 5 to 8), the last of them
+ * 3 beats long. The trailer starts on the intro's first downbeat.
  *
  * @param {number} bar The bar of the trailer's intro, from 1.
- * @param {number} beat The beat, from 1.
+ * @param {number} beat The beat, from 1 (fractions for offbeats).
  * @returns {number} Seconds into the trailer.
  */
 export function intro(bar, beat = 1) {
-  return toTrailer(sourceIntro(bar + 4, beat));
+  return ((bar - 1) * 4 + beat - 1) * MUSIC.intro.period;
 }
 
 /**
  * The trailer's main section, in bars from the drop: bars 1 to 3 are the source's A1 to A3, bar 4
  * the fill (source bar 8), bars 5 to 12 the B phrase (source 9 to 16), and bar 13 the outro's chord.
- * Bar 0 is the break: its beats 2 to 4 lead into the drop.
+ * Bar 0 is the break: its beats 2 to 4 lead into the drop. The cut keeps the grid unbroken (`pnpm
+ * beats` checks it), so any beat, a pickup before a splice included, is counted from the drop.
  *
  * @param {number} bar The bar, from 1 (0 for the break).
- * @param {number} beat The beat, from 1.
+ * @param {number} beat The beat, from 1 (fractions for offbeats, 0 and below for pickups).
  * @returns {number} Seconds into the trailer.
  */
 export function bar(bar, beat = 1) {
-  const source = bar <= 3 ? bar : bar + 4;
-
-  return toTrailer(sourceMain(source, beat));
+  return DROP + ((bar - 1) * 4 + beat - 1) * MUSIC.main.period;
 }
 
 /** The moments everything is placed on, in seconds. */
