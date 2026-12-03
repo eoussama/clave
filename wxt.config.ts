@@ -32,7 +32,8 @@ export default defineConfig({
     },
     // None shows an install warning: clips live in extension storage, the alarm flushes them to sync,
     // and the context menu saves selected text (Firefox for Android has no context menus, and goes without).
-    permissions: ["storage", "alarms", "contextMenus"],
+    // activeTab and scripting read a field right-clicked for "Save as Clip", only when that is picked; neither warns at install.
+    permissions: ["storage", "alarms", "contextMenus", "activeTab", "scripting"],
     // Tighter than the default: scripts only from the extension itself, and no plugins or base URL.
     content_security_policy: {
       extension_pages: "script-src 'self'; object-src 'none'; base-uri 'none'",

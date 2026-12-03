@@ -1,7 +1,7 @@
 extName: Clave
 extDescription: The only clipboard manager that matters.
 commandOpen: Open Clave
-menuSaveSelection: Save “%s” to Clave
+menuSaveClip: Save as Clip
 
 common:
   cancel: Cancel

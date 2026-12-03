@@ -102,11 +102,11 @@ test("syncs on demand from the header, and says when everything is synced", asyn
   expect(Object.keys(await storage("sync")).filter(key => key.startsWith("c:"))).toHaveLength(1);
 });
 
-test("adds a context menu item to save selected text", async ({ worker }) => {
+test("adds a context menu item to save selected text, or a field, as a clip", async ({ worker }) => {
   // Updating an item only works when it exists; this one is added once the extension is installed.
   await expect.poll(async () => worker.evaluate(async () => {
     try {
-      await chrome.contextMenus.update("clave:save-selection", {});
+      await chrome.contextMenus.update("clave:save-clip", {});
 
       return true;
     }

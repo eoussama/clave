@@ -22,7 +22,8 @@ Uninstalling the extension removes its storage from that browser. What happens t
 
 - **Storage**: to save your clips, as described above.
 - **Alarms**: to finish saving changes to sync shortly after the popup closes.
-- **Context menus**: to add *Save “…” to Clave* to the menu shown on selected text. Clave reads the selected text only when you pick that item, and only to save it as a clip. It can't read pages otherwise.
+- **Context menus**: to add *Save as Clip* to the menu shown on selected text and in fields. Clave reads the selected text only when you pick that item, and only to save it as a clip.
+- **Active tab and scripting**: when you pick *Save as Clip* in a field, Clave reads that one field (the part selected, or all of it) in the page you're on, once, to save it. A password field's text is saved as a sensitive clip. The browser lends Clave the page only for that click: it can't read pages otherwise.
 
 ## Contact
 
