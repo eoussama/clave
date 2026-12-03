@@ -364,9 +364,9 @@
 
     <p class="settings__credit">
       {i18n.t("about.madeBy")}
-      <a href={AUTHOR} target="_blank" rel="noopener noreferrer">Oussama Essamadi<span class="sr-only"> {NEW_TAB}</span></a>
+      <a href={AUTHOR} target="_blank" rel="noopener noreferrer">Oussama Essamadi<Icon name="openInNew" /><span class="sr-only"> {NEW_TAB}</span></a>
       ·
-      <a href="{REPO}/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">{i18n.t("about.license")}<span class="sr-only"> {NEW_TAB}</span></a>
+      <a href="{REPO}/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">{i18n.t("about.license")}<Icon name="openInNew" /><span class="sr-only"> {NEW_TAB}</span></a>
     </p>
   </section>
 </Modal>
@@ -398,6 +398,11 @@
 
       #{"&"} > :not(p) {
         flex-shrink: 0;
+      }
+
+      // Rows one under the other keep apart.
+      & + & {
+        margin-top: 6px;
       }
     }
 
@@ -617,17 +622,21 @@
       }
     }
 
-    &__links a {
+    // Each with the icon of a link that opens a tab, at the size of its text.
+    &__links a,
+    &__credit a {
       display: inline-flex;
       align-items: center;
       gap: 3px;
 
-      font-size: 12px;
-
       :global(svg) {
-        width: 12px;
-        height: 12px;
+        width: 1em;
+        height: 1em;
       }
+    }
+
+    &__links a {
+      font-size: 12px;
     }
 
     &__credit {
