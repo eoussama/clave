@@ -71,6 +71,10 @@ export type TClipRepository = {
   reorder: (orders: ReadonlyMap<string, number>) => Promise<void>;
   /** Notes, on this device, that a clip was used. */
   markUsed: (id: string) => Promise<void>;
+  /** Seals every sensitive clip held in the clear, once a PIN is set. */
+  sealAll: () => Promise<void>;
+  /** Opens every sealed clip back into the clear, once the PIN is removed. */
+  unsealAll: (open: (sealed: string) => Promise<string | null>) => Promise<void>;
   /**
    * Chooses whether a clip is synced. Turning sync off keeps it on the
    * device for good; turning it on fails with `sync-full` when it doesn't fit.

@@ -65,6 +65,7 @@ describe("records", () => {
       order: null,
       usedAt: null,
       uses: 0,
+      sealed: null,
       extra: { z: true },
     });
     expect(decodeClip("id", { b: "Body", t: "T", g: ["A"], s: 1, c: 1, u: 2, k: 1, p: 1, o: -3.5 }, "sync", true, { at: 7, count: 2 })).toMatchObject({
@@ -135,5 +136,7 @@ describe("hiding sensitive content", () => {
   it("shows a dot per character, at most 30", () => {
     expect(maskContent("abc")).toBe("•••");
     expect(maskContent("x".repeat(80))).toBe("•".repeat(30));
+    // Sealed, its length is unknown: dots of no telling length.
+    expect(maskContent("")).toBe("•".repeat(10));
   });
 });

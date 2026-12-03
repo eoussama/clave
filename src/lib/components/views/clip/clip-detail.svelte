@@ -72,7 +72,8 @@
     };
   }
 
-  const initial = initialFields();
+  const start = initialFields();
+  let initial = $state.raw(start);
 
   /**
    * What the content holds to begin with, as far as detection is concerned:
@@ -93,10 +94,22 @@
     return mode !== "view";
   }
 
-  let title = $state(initial.title);
-  let content = $state(initial.content);
-  let tags = $state([...initial.tags]);
-  let sensitive = $state(initial.sensitive);
+  let title = $state(start.title);
+  let content = $state(start.content);
+  let tags = $state([...start.tags]);
+  let sensitive = $state(start.sensitive);
+
+  // A sealed clip, opened while it's shown (its PIN just given): its content comes in.
+  $effect(() => {
+    const opened = clip?.content ?? "";
+
+    untrack(() => {
+      if (mode !== "creation" && initial.content.length === 0 && opened.length > 0) {
+        initial = { ...initial, content: opened };
+        content = opened;
+      }
+    });
+  });
   let newTagText = $state("");
   let loading = $state(false);
   let validated = $state(false);

@@ -20,7 +20,7 @@ const clave = (clips: Array<unknown>): string => JSON.stringify({ app: "clave", 
 
 describe("reading backups", () => {
   it("reads back a Clave backup as it was written", () => {
-    const original = { ...fields("Body", { title: "Title", tags: ["work"], sensitive: true }), id: "abc", createdAt: 5, updatedAt: 9, location: "sync" as const, keepOnDevice: true, pending: false, pinned: false, order: null, usedAt: null, uses: 0, extra: {} };
+    const original = { ...fields("Body", { title: "Title", tags: ["work"], sensitive: true }), id: "abc", createdAt: 5, updatedAt: 9, location: "sync" as const, keepOnDevice: true, pending: false, pinned: false, order: null, usedAt: null, uses: 0, sealed: null, extra: {} };
     const preview = parseBackup(JSON.stringify(toBackup([original], { theme: "dark" }, new Date())));
 
     expect(preview).toEqual({

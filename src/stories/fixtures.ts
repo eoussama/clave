@@ -26,6 +26,7 @@ export function makeClip(overrides: Partial<TClip> = {}): TClip {
     order: null,
     usedAt: null,
     uses: 0,
+    sealed: null,
     extra: {},
     ...overrides,
   };

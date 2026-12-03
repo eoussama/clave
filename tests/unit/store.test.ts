@@ -75,6 +75,8 @@ describe("clip store", () => {
       restore: vi.fn(),
       reorder: vi.fn(),
       markUsed: vi.fn(),
+      sealAll: vi.fn(),
+      unsealAll: vi.fn(),
       setSynced: vi.fn(),
       saveSettings: vi.fn(),
       resetPin: vi.fn(),
@@ -192,7 +194,7 @@ describe("clip store details", () => {
       usage: { bytes: 0, quotaBytes: DEFAULT_SYNC_LIMITS.quotaBytes, items: 0, maxItems: DEFAULT_SYNC_LIMITS.maxItems, ratio: 0 },
       retryAt: null,
     });
-    expect(store.settings).toEqual({ pin: null, theme: "system", pinResets: 0, sort: "newest", expireDays: null, expireSensitiveDays: null });
+    expect(store.settings).toEqual({ pin: null, theme: "system", pinResets: 0, sort: "newest", expireDays: null, expireSensitiveDays: null, vault: null });
     expect(store.locked).toBe(false);
     expect(store.unlocked).toBe(false);
     expect(store.syncing).toBe(false);

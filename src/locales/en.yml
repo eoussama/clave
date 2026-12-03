@@ -184,8 +184,8 @@ settings:
   themeLight: Light
   themeDark: Dark
   pin: PIN
-  pinOn: Sensitive clips ask for your PIN before they are shown, copied or edited.
-  pinOff: Set a PIN to lock sensitive clips. They will ask for it before they are shown, copied or edited.
+  pinOn: Sensitive clips are encrypted with your PIN, and ask for it before they are shown, copied or edited.
+  pinOff: Set a PIN to lock sensitive clips. They will be encrypted with it, and ask for it before they are shown, copied or edited.
   currentPin: Current PIN
   newPin: New PIN
   confirmPin: New PIN again

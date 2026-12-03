@@ -10,9 +10,9 @@ Your clips are stored with your browser's extension storage:
 
 - **Browser sync storage** (`storage.sync`), which your browser syncs between your devices through your browser account (Google, Microsoft or Mozilla), if you have sync turned on. That sync is run by your browser and covered by its privacy policy, not by Clave.
 - **Local extension storage** (`storage.local`), which stays on your device. It holds clips kept on this device (because they are too large for sync, or sync is full or off) and changes waiting to be synced.
-- **Session storage** (`storage.session`), cleared when the browser closes. It holds a count of recent writes to sync, to stay within the browser's limits, and, for 15 minutes after you enter your PIN, the fact that sensitive clips are unlocked.
+- **Session storage** (`storage.session`), cleared when the browser closes. It holds a count of recent writes to sync, to stay within the browser's limits, and, for 15 minutes after you enter your PIN, the fact that sensitive clips are unlocked, with the key that opens them. The session area lives in the browser's memory only: it is never written to disk.
 
-Your settings are synced like your clips. If you set a PIN, Clave never stores the PIN itself, only a salted PBKDF2-SHA-256 hash of it. Clips marked as sensitive are hidden on screen and need the PIN to be shown, copied or edited, but they are stored like any other clip: the PIN keeps them from prying eyes, not from someone with access to your browser's storage.
+Your settings are synced like your clips. If you set a PIN, Clave never stores the PIN itself, only a salted PBKDF2-SHA-256 hash of it. Clips marked as sensitive are hidden on screen and need the PIN to be shown, copied or edited, and they are encrypted: their content is stored and synced only sealed (ECDH P-256 and AES-256-GCM), and the key that opens it is itself sealed with a key drawn from your PIN, so neither the browser's storage nor its sync servers hold it in a readable form. Other clips are stored as they are. Removing the PIN decrypts the sensitive clips back; resetting a forgotten PIN deletes them, as nothing could open them again.
 
 Exports are files saved on your device, and never include your PIN. Imports are read on your device. Neither is sent anywhere.
 

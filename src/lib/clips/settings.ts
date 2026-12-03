@@ -1,4 +1,8 @@
+import type { TVault } from "../vault";
+
 import { isObject } from "@eoussama/core";
+
+import { isVault } from "../vault";
 
 import { isOneOf, same } from "./values";
 
@@ -30,6 +34,8 @@ export const EXPIRY_DAYS: ReadonlyArray<number> = [1, 7, 30, 90, 365];
 export type TSettings = {
   /** The PIN that guards sensitive clips; `null` when none is set. */
   pin: TPinHash | null;
+  /** What seals sensitive clips while a PIN is set; `null` without one (or set before sealing came). */
+  vault: TVault | null;
   theme: TTheme;
   /**
    * How many times a forgotten PIN was reset. Sensitive clips are stamped with
@@ -44,7 +50,7 @@ export type TSettings = {
   expireSensitiveDays: number | null;
 };
 
-export const DEFAULT_SETTINGS: Readonly<TSettings> = Object.freeze({ pin: null, theme: "system", pinResets: 0, sort: "newest", expireDays: null, expireSensitiveDays: null });
+export const DEFAULT_SETTINGS: Readonly<TSettings> = Object.freeze({ pin: null, vault: null, theme: "system", pinResets: 0, sort: "newest", expireDays: null, expireSensitiveDays: null });
 
 /**
  * Reads a number of days to keep clips for: one of the choices offered, else none.
@@ -84,6 +90,7 @@ export function parseSettings(value: unknown): TSettings {
 
   return {
     pin: isPinHash(stored.pin) ? stored.pin : null,
+    vault: isVault(stored.vault) ? stored.vault : null,
     theme: isOneOf(THEMES, stored.theme) ? stored.theme : DEFAULT_SETTINGS.theme,
     pinResets: Number.isSafeInteger(stored.pinResets) && (stored.pinResets as number) > 0 ? stored.pinResets as number : 0,
     sort: isOneOf(SORTS, stored.sort) ? stored.sort : DEFAULT_SETTINGS.sort,

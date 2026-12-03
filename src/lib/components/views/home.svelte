@@ -168,12 +168,25 @@
   const dialogOpen = $derived(modalVisible || helpOpen || settingsOpen || pinResolver !== null || rowMenu !== null || qrClip !== null || fillClip !== null);
 
   /**
+   * A clip as it is now: a sealed one's content is only there once the PIN was given,
+   * which may have been just now, after the clip was picked.
+   *
+   * @param clip The clip, as picked.
+   * @returns The clip, as it is now.
+   */
+  function latest(clip: TClip): TClip {
+    return clips.find(item => item.id === clip.id) ?? clip;
+  }
+
+  /**
    * Copies a clip: as it is, or filled in when it's a snippet (its fields asked for first).
    *
-   * @param clip The clip.
+   * @param given The clip, as picked.
    * @param text Another form of it to copy instead, if any.
    */
-  function copyClip(clip: TClip, text?: string): void {
+  function copyClip(given: TClip, text?: string): void {
+    const clip = latest(given);
+
     if (text !== undefined || !isSnippet(clip.content)) {
       oncopy(clip, text);
 
@@ -337,7 +350,7 @@
         return;
       }
 
-      const text = transform(clip.content, id.slice(3) as TTransform);
+      const text = transform(latest(clip).content, id.slice(3) as TTransform);
 
       if (text !== null) {
         oncopy(clip, text);
@@ -378,7 +391,7 @@
 
       case "qr":
         if (!clip.sensitive || (await requestReveal())) {
-          qrClip = clip;
+          qrClip = latest(clip);
         }
 
         break;
@@ -763,13 +776,13 @@
       <ClipDetail
         {morphFrom}
         bind:mode={modalMode}
-        clip={clips.find(clip => clip.id === selectedClip?.id) ?? selectedClip}
+        clip={selectedClip === null ? null : latest(selectedClip)}
         {draft}
         onsave={onSave}
         onclose={onClose}
         ondelete={() => void onDelete()}
         onreveal={requestReveal}
-        oncopy={() => (selectedClip === null ? undefined : copyClip(clips.find(clip => clip.id === selectedClip?.id) ?? selectedClip))}
+        oncopy={() => (selectedClip === null ? undefined : copyClip(selectedClip))}
         onsynced={async synced => (selectedClip === null ? null : onsynced(selectedClip.id, synced))}
       />
     </Overlay>

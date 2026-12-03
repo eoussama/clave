@@ -41,6 +41,11 @@ export type TClip = TClipFields & {
   /** How many times it was copied or pasted on this device. */
   uses: number;
   /**
+   * A sensitive clip's content, sealed with the vault (while a PIN is set); its `content` is then
+   * empty until the PIN opens it. `null` when it's held in the clear.
+   */
+  sealed: string | null;
+  /**
    * Stored fields this version doesn't know, kept as they are so an older
    * version on another device never wipes what a newer one wrote.
    */
@@ -73,13 +78,15 @@ export type TClipRecord = {
   p?: 1;
   /** Its place in the user's own order, once moved there. */
   o?: number;
+  /** A sensitive clip's content, sealed (the body is then empty). */
+  e?: string;
 };
 
 /** How a clip was used on this device: when last, and how many times. Never synced. */
 export type TClipUsage = { at: number; count: number };
 
 /** Record fields this version understands; anything else is kept in `extra`. */
-const KNOWN_FIELDS = new Set(["b", "t", "g", "s", "c", "u", "k", "r", "p", "o"]);
+const KNOWN_FIELDS = new Set(["b", "t", "g", "s", "c", "u", "k", "r", "p", "o", "e"]);
 
 const CLIP_KEY_PREFIX = "c:";
 
@@ -139,7 +146,8 @@ export function normalizeContent(content: string): string {
  * @returns The dots.
  */
 export function maskContent(content: string): string {
-  return "•".repeat(Math.min(content.length, 30));
+  // A sealed clip's content isn't known until opened: dots of no telling length.
+  return "•".repeat(content.length === 0 ? 10 : Math.min(content.length, 30));
 }
 
 /**
@@ -189,7 +197,8 @@ export function isClipRecord(value: unknown): value is TClipRecord {
     && (value.k === undefined || value.k === 1)
     && (value.r === undefined || Number.isSafeInteger(value.r))
     && (value.p === undefined || value.p === 1)
-    && (value.o === undefined || Number.isFinite(value.o));
+    && (value.o === undefined || Number.isFinite(value.o))
+    && (value.e === undefined || typeof value.e === "string");
 }
 
 /**
@@ -224,8 +233,14 @@ function readExtra(record: TClipRecord): Record<string, unknown> {
  * @param pinResets For a sensitive clip, the PIN resets made before it was saved.
  * @returns The record.
  */
-export function encodeClip(clip: TClipFields & Pick<TClip, "createdAt" | "updatedAt"> & Partial<Pick<TClip, "keepOnDevice" | "extra" | "pinned" | "order">>, pinResets = 0): TClipRecord {
-  const record: TClipRecord = { ...clip.extra, b: clip.content, c: clip.createdAt, u: clip.updatedAt };
+export function encodeClip(clip: TClipFields & Pick<TClip, "createdAt" | "updatedAt"> & Partial<Pick<TClip, "keepOnDevice" | "extra" | "pinned" | "order" | "sealed">>, pinResets = 0): TClipRecord {
+  // Sealed, the content is never stored in the clear: the body stays empty.
+  const sealed = clip.sensitive ? clip.sealed ?? null : null;
+  const record: TClipRecord = { ...clip.extra, b: sealed === null ? clip.content : "", c: clip.createdAt, u: clip.updatedAt };
+
+  if (sealed !== null) {
+    record.e = sealed;
+  }
 
   if (clip.title.length > 0) {
     record.t = clip.title;
@@ -284,6 +299,7 @@ export function decodeClip(id: string, record: TClipRecord, location: TClipLocat
     order: record.o ?? null,
     usedAt: usage?.at ?? null,
     uses: usage?.count ?? 0,
+    sealed: record.e ?? null,
     extra: readExtra(record),
   };
 }

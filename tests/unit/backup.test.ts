@@ -24,6 +24,7 @@ const clip = {
   order: 4.5,
   usedAt: null,
   uses: 0,
+  sealed: null,
   extra: { z: 1 },
 };
 

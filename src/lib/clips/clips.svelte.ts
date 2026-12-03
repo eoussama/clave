@@ -7,7 +7,8 @@ import { toError, tryCatch } from "@eoussama/core";
 
 import { hashPin, PIN_ITERATIONS, verifyPin } from "../pin";
 
-import { lock, unlock, UNLOCK_MS, unlockedFor } from "../unlock";
+import { lock, unlock, UNLOCK_MS, unlockedFor, unlockedKey } from "../unlock";
+import { createVault, openText, openVault, rekeyVault } from "../vault";
 import { ClipError } from "./errors";
 import { DEFAULT_SYNC_LIMITS } from "./limits";
 import { DEFAULT_SETTINGS } from "./settings";
@@ -57,6 +58,9 @@ export class ClipStore {
   readonly locked = $derived(this.settings.pin !== null && !this.unlocked);
 
   private refreshTimer: ReturnType<typeof setTimeout> | undefined;
+  // The vault's private key while unlocked, and the sealed contents it opened, each opened once.
+  private vaultKey: string | null = null;
+  private opened: Record<string, string> = {};
   // Locks sensitive clips again once the unlock runs out, even with the popup left open.
   private lockTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly now: () => number;
@@ -78,11 +82,14 @@ export class ClipStore {
    */
   async start(): Promise<() => void> {
     const session = this.options.session;
-    const [remaining] = await Promise.all([
+    const [remaining, key] = await Promise.all([
       session === undefined ? 0 : unlockedFor(session, this.now()),
-      this.refresh(),
+      session === undefined ? null : unlockedKey(session),
     ]);
 
+    // Still unlocked from an earlier opening: the vault's key comes back with it.
+    this.vaultKey = remaining > 0 ? key : null;
+    await this.refresh();
     this.stayUnlocked(remaining);
     this.ready = true;
 
@@ -121,7 +128,7 @@ export class ClipStore {
       return;
     }
 
-    this.clips = snapshot.clips;
+    this.clips = await this.openSealed(snapshot.clips);
     this.settings = snapshot.settings;
     this.status = snapshot.status;
     this.error = null;
@@ -149,7 +156,11 @@ export class ClipStore {
    * @returns Once saved.
    */
   async update(id: string, patch: TClipPatch): Promise<void> {
-    await this.repository.update(id, patch);
+    const clip = this.clips.find(item => item.id === id);
+    // Made plain, a sealed clip needs its content back in the clear: the one opened here.
+    const plain = clip?.sealed != null && patch.sensitive === false && patch.content === undefined ? { content: clip.content } : {};
+
+    await this.repository.update(id, { ...patch, ...plain });
     await this.refresh();
   }
 
@@ -267,11 +278,12 @@ export class ClipStore {
    * @returns Whether the PIN was right (always true when there is no PIN).
    */
   async unlock(pin: string): Promise<boolean> {
-    if (!(await this.pinMatches(pin))) {
+    if (!(await this.tryPin(pin))) {
       return false;
     }
 
     await this.markUnlocked();
+    await this.refresh();
 
     return true;
   }
@@ -283,10 +295,14 @@ export class ClipStore {
    */
   async lock(): Promise<void> {
     this.stayUnlocked(0);
+    this.forgetKey();
 
     if (this.options.session !== undefined) {
       await lock(this.options.session);
     }
+
+    // Opened contents go back out of sight.
+    this.clips = this.clips.map(clip => (clip.sealed === null ? clip : { ...clip, content: "" }));
   }
 
   /**
@@ -299,11 +315,18 @@ export class ClipStore {
    */
   // Stryker disable next-line StringLiteral: no PIN is the empty text, nor any other text that isn't a PIN.
   async setPin(pin: string, current = ""): Promise<boolean> {
-    if (!(await this.pinMatches(current))) {
+    if (!(await this.tryPin(current))) {
       return false;
     }
 
-    await this.repository.saveSettings({ pin: await hashPin(pin, this.options.pinIterations ?? PIN_ITERATIONS) });
+    const iterations = this.iterations;
+    const { vault } = this.settings;
+    // A new PIN gets a new vault; a changed one keeps the vault, its key sealed again under the new PIN.
+    const next = vault === null || this.vaultKey === null ? await createVault(pin, iterations) : await rekeyVault(vault, this.vaultKey, pin, iterations);
+
+    await this.repository.saveSettings({ pin: await hashPin(pin, iterations), vault: next });
+    // Sensitive clips held in the clear until now are sealed with it.
+    await this.repository.sealAll();
     await this.lock();
     await this.refresh();
 
@@ -317,11 +340,19 @@ export class ClipStore {
    * @returns Whether it was removed (false when the PIN is wrong).
    */
   async removePin(current: string): Promise<boolean> {
-    if (!(await this.pinMatches(current))) {
+    if (!(await this.tryPin(current))) {
       return false;
     }
 
-    await this.repository.saveSettings({ pin: null });
+    const key = this.vaultKey;
+
+    // Without a PIN, nothing can open a sealed clip: each is opened back into the clear first.
+    if (key !== null) {
+      await this.repository.unsealAll(async sealed => openText(sealed, key));
+    }
+
+    await this.repository.saveSettings({ pin: null, vault: null });
+    this.forgetKey();
     await this.refresh();
 
     return true;
@@ -378,15 +409,85 @@ export class ClipStore {
   }
 
   /**
-   * Checks a PIN against the one set; with none set, any PIN does.
+   * Checks a PIN against the one set (with none set, any PIN does), keeping the vault's key it opens.
+   * With a vault, opening it is the check: one slow derivation, not two. A PIN set before
+   * sealing came is checked against its hash, and gets its vault once entered.
    *
    * @param pin The PIN entered.
    * @returns Whether it matches.
    */
-  private async pinMatches(pin: string): Promise<boolean> {
-    const stored = this.settings.pin;
+  private async tryPin(pin: string): Promise<boolean> {
+    const { pin: stored, vault } = this.settings;
 
-    return stored === null || verifyPin(pin, stored);
+    if (stored === null) {
+      return true;
+    }
+
+    if (vault !== null) {
+      this.vaultKey = await openVault(vault, pin);
+
+      return this.vaultKey !== null;
+    }
+
+    if (!(await verifyPin(pin, stored))) {
+      return false;
+    }
+
+    // Set before sealing came: its vault now, with the sensitive clips sealed.
+    const made = await createVault(pin, this.iterations);
+
+    this.vaultKey = await openVault(made, pin);
+    await this.repository.saveSettings({ vault: made });
+    // Known here at once, so a PIN changed right after keeps this vault rather than making another.
+    this.settings = { ...this.settings, vault: made };
+    await this.repository.sealAll();
+
+    return true;
+  }
+
+  /**
+   * Opens the sealed clips the vault's key can open; the others keep an empty content.
+   *
+   * @param clips The clips, as stored.
+   * @returns The clips, those sealed opened while unlocked.
+   */
+  private async openSealed(clips: Array<TClip>): Promise<Array<TClip>> {
+    const key = this.vaultKey;
+
+    if (key === null || !clips.some(clip => clip.sealed !== null)) {
+      return clips;
+    }
+
+    return Promise.all(clips.map(async (clip) => {
+      if (clip.sealed === null) {
+        return clip;
+      }
+
+      const content = this.opened[clip.sealed] ?? await openText(clip.sealed, key);
+
+      if (content === null) {
+        return clip;
+      }
+
+      this.opened[clip.sealed] = content;
+
+      return { ...clip, content };
+    }));
+  }
+
+  /**
+   * How costly the PIN's hash and key are to draw.
+   *
+   * @returns PBKDF2 rounds.
+   */
+  private get iterations(): number {
+    return this.options.pinIterations ?? PIN_ITERATIONS;
+  }
+
+  /** Forgets the vault's key, and what it opened. */
+  private forgetKey(): void {
+    this.vaultKey = null;
+    this.opened = {};
   }
 
   /**
@@ -399,7 +500,8 @@ export class ClipStore {
     this.unlocked = ms > 0;
 
     if (ms > 0) {
-      this.lockTimer = setTimeout(() => (this.unlocked = false), ms);
+      // Run out: locked again, the key forgotten and opened contents hidden.
+      this.lockTimer = setTimeout(() => void this.lock(), ms);
     }
   }
 
@@ -407,7 +509,7 @@ export class ClipStore {
     this.stayUnlocked(UNLOCK_MS);
 
     if (this.options.session !== undefined) {
-      await unlock(this.options.session, this.now());
+      await unlock(this.options.session, this.now(), this.vaultKey);
     }
   }
 

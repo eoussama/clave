@@ -79,7 +79,7 @@ export const test = base.extend<TFixtures>({
   },
 
   relock: async ({ worker }, use) => {
-    await use(async () => worker.evaluate(async () => chrome.storage.session.remove("unlockedUntil")));
+    await use(async () => worker.evaluate(async () => chrome.storage.session.remove(["unlockedUntil", "vaultKey"])));
   },
 
   storage: async ({ worker }, use) => {

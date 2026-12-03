@@ -8,6 +8,7 @@ import type { TBudgetArea } from "./write-budget";
 import { isObject, tryCatch } from "@eoussama/core";
 import { browser } from "wxt/browser";
 
+import { sealText } from "../vault";
 import { classifyStorageError, ClipError } from "./errors";
 import { FLUSH_ALARM, FLUSH_ALARM_DELAY_MINUTES, FLUSH_DEBOUNCE_MS, resolveSyncLimits, SAFETY } from "./limits";
 import { withLock } from "./lock";
@@ -305,6 +306,8 @@ export class SyncClipRepository implements TClipRepository {
    */
   async add(fields: TClipFields): Promise<TClip> {
     const clean = cleanFields(fields);
+    // Sealed ahead of the lock: sealing takes a moment.
+    const sealed = clean.sensitive ? await this.seal(clean.content) : null;
     let added: TClip | undefined;
 
     await this.mutate((state) => {
@@ -323,7 +326,7 @@ export class SyncClipRepository implements TClipRepository {
       }
 
       const id = createId();
-      const record = encodeClip({ ...clean, createdAt: now, updatedAt: now }, state.pinResets);
+      const record = encodeClip({ ...clean, sealed, createdAt: now, updatedAt: now }, state.pinResets);
       const location = this.placeNew(state, id, record);
 
       added = decodeClip(id, record, location, location === "sync");
@@ -340,12 +343,27 @@ export class SyncClipRepository implements TClipRepository {
    * @param id The clip ID.
    * @param patch The fields to change.
    * @returns Once the change is saved.
-   * @throws {ClipError} `not-found` when the clip is gone, `empty` when the content would be blank.
+   * @throws {ClipError} `not-found` when the clip is gone, `empty` when the content would be blank,
+   * `sealed` when a sealed clip is made plain without its content.
    */
   async update(id: string, patch: TClipPatch): Promise<void> {
+    const sealed = await this.sealPatch(id, patch);
+
     await this.mutate((state) => {
       const clip = this.find(state, id);
-      const next = { ...clip, ...patch, ...cleanFields({ ...clip, ...patch }) };
+      const sensitive = patch.sensitive ?? clip.sensitive;
+      // A sealed clip keeps its seal while it stays sensitive and its content isn't changed; made plain,
+      // it needs its content back, in the clear, which only the PIN gives.
+      const keepsSeal = clip.sealed !== null && sensitive && patch.content === undefined;
+
+      if (clip.sealed !== null && !sensitive && patch.content === undefined) {
+        throw new ClipError("sealed");
+      }
+
+      const fields = keepsSeal
+        ? { title: normalizeTitle(patch.title ?? clip.title), content: "", tags: normalizeTags(patch.tags ?? clip.tags), sensitive }
+        : cleanFields({ ...clip, ...patch });
+      const next = { ...clip, ...patch, ...fields, sealed: keepsSeal ? clip.sealed : (fields.sensitive ? sealed : null) };
 
       // Nothing to write when the stored record would be the same.
       if (same(encodeClip(next), encodeClip(clip))) {
@@ -498,6 +516,8 @@ export class SyncClipRepository implements TClipRepository {
    */
   async importClips(clips: ReadonlyArray<TImportClip>, mode: TImportMode): Promise<TImportResult> {
     const result: TImportResult = { added: 0, skipped: 0, removed: 0 };
+    // Sensitive clips are sealed as they come in, ahead of the lock.
+    const seals = await Promise.all(clips.map(async clip => (clip.sensitive ? this.seal(normalizeContent(clip.content)) : null)));
 
     await this.mutate((state) => {
       const current = this.view(state);
@@ -510,7 +530,7 @@ export class SyncClipRepository implements TClipRepository {
         result.removed = current.length;
       }
 
-      for (const clip of clips) {
+      for (const [index, clip] of clips.entries()) {
         if (mode === "merge" && existing.has(clip.id)) {
           result.skipped += 1;
           continue;
@@ -518,7 +538,7 @@ export class SyncClipRepository implements TClipRepository {
 
         // A clip without an ID, or one taken (replacing, by a clip being deleted), gets a new one.
         const id = clip.id === "" || existing.has(clip.id) || used.has(clip.id) ? createId() : clip.id;
-        const record = encodeClip({ ...clip, ...cleanFields(clip) }, state.pinResets);
+        const record = encodeClip({ ...clip, ...cleanFields(clip), sealed: seals[index] }, state.pinResets);
         const fits = this.fitsItem(clipKey(id), record);
 
         used.add(id);
@@ -530,6 +550,43 @@ export class SyncClipRepository implements TClipRepository {
     });
 
     return result;
+  }
+
+  /**
+   * Seals every sensitive clip held in the clear, with the vault: once a PIN is set.
+   * Not an edit: the clips keep their times.
+   *
+   * @returns Once sealed.
+   */
+  async sealAll(): Promise<void> {
+    const state = await this.readState();
+    const plain = this.view(state).filter(clip => clip.sensitive && clip.sealed === null);
+    const seals = new Map(await Promise.all(plain.map(async clip => [clip.id, await this.seal(clip.content)] as const)));
+
+    await this.mutate(current => this.view(current)
+      .filter(clip => clip.sealed === null && typeof seals.get(clip.id) === "string")
+      .map(clip => ({ id: clip.id, record: encodeClip({ ...clip, sealed: seals.get(clip.id)! }, this.resetsOf(current, clip.id)), location: this.locationOf(current, clip) })));
+  }
+
+  /**
+   * Opens every sealed clip back into the clear: once the PIN is removed. A clip that
+   * can't be opened (sealed for another vault) is deleted, as it could never be read again.
+   *
+   * @param open Opens a sealed content, with the vault's private key.
+   * @returns Once opened.
+   */
+  async unsealAll(open: (sealed: string) => Promise<string | null>): Promise<void> {
+    const state = await this.readState();
+    const sealed = this.view(state).filter(clip => clip.sealed !== null);
+    const opened = new Map(await Promise.all(sealed.map(async clip => [clip.id, await open(clip.sealed!)] as const)));
+
+    await this.mutate(current => this.view(current)
+      .filter(clip => clip.sealed !== null && opened.has(clip.id))
+      .map((clip) => {
+        const text = opened.get(clip.id) ?? null;
+
+        return { id: clip.id, record: text === null ? null : encodeClip({ ...clip, content: text, sealed: null }, this.resetsOf(current, clip.id)), location: this.locationOf(current, clip) };
+      }));
   }
 
   /**
@@ -552,7 +609,7 @@ export class SyncClipRepository implements TClipRepository {
    * @returns Once saved.
    */
   async resetPin(): Promise<void> {
-    await this.mutate(state => ({ settings: mergeSettings(state.settings, { pin: null, pinResets: state.pinResets + 1 }) }));
+    await this.mutate(state => ({ settings: mergeSettings(state.settings, { pin: null, vault: null, pinResets: state.pinResets + 1 }) }));
   }
 
   /**
@@ -683,6 +740,40 @@ export class SyncClipRepository implements TClipRepository {
     }
 
     return clips.sort(compareClips);
+  }
+
+  /**
+   * Seals content with the vault, when there is one.
+   *
+   * @param content The content.
+   * @returns The sealed content, or `null` without a vault (it's then kept in the clear).
+   */
+  private async seal(content: string): Promise<string | null> {
+    const { vault } = parseSettings((await this.readState()).settings);
+
+    return vault === null ? null : sealText(content, vault.publicKey);
+  }
+
+  /**
+   * The seal of an edit's content, made ahead: when the clip ends up sensitive with new content, or with
+   * content held in the clear until now (it was just made sensitive), and there is a vault.
+   *
+   * @param id The clip ID.
+   * @param patch The edit.
+   * @returns The seal, or `null` when none is needed (or there's no vault).
+   */
+  private async sealPatch(id: string, patch: TClipPatch): Promise<string | null> {
+    const clip = this.view(await this.readState()).find(item => item.id === id);
+
+    if (clip === undefined || !(patch.sensitive ?? clip.sensitive)) {
+      return null;
+    }
+
+    if (patch.content !== undefined) {
+      return this.seal(normalizeContent(patch.content));
+    }
+
+    return clip.sealed === null ? this.seal(clip.content) : null;
   }
 
   // Taken away: a sensitive clip a PIN reset took, or a clip past how long clips are kept.
