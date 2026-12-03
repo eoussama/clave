@@ -146,6 +146,8 @@ shortcuts:
   copy: Copia la clip evidenziata (anche con Enter o un clic sopra)
   view: Apri la clip evidenziata
   edit: Modifica la clip evidenziata
+  move: Sposta la clip evidenziata su o giù
+  menu: Apri il menu della clip evidenziata
   save: Salva la clip che stai scrivendo
   help: Mostra queste scorciatoie
   open: Apri Clave da qualsiasi pagina

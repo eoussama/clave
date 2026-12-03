@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { BACKUP_APP, backupName, toBackup } from "~/lib/clips/backup";
+import { BACKUP_APP, backupName, parseBackup, toBackup } from "~/lib/clips/backup";
 import { downloadText } from "~/lib/download";
 
 import { fields } from "./helpers";
@@ -86,5 +86,13 @@ describe("the downloaded file", () => {
     expect(await blobs[0]?.text()).toBe("{\"a\":1}");
     expect(blobs[0]?.type).toBe("application/json;charset=utf-8");
     expect(links).toEqual([{ connected: true, rel: "noopener" }]);
+  });
+});
+
+describe("a clip's place in a backup", () => {
+  it("takes only a number for it", () => {
+    const backup = parseBackup(JSON.stringify({ app: "clave", version: 1, clips: [{ id: "a", content: "A", order: "5" }, { id: "b", content: "B", order: 5 }] }));
+
+    expect(backup.clips.map(clip => clip.order)).toEqual([null, 5]);
   });
 });

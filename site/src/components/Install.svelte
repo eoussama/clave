@@ -1,0 +1,114 @@
+<script lang="ts">
+  import type { TBrowser } from "../links";
+
+  import { onMount } from "svelte";
+
+  import { BROWSERS, detectBrowser, installUrl, STORES } from "../links";
+  import Icon from "./Icon.svelte";
+  import Logo from "./Logo.svelte";
+
+
+
+  let detected = $state<TBrowser | null>(null);
+
+  // The visitor's browser is marked once the page knows it.
+  onMount(() => {
+    detected = detectBrowser(navigator.userAgent);
+  });
+</script>
+
+<section id="install" class="section install" aria-labelledby="install-title">
+  <div class="page">
+    <div class="head head--center">
+      <Logo size={72} />
+      <h2 id="install-title" class="title">Get Clave. It's free.</h2>
+      <p class="lead">For Chrome, Edge and Firefox, on your computer, and on Android in Firefox and Edge.</p>
+    </div>
+
+    <ul class="stores" role="list">
+      {#each BROWSERS as browser (browser.id)}
+        <li class="card store" class:store--yours={detected === browser.id} data-reveal>
+          {#if detected === browser.id}
+            <span class="yours">Your browser</span>
+          {/if}
+          <h3>{browser.name}</h3>
+          <p class="where">{STORES[browser.id] === null ? "From the latest release" : browser.store}</p>
+          <p class="note">{browser.note}</p>
+          <a
+            class="button"
+            class:button--quiet={detected !== null && detected !== browser.id}
+            class:button--shine={detected === browser.id}
+            href={installUrl(browser.id)}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <Icon name="extension" />
+            Add to {browser.name}
+          </a>
+        </li>
+      {/each}
+    </ul>
+  </div>
+</section>
+
+<style lang="scss">
+  .stores {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    max-width: 980px;
+    margin-inline: auto;
+  }
+
+  .store {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    align-items: flex-start;
+    padding: 28px 24px 24px;
+
+    h3 {
+      font-size: 24px;
+      letter-spacing: -0.015em;
+    }
+
+    .button {
+      align-self: stretch;
+      margin-top: 18px;
+    }
+  }
+
+  .store--yours {
+    border-color: hsl(var(--teal-hsl), 70%);
+    box-shadow: var(--shadow), 0 0 0 3px hsl(var(--teal-hsl), 70%, 0.25);
+  }
+
+  .yours {
+    position: absolute;
+    top: -12px;
+    right: 18px;
+    padding: 2px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--cream);
+    background: hsl(var(--teal-hsl), 34%);
+    border-radius: 999px;
+  }
+
+  .where {
+    font-weight: 600;
+  }
+
+  .note {
+    font-size: 15px;
+    color: var(--muted);
+  }
+
+  @media (max-width: 760px) {
+    .stores {
+      grid-template-columns: minmax(0, 1fr);
+      max-width: 440px;
+    }
+  }
+</style>

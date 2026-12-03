@@ -1,0 +1,45 @@
+import { perFrame } from "./frame";
+
+
+
+const NOTE = " (opens in a new tab)";
+
+/**
+ * Says once that a link opens a new tab: in its label when it has one, else in words after its text.
+ *
+ * @param link The link.
+ */
+function mark(link: HTMLAnchorElement): void {
+  const label = link.getAttribute("aria-label");
+
+  if (label !== null) {
+    if (!label.endsWith(NOTE)) {
+      link.setAttribute("aria-label", `${label}${NOTE}`);
+    }
+  }
+  else if (link.querySelector("[data-new-tab]") === null) {
+    const note = document.createElement("span");
+
+    note.className = "visually-hidden";
+    note.dataset.newTab = "";
+    note.textContent = NOTE;
+    link.append(note);
+  }
+}
+
+/**
+ * Links that open another tab say so to screen readers, including links that
+ * only start opening one later (the hero's button learns the visitor's
+ * browser after the page starts).
+ */
+export function markNewTabs(): void {
+  const markAll = (): void => {
+    for (const link of document.querySelectorAll<HTMLAnchorElement>("a[target=\"_blank\"]")) {
+      mark(link);
+    }
+  };
+
+  markAll();
+  // At most once a frame, however much the page changes in between.
+  new MutationObserver(perFrame(markAll)).observe(document.body, { subtree: true, childList: true, attributeFilter: ["target"] });
+}

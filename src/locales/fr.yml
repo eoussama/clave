@@ -146,6 +146,8 @@ shortcuts:
   copy: Copier l’extrait actif (Enter, ou un clic dessus, fait de même)
   view: Ouvrir l’extrait actif
   edit: Modifier l’extrait actif
+  move: Déplacer l’extrait actif vers le haut ou le bas
+  menu: Ouvrir le menu de l’extrait actif
   save: Enregistrer l’extrait en cours de saisie
   help: Afficher ces raccourcis
   open: Ouvrir Clave depuis n’importe quelle page

@@ -136,6 +136,8 @@
   const readonly = $derived(mode === "view");
   // Sensitive content shows as dots until revealed.
   const hidden = $derived(initial.sensitive && !revealed);
+  // Code reads in a monospace font, here as in the list.
+  const isCode = $derived(detectKind(content) === "code");
   const contentInvalid = $derived(validated && normalizeContent(content).length === 0);
   const dirty = $derived(title !== initial.title
     || content !== initial.content
@@ -437,6 +439,7 @@
           error={contentInvalid}
           errorMsg={i18n.t("detail.contentRequired")}
           label={i18n.t("detail.contentLabel")}
+          monospace={isCode}
           maxlength={CLIP_LIMITS.maxContentLength}
           bind:value={content}
         />

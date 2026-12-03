@@ -146,6 +146,8 @@ shortcuts:
   copy: Copiar o clipe em foco (também com Enter ou um clique nele)
   view: Abrir o clipe em foco
   edit: Editar o clipe em foco
+  move: Mover o clipe em foco para cima ou para baixo
+  menu: Abrir o menu do clipe em foco
   save: Salvar o clipe que você está escrevendo
   help: Mostrar estes atalhos
   open: Abrir o Clave de qualquer página

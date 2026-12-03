@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { clipRows, expect, record, shownContents, test } from "./fixtures";
+import { clipRows, expect, openClip, record, shownContents, test } from "./fixtures";
 
 
 
@@ -211,7 +211,17 @@ test("shows a clip as a QR code from its menu, and colors and code at a glance",
   const popup = await openPopup();
 
   await expect(clipRows(popup).filter({ hasText: "#61A3BA" }).locator(".clip__badge--color")).toHaveCSS("background-image", /rgb\(97, 163, 186\)/u);
-  await expect(clipRows(popup).filter({ hasText: "const x" }).locator(".clip__content--code")).toBeVisible();
+  const code = clipRows(popup).filter({ hasText: "const x" }).locator(".clip__content--code");
+
+  await expect(code).toBeVisible();
+  // In a monospace font, not the text's.
+  expect(await code.evaluate(element => getComputedStyle(element).fontFamily)).toMatch(/^ui-monospace/u);
+
+  // And in its detail.
+  await openClip(clipRows(popup).filter({ hasText: "const x" }));
+  expect(await popup.getByRole("dialog", { name: "Clip Detail" }).locator("textarea").evaluate(element => getComputedStyle(element).fontFamily)).toMatch(/^ui-monospace/u);
+  await popup.keyboard.press("Escape");
+  await expect(popup.getByRole("dialog", { name: "Clip Detail" })).toBeHidden();
 
   await openMenu(popup, "clave.ouss.es");
   await popup.getByRole("menuitem", { name: "Show QR code" }).click();

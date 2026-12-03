@@ -211,7 +211,7 @@
           {/if}
 
           {#if clip.title.length > 0}
-            <span class="clip__title"><bdi>{clip.title}</bdi></span>
+            <span class="clip__title" dir="auto">{clip.title}</span>
           {/if}
 
           {#each clip.tags.slice(0, SHOWN_TAGS) as tag (tag)}
@@ -224,7 +224,7 @@
         </span>
       {/if}
 
-      <span class="clip__content" class:clip__content--hidden={clip.sensitive && !visible} class:clip__content--code={kind === "code"} aria-hidden={clip.sensitive && !visible}><bdi>{content}</bdi></span>
+      <span class="clip__content" class:clip__content--hidden={clip.sensitive && !visible} class:clip__content--code={kind === "code"} aria-hidden={clip.sensitive && !visible} dir="auto">{content}</span>
 
       {#if clip.sensitive && !visible}
         <span class="sr-only">{i18n.t("item.hiddenContent")}</span>
@@ -410,6 +410,17 @@
       min-width: 0;
     }
 
+    // Each runs the way its own text does, so a long one is cut at its end, but lines up with
+    // the row: left, or right where the popup runs right to left.
+    &__title,
+    &__content {
+      text-align: left;
+
+      :global([dir="rtl"]) & {
+        text-align: right;
+      }
+    }
+
     &__title {
       overflow: hidden;
       white-space: nowrap;
@@ -460,11 +471,6 @@
     }
 
     &__content {
-      &--code {
-        font-size: 12px;
-        font-family: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
-      }
-
       width: 100%;
       overflow: hidden;
       white-space: nowrap;
@@ -473,6 +479,12 @@
       font-size: 13px;
       font-weight: var(--font-weight-regular);
       font-family: var(--font-family-primary);
+
+      // After the base font, which it replaces.
+      &--code {
+        font-size: 12px;
+        font-family: var(--font-family-mono);
+      }
     }
 
     // How long ago the clip was saved, where the controls show up on hover.
