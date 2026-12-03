@@ -11,6 +11,7 @@
   import { SORTS } from "../../../clips/settings";
   import { canReorder, placeBetween, sortClips } from "../../../clips/sort";
   import { isRtl } from "../../../direction";
+  import { springOut } from "../../../motion";
   import Button from "../../controls/button.svelte";
   import Menu from "../../controls/menu.svelte";
   import Tip from "../../layout/tip.svelte";
@@ -380,7 +381,7 @@
               style:transform={drag === null ? undefined : `translateY(${offsetOf(clip)}px)`}
               in:slide
               out:slide
-              animate:flip={{ duration: drag === null ? 200 : 0 }}
+              animate:flip={{ duration: drag === null ? 420 : 0, easing: springOut }}
             >
               <ClipItem
                 {clip}
@@ -515,9 +516,11 @@
       padding: 0;
       list-style-type: none;
 
-      // The rows a drag passes make room smoothly; the dragged one follows the pointer as it is.
+      // The rows a drag passes make room with a spring's give; the dragged one follows the pointer as it is.
       &--dragging .clips-item:not(.clips-item--dragged) {
-        transition: transform 0.15s ease;
+        transition:
+          transform 0.32s var(--ease-spring),
+          scale 0.4s var(--ease-spring);
       }
 
       &--dragging {
@@ -530,9 +533,13 @@
       position: relative;
       background-color: var(--surface);
 
+      // Picked up, it springs up a little, and back down once dropped.
+      transition: scale 0.4s var(--ease-spring);
+
       // Dragged, it floats over the others, which make room for it.
       &--dragged {
         z-index: 2;
+        scale: 1.02;
         box-shadow: var(--card-shadow), 0 6px 18px 0 var(--shadow-color);
       }
 
