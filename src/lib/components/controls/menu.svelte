@@ -209,7 +209,12 @@
         aria-haspopup={item.items === undefined ? undefined : "menu"}
         aria-expanded={item.items === undefined ? undefined : open === index}
         onclick={event => activate(item, index, event.currentTarget, false)}
-        onpointerenter={(event) => {
+        onpointermove={(event) => {
+          // Only a pointer that moves takes over: one resting where a menu opens leaves the keyboard's place alone.
+          if (document.activeElement === event.currentTarget) {
+            return;
+          }
+
           event.currentTarget.focus();
 
           if (item.items !== undefined) {
