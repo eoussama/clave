@@ -2,7 +2,7 @@
 
 Store images for the Chrome Web Store, Microsoft Edge Add-ons and Firefox Add-ons (AMO). The text that goes with them is in [docs/store-listing.md](../docs/store-listing.md).
 
-They're drawn from the logo (`src/assets/icon.png`) and the screenshots in [showcase/](../showcase/showcase.md), in Clave's colors (teal, cream and navy) and font (Open Sans). To make them again, run `pnpm showcase` if the popup changed, then `pnpm branding`. Both are written in code ([`branding.spec.ts`](./branding.spec.ts) and [`showcase.spec.ts`](../showcase/showcase.spec.ts)), so the images always match the extension as it is.
+They're drawn from the logo (`src/assets/icon.png`) and the screenshots in [showcase/](../showcase/showcase.md), in Clave's colors (teal, cream and navy) and font (Open Sans). Every popup in them is a real capture of the built extension; the one drawn part is the browser's own right-click menu in screenshot 3, which no screenshot of the extension can show. To make them again, run `pnpm showcase` if the popup changed, then `pnpm branding`. Both are written in code ([`branding.spec.ts`](./branding.spec.ts) and [`showcase.spec.ts`](../showcase/showcase.spec.ts)), so the images always match the extension as it is.
 
 ## What goes where
 
@@ -12,10 +12,10 @@ They're drawn from the logo (`src/assets/icon.png`) and the screenshots in [show
 | `icons/icon-300.png` | 300 × 300 | – | Extension logo | – |
 | `icons/icon-512.png` | 512 × 512 | – | – | – (for the README, social posts and anywhere else) |
 | `screenshots/1-overview.png` | 1280 × 800 | Screenshot 1 | Screenshot 1 | Screenshot 1 |
-| `screenshots/2-search.png` | 1280 × 800 | Screenshot 2 | Screenshot 2 | Screenshot 2 |
-| `screenshots/3-sensitive.png` | 1280 × 800 | Screenshot 3 | Screenshot 3 | Screenshot 3 |
-| `screenshots/4-save-from-pages.png` | 1280 × 800 | Screenshot 4 | Screenshot 4 | Screenshot 4 |
-| `screenshots/5-sync-privacy.png` | 1280 × 800 | Screenshot 5 | Screenshot 5 | Screenshot 5 |
+| `screenshots/2-copy-as.png` | 1280 × 800 | Screenshot 2 | Screenshot 2 | Screenshot 2 |
+| `screenshots/3-pages-snippets.png` | 1280 × 800 | Screenshot 3 | Screenshot 3 | Screenshot 3 |
+| `screenshots/4-encrypted.png` | 1280 × 800 | Screenshot 4 | Screenshot 4 | Screenshot 4 |
+| `screenshots/5-everywhere.png` | 1280 × 800 | Screenshot 5 | Screenshot 5 | Screenshot 5 |
 | `promo/promo-small-440x280.png` | 440 × 280 | Small promo tile | Small promotional tile | – |
 | `promo/promo-marquee-1400x560.png` | 1400 × 560 | Marquee promo tile | Large promotional tile | – |
 
@@ -23,7 +23,7 @@ They're drawn from the logo (`src/assets/icon.png`) and the screenshots in [show
 
 ## Trailer
 
-The trailer and its YouTube thumbnail are in [`video/`](./video/README.md), which says how they're made and where they go. The website plays `video/trailer.mp4` once it's there, and from YouTube once its ID is set in `site/src/links.ts`.
+The trailer and its YouTube thumbnail are in [`video/`](./video/README.md), which says how they're made and where they go. The website plays `video/trailer.mp4` once it's there, with `video/poster.jpg` (or else `video/thumbnail.png`) as its poster, and from YouTube once its ID is set in `site/src/links.ts`.
 
 ## Store rules these follow
 
