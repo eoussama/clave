@@ -39,6 +39,8 @@
     ondelete?: () => void;
     /** Asks for the PIN before sensitive content is shown. @returns whether it may be. */
     onreveal?: () => Promise<boolean>;
+    /** Copies the clip's content. */
+    oncopy?: () => void;
     /** Keeps the clip on this device, or syncs it. @returns why it couldn't be, if it couldn't. */
     onsynced?: (synced: boolean) => Promise<"sync-full" | "sync-unavailable" | null>;
   };
@@ -52,6 +54,7 @@
     onclose,
     ondelete,
     onreveal,
+    oncopy,
     onsynced,
   }: TProps = $props();
 
@@ -100,6 +103,9 @@
   let confirmingDelete = $state(false);
   let syncProblem = $state<"sync-full" | "sync-unavailable" | null>(null);
   let movingSync = $state(false);
+  // Copied a moment ago: the button says so.
+  let copied = $state(false);
+  let copiedTimer: ReturnType<typeof setTimeout> | undefined;
   // A save or a move to or from sync that failed; the dialog stays open to try again.
   let failed = $state(false);
   let revealed = $state(initiallyRevealed());
@@ -163,6 +169,23 @@
 
     detection = next === null ? "" : marked ? i18n.t("detail.detectedSensitive", [next]) : i18n.t("detail.detected", [next]);
     detected = next;
+  }
+
+  /**
+   * Copies the clip's content, then says so on the button for a second.
+   *
+   * @returns Once copied, or right away when the PIN wasn't given.
+   */
+  async function onCopy(): Promise<void> {
+    // A sensitive clip not shown yet asks for the PIN first.
+    if (initial.sensitive && !revealed && !((await onreveal?.()) ?? true)) {
+      return;
+    }
+
+    oncopy?.();
+    copied = true;
+    clearTimeout(copiedTimer);
+    copiedTimer = setTimeout(() => (copied = false), 1_000);
   }
 
   /**
@@ -296,6 +319,19 @@
 
 <svelte:window onkeydown={onKeyDown} />
 
+{#snippet copying()}
+  <div class="modal__control modal__control--copy">
+    <Button
+      ripple
+      icon={copied ? "check" : "contentCopy"}
+      label={i18n.t(copied ? "item.copied" : "item.copy")}
+      variant="fill"
+      color="primary"
+      onclick={() => void onCopy()}
+    />
+  </div>
+{/snippet}
+
 {#snippet actions()}
   <div class="modal__control modal__control--reset">
     <Button
@@ -323,7 +359,7 @@
   </div>
 {/snippet}
 
-<Modal title={TITLES[mode]} {morphFrom} foot={readonly ? undefined : actions} onclose={() => onclose?.()}>
+<Modal title={TITLES[mode]} {morphFrom} foot={readonly ? copying : actions} onclose={() => onclose?.()}>
   {#snippet controls()}
     {#if readonly}
       <div class="modal__control modal__control--delete" transition:fly={{ x: -5, duration: 200 }}>

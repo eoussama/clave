@@ -1,4 +1,4 @@
-import { clipRows, expect, record, shownContents, test } from "./fixtures";
+import { clipRows, expect, record, setPin, shownContents, test } from "./fixtures";
 
 
 
@@ -16,6 +16,35 @@ test("copies a clip's content to the clipboard", async ({ context, seed, openPop
   expect(await shownContents(popup)).toEqual(["Copy me"]);
 });
 
+
+test("copies a clip from its detail, asking for the PIN first when it's sensitive", async ({ context, seed, openPopup, relock }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await seed({ sync: { "c:aaaaaaaaaa": record("Plain text", 1), "c:bbbbbbbbbb": record("hunter2", 2, { s: 1 }) } });
+
+  const popup = await openPopup();
+  const clipboard = async (): Promise<string> => popup.evaluate(async () => navigator.clipboard.readText());
+
+  await clipRows(popup).filter({ hasText: "Plain text" }).locator(".clip__open").click();
+
+  const detail = popup.getByRole("dialog", { name: "Clip Detail" });
+
+  await detail.getByRole("button", { name: "Copy" }).click();
+  await expect.poll(clipboard).toBe("Plain text");
+  await expect(detail.getByRole("button", { name: "Copied" })).toBeVisible();
+  await popup.keyboard.press("Escape");
+
+  await setPin(popup, "4821");
+  await relock();
+  await popup.reload();
+  await clipRows(popup).nth(0).locator(".clip__open").click();
+  await detail.getByRole("button", { name: "Copy" }).click();
+
+  const prompt = popup.getByRole("dialog", { name: "Enter your PIN" });
+
+  await prompt.getByPlaceholder("PIN").fill("4821");
+  await prompt.getByRole("button", { name: "Unlock" }).click();
+  await expect.poll(clipboard).toBe("hunter2");
+});
 test("searches clips by title, tag and content, and says when nothing matches", async ({ seed, openPopup }) => {
   await seed({
     sync: {

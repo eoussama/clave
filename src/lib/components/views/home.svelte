@@ -409,6 +409,7 @@
         onclose={onClose}
         ondelete={() => void onDelete()}
         onreveal={requestReveal}
+        oncopy={() => (selectedClip === null ? undefined : oncopy(clips.find(clip => clip.id === selectedClip?.id) ?? selectedClip))}
         onsynced={async synced => (selectedClip === null ? null : onsynced(selectedClip.id, synced))}
       />
     </Overlay>
