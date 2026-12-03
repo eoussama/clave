@@ -1,7 +1,6 @@
 <script lang="ts">
   import type { TClipKind } from "../../../clips/detect";
   import type { TClip } from "../../../clips/model";
-  import type { TFlip } from "../../flip";
   import type { TIconName } from "../../icons/icons";
 
   import { i18n } from "#i18n";
@@ -9,13 +8,12 @@
   import { ripple } from "../../../actions/ripple";
   import { detectKind } from "../../../clips/detect";
   import { maskContent } from "../../../clips/model";
-  import { OVERLAY_IN_MS, scrollBehavior } from "../../../motion";
+  import { scrollBehavior } from "../../../motion";
   import { formatAge } from "../../../time";
   import Button from "../../controls/button.svelte";
-  import { NO_FLIP } from "../../flip";
   import Icon from "../../icons/icon.svelte";
   import Tip from "../../layout/tip.svelte";
-  import { fly } from "../../transitions";
+  import { fade, fly } from "../../transitions";
 
 
 
@@ -28,15 +26,11 @@
     oncopy?: (clip: TClip) => void;
     /** Asks for the PIN before sensitive content is shown or copied. @returns whether it may be. */
     onreveal?: () => Promise<boolean>;
-    /** The outgoing half of the crossfade that morphs the row into the clip's detail. */
-    send?: TFlip;
-    /** The incoming half of the crossfade that morphs the clip's detail back into the row. */
-    receive?: TFlip;
     /** Brings the row into view and flashes it, for a clip just saved. */
     highlighted?: boolean;
   };
 
-  const { clip, onview, oncopy, onreveal, send = NO_FLIP, receive = NO_FLIP, highlighted = false }: TProps = $props();
+  const { clip, onview, oncopy, onreveal, highlighted = false }: TProps = $props();
 
   let visible = $state(false);
   let copied = $state(false);
@@ -117,8 +111,7 @@
   class="clip"
   class:clip--sensitive={clip.sensitive}
   class:clip--highlighted={highlighted}
-  out:send|global={{ key: clip.id, delay: OVERLAY_IN_MS }}
-  in:receive|global={{ key: clip.id }}
+  transition:fade|global={{ duration: 150 }}
 >
   <button
     type="button"

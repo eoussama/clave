@@ -2,7 +2,7 @@
   import type { TClipKind } from "../../../clips/detect";
   import type { TClip, TClipFields } from "../../../clips/model";
   import type { TClipPatch } from "../../../clips/repository";
-  import type { TFlip } from "../../flip";
+  import type { TMorphFrom } from "../../morph";
   import type { TInteraction } from "../../types";
 
   import { tryCatch } from "@eoussama/core";
@@ -18,7 +18,6 @@
   import Input from "../../controls/input.svelte";
   import Tags from "../../controls/tags.svelte";
   import Toggle from "../../controls/toggle.svelte";
-  import { NEW_CLIP_KEY } from "../../flip";
   import Tip from "../../layout/tip.svelte";
   import { fly } from "../../transitions";
   import Modal from "../modal.svelte";
@@ -32,10 +31,8 @@
     clip?: TClip | null;
     /** What a new clip starts out holding, such as text just pasted. */
     draft?: string;
-    /** The outgoing half of the crossfade with the clip's row, or the "new clip" action; without one, the detail fades. */
-    send?: TFlip;
-    /** The incoming half of the crossfade with the clip's row, or the "new clip" action. */
-    receive?: TFlip;
+    /** What the detail grows out of (a clip's row, the new clip action), and shrinks back into. */
+    morphFrom?: TMorphFrom | null;
     /** Called with the fields to save. */
     onsave?: (fields: TClipFields, changed: TClipPatch) => Promise<void>;
     onclose?: () => void;
@@ -50,8 +47,7 @@
     mode = $bindable("view"),
     clip = null,
     draft = "",
-    send,
-    receive,
+    morphFrom = null,
     onsave,
     onclose,
     ondelete,
@@ -327,7 +323,7 @@
   </div>
 {/snippet}
 
-<Modal title={TITLES[mode]} {send} {receive} flipKey={clip?.id ?? NEW_CLIP_KEY} foot={readonly ? undefined : actions} onclose={() => onclose?.()}>
+<Modal title={TITLES[mode]} {morphFrom} foot={readonly ? undefined : actions} onclose={() => onclose?.()}>
   {#snippet controls()}
     {#if readonly}
       <div class="modal__control modal__control--delete" transition:fly={{ x: -5, duration: 200 }}>

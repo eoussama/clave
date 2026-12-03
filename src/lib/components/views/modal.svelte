@@ -6,7 +6,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import type { TransitionConfig } from "svelte/transition";
-  import type { TFlip } from "../flip";
+  import type { TMorphFrom } from "../morph";
 
   import { onMount, tick } from "svelte";
   import { cubicIn, cubicOut } from "svelte/easing";
@@ -17,6 +17,7 @@
   import { DIALOG_OUT_MS, OVERLAY_IN_MS } from "../../motion";
   import Button from "../controls/button.svelte";
   import Tip from "../layout/tip.svelte";
+  import { DialogMorph } from "../morph";
   import { fade, fly } from "../transitions";
 
 
@@ -32,17 +33,13 @@
     children?: Snippet;
     /** Buttons along the bottom. */
     foot?: Snippet;
-    /** The outgoing half of a crossfade with what opened the modal; without one, it fades. */
-    send?: TFlip;
-    /** The incoming half of a crossfade with what opened the modal; without one, it fades. */
-    receive?: TFlip;
-    /** Pairs the modal with what opened it in the crossfade. */
-    flipKey?: string;
+    /** What the modal grows out of, as soon as it's opened, and shrinks back into; without it, it fades. */
+    morphFrom?: TMorphFrom | null;
   };
 
-  const { title, onclose, controls, children, foot, send, receive, flipKey = "" }: TProps = $props();
+  const { title, onclose, controls, children, foot, morphFrom = null }: TProps = $props();
 
-  // Without anything to morph from, the dialog fades in rising into place, and out sinking a little.
+  // Without anything to morph from, the dialog fades in rising into place, once its overlay is in, and out sinking a little.
   const SHIFT_PX = 12;
   const IN_MS = 220;
 
@@ -50,6 +47,7 @@
   const titleId = `modal-title-${uid}`;
 
   let dialog = $state<HTMLElement>();
+  let morph: DialogMorph | null = null;
   // It waits for the overlay to slide in, unseen; clicks pass it by until it's there.
   let entering = $state(true);
 
@@ -64,6 +62,9 @@
     void tick().then(() => (element === undefined ? undefined : (firstField(element) ?? element).focus()));
 
     return () => {
+      // Whatever way the dialog went, nothing of its morph stays behind.
+      morph?.stop();
+
       const current = document.activeElement;
       const free = current === null || current === document.body || (element?.contains(current) ?? false);
 
@@ -76,27 +77,31 @@
   });
 
   /**
-   * Brings the dialog in once its overlay is in: morphing from what opened it, or fading in rising.
+   * Brings the dialog in: growing out of what opened it at once, or fading in rising once its overlay is in.
    *
    * @param node The dialog.
    * @returns The transition.
    */
-  function appear(node: Element): TransitionConfig | (() => TransitionConfig) {
-    return receive === undefined
-      ? fly(node, { y: SHIFT_PX, duration: IN_MS, delay: OVERLAY_IN_MS, easing: cubicOut })
-      : receive(node, { key: flipKey, delay: OVERLAY_IN_MS });
+  function appear(node: HTMLElement): TransitionConfig {
+    morph = morphFrom === null ? null : new DialogMorph(morphFrom);
+
+    return morph === null ? fly(node, { y: SHIFT_PX, duration: IN_MS, delay: OVERLAY_IN_MS, easing: cubicOut }) : { duration: morph.open(node) };
   }
 
   /**
-   * Takes the dialog away before its overlay: morphing back into what opened it, or fading out sinking.
+   * Takes the dialog away: shrinking back into what opened it, when that is still there, or fading out sinking.
    *
    * @param node The dialog.
    * @returns The transition.
    */
-  function disappear(node: Element): TransitionConfig | (() => TransitionConfig) {
-    return send === undefined
-      ? fly(node, { y: SHIFT_PX, duration: DIALOG_OUT_MS, easing: cubicIn })
-      : send(node, { key: flipKey });
+  function disappear(node: HTMLElement): TransitionConfig {
+    if (morph?.canReturn() === true) {
+      return { duration: morph.close(node) };
+    }
+
+    morph?.stop();
+
+    return fly(node, { y: SHIFT_PX, duration: DIALOG_OUT_MS, easing: cubicIn });
   }
 
   /** Steps off the stack: once the dialog starts closing, keys go to the one beneath. */

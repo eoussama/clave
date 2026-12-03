@@ -16,8 +16,7 @@
     args: { onsave: fn(async () => {}), onclose: fn(), ondelete: fn(), onreveal: fn(async () => true) },
     argTypes: {
       mode: { control: "select", options: ["creation", "update", "view"] },
-      send: { control: false },
-      receive: { control: false },
+      morphFrom: { control: false },
     },
   });
 </script>

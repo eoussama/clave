@@ -1,6 +1,5 @@
 <script lang="ts">
   import type { TClip } from "../../../clips/model";
-  import type { TFlip } from "../../flip";
 
   import { untrack } from "svelte";
   import { i18n } from "#i18n";
@@ -16,28 +15,21 @@
   type TProps = {
     /** The clips, in display order. */
     clips: ReadonlyArray<TClip>;
-    /** The clip open in its detail: its row steps out to morph into the detail. */
-    openId?: string | null;
     /** Called when a clip is opened. */
     onview?: (clip: TClip) => void;
     /** Called when a clip's content should be copied. */
     oncopy?: (clip: TClip) => void;
     /** Asks for the PIN before sensitive content is shown or copied. */
     onreveal?: () => Promise<boolean>;
-    /** The outgoing half of the crossfade from a row into its clip's detail. */
-    send?: TFlip;
-    /** The incoming half of the crossfade from a clip's detail back into its row. */
-    receive?: TFlip;
     /** The ID of a clip just saved, brought into view and flashed. */
     highlight?: string | null;
   };
 
-  const { clips, openId = null, onview, oncopy, onreveal, send, receive, highlight = null }: TProps = $props();
+  const { clips, onview, oncopy, onreveal, highlight = null }: TProps = $props();
 
   let searchTerm = $state("");
 
   const filteredClips = $derived(searchClips(clips, searchTerm));
-  const shownClips = $derived(filteredClips.filter(clip => clip.id !== openId));
 
   // A clip just saved that the current search would hide: clear the search so it shows. Only when a
   // clip is saved: typing a search while the new clip is still highlighted must not clear it.
@@ -76,9 +68,9 @@
         </div>
 
         <ul class="clips-items" aria-label={i18n.t("list.label")}>
-          {#each shownClips as clip (clip.id)}
+          {#each filteredClips as clip (clip.id)}
             <li class="clips-item" in:slide out:slide>
-              <ClipItem {clip} {onview} {oncopy} {onreveal} {send} {receive} highlighted={clip.id === highlight} />
+              <ClipItem {clip} {onview} {oncopy} {onreveal} highlighted={clip.id === highlight} />
             </li>
           {/each}
 

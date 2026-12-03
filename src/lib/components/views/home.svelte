@@ -2,16 +2,15 @@
   import type { TClip, TClipFields } from "../../clips/model";
   import type { TClipPatch, TStorageStatus } from "../../clips/repository";
   import type { TTheme } from "../../clips/settings";
+  import type { TMorphFrom } from "../morph";
   import type { TInteraction } from "../types";
 
   import { tick } from "svelte";
   import { i18n } from "#i18n";
 
   import { normalizeContent } from "../../clips/model";
-  import { OVERLAY_IN_MS } from "../../motion";
   import { isTyping, shortcutFor } from "../../shortcuts";
   import Action from "../controls/action.svelte";
-  import { createFlip, NEW_CLIP_KEY } from "../flip";
   import ClipDetail from "./clip/clip-detail.svelte";
   import ClipList from "./clip/clip-list.svelte";
   import Overlay from "./overlay.svelte";
@@ -87,13 +86,13 @@
   /** How long a clip just saved stays highlighted. */
   const HIGHLIGHT_MS = 2_000;
 
-  const [send, receive] = createFlip();
-
   let selectedClip = $state<TClip | null>(null);
   let modalVisible = $state(false);
   let modalMode = $state<TInteraction>("view");
   // What a new clip starts out holding, when it was opened by a paste.
   let draft = $state("");
+  // What the open detail grew out of: a clip's row, or the new clip action.
+  let morphFrom = $state.raw<TMorphFrom | null>(null);
   let highlightId = $state<string | null>(null);
   let highlightTimer: ReturnType<typeof setTimeout> | undefined;
   // Where focus goes once the detail closes: a clip's row, else what had it before (if still there), else the new clip action.
@@ -129,11 +128,45 @@
   }
 
   /**
+   * What a clip's detail grows out of: its row, with its title and content travelling to their fields.
+   *
+   * @param id The clip's ID.
+   * @returns The row and its texts, or `null` when it isn't on the page.
+   */
+  function rowMorph(id: string): TMorphFrom | null {
+    const row = root?.querySelector<HTMLElement>(`[data-clip-id="${id}"]`);
+
+    if (row === null || row === undefined) {
+      return null;
+    }
+
+    const title = row.querySelector<HTMLElement>(".clip__title");
+    const content = row.querySelector<HTMLElement>(".clip__content");
+
+    return { element: row, texts: { ...(title === null ? {} : { title }), ...(content === null ? {} : { content }) } };
+  }
+
+  /**
+   * What a new clip's detail grows out of: the new clip action (its glow included), painted as its box,
+   * its label becoming the dialog's heading.
+   *
+   * @returns The action and its label, or `null` when it isn't on the page.
+   */
+  function actionMorph(): TMorphFrom | null {
+    const action = root?.querySelector<HTMLElement>(".add");
+    const box = action?.querySelector<HTMLElement>(".add__box") ?? undefined;
+    const label = action?.querySelector<HTMLElement>(".add__message");
+
+    return action === null || action === undefined ? null : { element: action, surface: box, texts: label === null || label === undefined ? {} : { heading: label } };
+  }
+
+  /**
    * Opens a clip.
    *
    * @param clip The clip to show.
    */
   function onView(clip: TClip): void {
+    morphFrom = rowMorph(clip.id);
     selectedClip = clip;
     focusTarget = clip.id;
     returnFocus = null;
@@ -288,6 +321,7 @@
    * @param content What it starts out holding.
    */
   function onCreate(content = ""): void {
+    morphFrom = actionMorph();
     draft = content;
     selectedClip = null;
     focusTarget = null;
@@ -351,22 +385,15 @@
 
 <div class="home" bind:this={root}>
   <div class="home__head">
-    {#if !modalVisible}
-      <div class="add-wrapper" out:send={{ key: NEW_CLIP_KEY, delay: OVERLAY_IN_MS }} in:receive={{ key: NEW_CLIP_KEY }}>
-        <Action icon="add" shine ripple label={i18n.t("action.newClip")} onclick={() => onCreate()} />
-      </div>
-    {/if}
+    <Action icon="add" shine ripple label={i18n.t("action.newClip")} onclick={() => onCreate()} />
   </div>
 
   <div class="home__content">
     <ClipList
       {clips}
-      openId={modalVisible ? selectedClip?.id ?? null : null}
       onview={onView}
       {oncopy}
       onreveal={requestReveal}
-      {send}
-      {receive}
       highlight={highlightId}
     />
   </div>
@@ -374,8 +401,7 @@
   {#if modalVisible}
     <Overlay block>
       <ClipDetail
-        {receive}
-        {send}
+        {morphFrom}
         bind:mode={modalMode}
         clip={clips.find(clip => clip.id === selectedClip?.id) ?? selectedClip}
         {draft}

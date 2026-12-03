@@ -77,3 +77,85 @@ test("closes the PIN prompt over a clip on its own, with reduced motion", async 
   await popup.keyboard.press("Escape");
   await expect(detail).toBeHidden();
 });
+
+test("grows a clip's detail out of its row at once, and back into it", async ({ seed, openPopup }) => {
+  await seed({ sync: { "c:aaaaaaaaaa": record("First", 1, { t: "One" }), "c:bbbbbbbbbb": record("Second", 2, { t: "Two" }) } });
+
+  const popup = await openPopup();
+  const cdp = await popup.context().newCDPSession(popup);
+  const row = popup.locator("[data-clip-id=aaaaaaaaaa]");
+  const standIns = popup.locator("[data-morph]");
+
+  await expect(clipRows(popup)).toHaveCount(2);
+
+  // A tenth of the speed, to look at it on the way.
+  await cdp.send("Animation.enable");
+  await cdp.send("Animation.setPlaybackRate", { playbackRate: 0.1 });
+  await row.locator(".clip__open").click();
+
+  // On its way: a surface between the row's box and the dialog's, and the title and content travelling, each twice.
+  await expect(standIns).toHaveCount(5);
+
+  const [rowBox, surfaceBox, dialogBox] = await Promise.all([row.boundingBox(), standIns.first().boundingBox(), popup.getByRole("dialog").boundingBox()]);
+
+  expect(surfaceBox!.width).toBeGreaterThanOrEqual(Math.min(rowBox!.width, dialogBox!.width) - 1);
+  expect(surfaceBox!.width).toBeLessThanOrEqual(Math.max(rowBox!.width, dialogBox!.width) + 1);
+  expect(surfaceBox!.height).toBeGreaterThan(rowBox!.height - 1);
+  expect(surfaceBox!.height).toBeLessThan(dialogBox!.height + 1);
+
+  await cdp.send("Animation.setPlaybackRate", { playbackRate: 1 });
+
+  // Open: nothing left of the morph, and the row stepped aside for the detail.
+  await expect(standIns).toHaveCount(0);
+  await expect(row).toHaveCSS("opacity", "0");
+
+  await popup.keyboard.press("Escape");
+  await expect(popup.getByRole("dialog")).toHaveCount(0);
+  await expect(standIns).toHaveCount(0);
+  await expect(row).toHaveCSS("opacity", "1");
+});
+
+test("turns back from wherever the morph got to when closed at once", async ({ seed, openPopup }) => {
+  await seed({ sync: { "c:aaaaaaaaaa": record("First", 1, { t: "One" }) } });
+
+  const popup = await openPopup();
+  const cdp = await popup.context().newCDPSession(popup);
+  const row = popup.locator("[data-clip-id=aaaaaaaaaa]");
+
+  await expect(clipRows(popup)).toHaveCount(1);
+  await cdp.send("Animation.enable");
+  await cdp.send("Animation.setPlaybackRate", { playbackRate: 0.1 });
+  await row.locator(".clip__open").click();
+  await expect(popup.locator("[data-morph]")).not.toHaveCount(0);
+  await popup.keyboard.press("Escape");
+  await cdp.send("Animation.setPlaybackRate", { playbackRate: 1 });
+
+  await expect(popup.getByRole("dialog")).toHaveCount(0);
+  await expect(popup.locator("[data-morph]")).toHaveCount(0);
+  await expect(row).toHaveCSS("opacity", "1");
+});
+
+test("grows a new clip out of the new clip action, its label becoming the heading, and nothing at all with reduced motion", async ({ popup }) => {
+  const cdp = await popup.context().newCDPSession(popup);
+  const action = popup.locator(".add");
+
+  await cdp.send("Animation.enable");
+  await cdp.send("Animation.setPlaybackRate", { playbackRate: 0.1 });
+  await popup.getByRole("button", { name: /save a new clip/i }).click();
+
+  // The surface, and the label and heading crossfading.
+  await expect(popup.locator("[data-morph]")).toHaveCount(3);
+  await expect(popup.locator("[data-morph]").nth(1)).toHaveText("Save a new clip...");
+  await expect(popup.locator("[data-morph]").nth(2)).toHaveText("Create Clip");
+
+  await cdp.send("Animation.setPlaybackRate", { playbackRate: 1 });
+  await expect(popup.locator("[data-morph]")).toHaveCount(0);
+  await expect(action).toHaveCSS("opacity", "0");
+  await popup.keyboard.press("Escape");
+  await expect(action).toHaveCSS("opacity", "1");
+
+  await popup.emulateMedia({ reducedMotion: "reduce" });
+  await popup.getByRole("button", { name: /save a new clip/i }).click();
+  await expect(popup.getByRole("dialog", { name: "Create Clip" })).toBeVisible();
+  await expect(popup.locator("[data-morph]")).toHaveCount(0);
+});
