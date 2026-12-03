@@ -52,6 +52,9 @@ async function menu(page, id, item) {
   }
 }
 
+/** The moment the popup is captured at: what its ages, dates and filled-in snippets count from. */
+const CLOCK = new Date("2026-12-03T15:30:00");
+
 /** The order after the drag in bar 6: the Config clip moved up under the pinned one. */
 const AFTER = {
   sort: "custom",
@@ -187,6 +190,8 @@ export async function capture() {
   const shots = {};
 
   page.on("pageerror", error => console.error(`capture page: ${error.message}`));
+  // One moment for every capture, so the times and dates the popup shows never change.
+  await page.clock.setFixedTime(CLOCK);
   await mkdir(OUT, { recursive: true });
   await page.goto(vite.url);
   await page.evaluate(async () => document.fonts.ready);

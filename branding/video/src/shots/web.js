@@ -136,6 +136,10 @@ export function build(tl) {
   }
 
   tl.set([$(".omnibox__chip"), $(".suggest"), $(".omnibox__typed")], { display: "none" }, 0);
+  // The page's field has the caret until the address bar is clicked.
+  tl.set($(".omnibox__caret"), { opacity: 0 }, 0);
+  tl.set($(".mail__caret"), { opacity: 0 }, bar(9) - 0.08);
+  tl.set($(".omnibox__caret"), { opacity: 1 }, bar(9) - 0.08);
 
   // ——— Bar 8: right-click, Clave, Paste a Clip, the email. ———
   const b8 = bar(8);
@@ -171,7 +175,7 @@ export function build(tl) {
   jump(tl, $(".mail__input"), bar(8, 3) + 0.06, { backgroundColor: "rgba(97, 163, 186, 0.28)" }, { backgroundColor: "rgba(97, 163, 186, 0)", duration: 0.7, ease: "power1.out" });
   sfx("pop-small-in", bar(8, 3) + 0.06, -3);
   // Read, the caption tilts away up as the camera goes in on the menus.
-  move(tl, b8 + 0.6, 1.1, { distance: 1350, tx: WINDOW.x + 60, ty: WINDOW.y - 40, ry: 3 }, "clave");
+  move(tl, b8 + 0.6, 1.1, { distance: 1350, tx: WINDOW.x + 60, ty: WINDOW.y + 140, ry: 3 }, "clave");
   caption(tl, "Paste a Clip\n*on any page.*", { x: WINDOW.x, y: WINDOW.y - (WINDOW.height * WINDOW.scale) / 2 - 150, align: "center", first: b8 + 0.05, second: bar(8, 1.6), out: bar(9) - 0.3, size: 96 });
 
   // ——— Bar 9: the address bar. ———

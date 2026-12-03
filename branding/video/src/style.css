@@ -497,7 +497,6 @@ body {
   position: relative;
   width: 760px;
   height: 470px;
-  overflow: hidden;
   border-radius: 10px;
   font-family: "Segoe UI", system-ui, sans-serif;
   font-size: 12px;
@@ -506,7 +505,9 @@ body {
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 30px 70px -24px rgba(45, 50, 80, 0.5);
 }
 
+/* Its menus may run past its edge, as a browser's do: its parts are rounded instead of clipped. */
 .browser__tabs {
+  border-radius: 10px 10px 0 0;
   display: flex;
   align-items: flex-end;
   gap: 6px;
@@ -622,6 +623,7 @@ body {
 }
 
 .browser__page {
+  border-radius: 0 0 10px 10px;
   height: calc(100% - 76px);
   padding: 26px 60px;
   background: #f6f8fa;
@@ -700,7 +702,7 @@ body {
 }
 
 .cmenu--clips {
-  width: 210px;
+  width: 250px;
 }
 
 .cmenu__item {
