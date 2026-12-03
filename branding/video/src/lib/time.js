@@ -12,6 +12,9 @@ gsap.registerPlugin(CustomEase);
 // A tween first rendered during a seek would otherwise hold back writing its values until GSAP's next
 // tick ("lazy" rendering), after the frame is captured.
 gsap.defaults({ lazy: false });
+// Moves as 2D transforms: a 3D one promotes its element to a layer of its own, which Chromium may
+// rasterize a pixel apart depending on what it drew before, and frames must not depend on that.
+gsap.config({ force3D: false });
 
 /** The master timeline, never played, only seeked. */
 export const timeline = gsap.timeline({ paused: true, defaults: { ease: "clave", lazy: false } });
@@ -52,6 +55,19 @@ CustomEase.create("glide", "M0,0 C0.6,0 0.12,1 1,1");
 CustomEase.create("windup", "M0,0 C0.36,0 0.66,-0.36 1,1");
 /** A hit: almost all of the move in the first frames. */
 CustomEase.create("hit", "M0,0 C0.05,0.9 0.1,1 1,1");
+
+/**
+ * The extension's spring (src/lib/motion.ts, springOut): quickly there, a little past the mark, then
+ * back to rest. Dragged clips move on it.
+ *
+ * @param {number} t How far, from 0 to 1.
+ * @returns {number} Where it is.
+ */
+export function spring(t) {
+  const swing = at => 1 - Math.exp(-9 * at) * Math.cos(10 * at);
+
+  return t >= 1 ? 1 : swing(t) / swing(1);
+}
 
 /**
  * How far through a span a time is, eased.

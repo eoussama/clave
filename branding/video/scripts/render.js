@@ -3,7 +3,7 @@
 // then H.264 + AAC.
 //
 //   pnpm render                     a draft, in .render/trailer.mp4 (no motion blur)
-//   pnpm render --final             the trailer: motion blur, then trailer.mp4 and thumbnail.png here
+//   pnpm render --final             the trailer: motion blur, then trailer.mp4, poster.jpg and thumbnail.png here
 //   pnpm render --from 10 --to 14   just those seconds' frames (then re-encode with --encode)
 //   pnpm render --encode            re-encode the frames already rendered
 //   --workers 8 --samples 4         pages at once; sub-frames per frame (with --final, 4 by default)
@@ -15,8 +15,9 @@ import { join, resolve } from "node:path";
 import process from "node:process";
 import ffmpeg from "ffmpeg-static";
 
-import { THUMBNAIL } from "../src/score.js";
+import { POSTER, THUMBNAIL } from "../src/score.js";
 import { capture, open } from "./browser.js";
+import { capture as captureUI } from "./capture.js";
 import { loudness, mix } from "./mix.js";
 
 
@@ -196,6 +197,12 @@ function encode(fps, out) {
 }
 
 const started = Date.now();
+
+// The extension's interface, captured afresh from its components (unless only re-encoding).
+if (!encodeOnly && !args.includes("--no-capture")) {
+  await captureUI();
+}
+
 const { pages, info, close } = await open(encodeOnly ? 1 : workers);
 const { fps, duration } = info;
 const total = Math.round(duration * fps);
@@ -240,9 +247,10 @@ const out = final ? join(ROOT, "trailer.mp4") : join(WORK, "trailer.mp4");
 
 encode(fps, out);
 
-// The thumbnail: a frame of the end card, at YouTube's 1280×720.
-const thumbnail = final ? join(ROOT, "thumbnail.png") : join(WORK, "thumbnail.png");
+// The YouTube thumbnail (1280×720) and the landing page's poster (1920×1080), from frames.
+const frame = time => join(FRAMES, `${String(Math.round(time * fps)).padStart(6, "0")}.png`);
 
-ff(["-i", join(FRAMES, `${String(Math.round(THUMBNAIL * fps)).padStart(6, "0")}.png`), "-vf", "scale=1280:720:flags=lanczos", thumbnail]);
+ff(["-i", frame(THUMBNAIL), "-vf", "scale=1280:720:flags=lanczos", final ? join(ROOT, "thumbnail.png") : join(WORK, "thumbnail.png")]);
+ff(["-i", frame(POSTER), "-q:v", "2", final ? join(ROOT, "poster.jpg") : join(WORK, "poster.jpg")]);
 
 log(`Done in ${Math.round((Date.now() - started) / 1000)} s: ${out}`);

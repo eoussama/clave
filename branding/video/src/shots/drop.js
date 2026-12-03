@@ -11,6 +11,9 @@ import { bar, CUES } from "../score.js";
 
 
 
+/** The logo and the line under it, for the next shot to take over. */
+export const lockup = {};
+
 /** The logo, size on screen, in pixels (the image is 600: never shown larger). */
 export const LOGO_SIZE = 300;
 
@@ -52,8 +55,8 @@ export function build(tl) {
   tl.to(lines, { opacity: 0, scale: 1.08, duration: 0.25, ease: "power2.out" }, drop);
   jump(tl, ring, drop, { opacity: 0.9, scale: 0.7 }, { opacity: 0, scale: 7, duration: 1, ease: "power3.out" });
   punch(tl, drop, 10);
-  sfx("boom-hit-soft", drop, -2);
-  sfx("shimmer-medium-soft", drop + 0.02, -6);
+  sfx("boom-hit-soft", drop, 3);
+  sfx("shimmer-medium-soft", drop + 0.02, -3);
 
   // The camera rights itself, then settles down onto the lockup as the name lands.
   move(tl, drop, 1.4, { rz: 0, distance: 1450, aperture: 0.2 }, "clave");
@@ -77,8 +80,8 @@ export function build(tl) {
   rise(tl, verb, bar(1, 3), { duration: 0.6 });
   sfx("whoosh-fast-soft", bar(1, 3), -6);
 
-  // The lockup drifts as one; on bar 2's last beat it gives way to the product.
-  tl.to([line, logo], { dy: -20, duration: bar(2) - drop - 0.7, ease: "sine.out" }, drop + 0.7);
-  tl.to(line, { opacity: 0, blur: 12, duration: 0.4, ease: "power2.in" }, bar(2, 4) - 0.1);
-  tl.to(logo, { opacity: 0, scale: 0.4, blur: 6, duration: 0.45, ease: "power2.in" }, bar(2, 4) - 0.1);
+  // The lockup drifts as one until bar 2, where the product takes it over (product.js).
+  tl.to([line, logo], { dy: -20, duration: bar(2) - drop - 0.95, ease: "sine.out" }, drop + 0.7);
+  lockup.logo = logo;
+  lockup.line = line;
 }

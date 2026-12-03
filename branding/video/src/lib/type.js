@@ -4,6 +4,7 @@
 
 import gsap from "gsap";
 
+import { body } from "./camera.js";
 import { effect, progress } from "./time.js";
 
 
@@ -151,6 +152,44 @@ export function typing(element, text, from, to, { caret = true } = {}) {
 
     cursor.style.opacity = caret && (typingNow || (Math.floor(t * 2.2) % 2 === 0)) && t < to + 1.2 ? "1" : "0";
   });
+}
+
+/**
+ * A caption beside a shot: a headline in two lines, anchored by its edge, each line rising on its own
+ * beat, and lifting away together.
+ *
+ * @param {gsap.core.Timeline} tl The timeline.
+ * @param {string} text The two lines, split by `
+` (`*...*` for the accent).
+ * @param {object} options Where and when.
+ * @param {number} options.x The anchored edge, in world pixels.
+ * @param {number} options.y The center, in world pixels.
+ * @param {number} [options.z] Depth.
+ * @param {"end" | "start" | "center"} [options.align] What is anchored: its right edge ("end"), its left, or its center.
+ * @param {number} options.first When the first line rises.
+ * @param {number} options.second When the second does.
+ * @param {number} options.out When it leaves.
+ * @param {number} [options.size] Its size.
+ * @param {string} [options.theme] Its scheme.
+ * @param {number} [options.fit] The widest it may be, in world pixels: a longer caption is set smaller.
+ * @returns {import("./camera.js").TBody} Its body.
+ */
+export function caption(tl, text, { x, y, z = 0, align = "end", first, second, out, size = 92, theme = "light", fit = Infinity }) {
+  const element = headline(text, { size, weight: 800, className: `${theme}${align === "center" ? "" : ` headline--${align}`}` });
+  const b = body(element, { y, z, dof: false });
+
+  if (element.offsetWidth > fit) {
+    element.style.fontSize = `${size * fit / element.offsetWidth}px`;
+  }
+
+  const width = element.offsetWidth;
+  const lines = [...element.querySelectorAll(".headline__line")];
+
+  b.x = align === "end" ? x - width / 2 : align === "start" ? x + width / 2 : x;
+  lines.forEach((line, i) => rise(tl, words(line), i === 0 ? first : second, { stagger: 0.06, duration: 0.65 }));
+  leave(tl, b, out, 0.35);
+
+  return b;
 }
 
 export { gsap };

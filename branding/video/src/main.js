@@ -5,6 +5,7 @@
 import { cues } from "./lib/sound.js";
 import { seek, timeline } from "./lib/time.js";
 import { loadTokens, LOGO } from "./lib/tokens.js";
+import { loadUI } from "./lib/ui.js";
 
 import { DURATION, FPS, HEIGHT, WIDTH } from "./score.js";
 
@@ -30,16 +31,20 @@ async function preload(src) {
  */
 async function boot() {
   await loadTokens();
+  await loadUI();
   await Promise.all([300, 400, 600, 700, 800].map(weight => document.fonts.load(`${weight} 64px "Open Sans Variable"`)));
+  // The extension's own faces, as its popup loads them.
+  await Promise.all([300, 400, 700].map(weight => document.fonts.load(`${weight} 14px "Open Sans"`)));
   await document.fonts.ready;
-  await preload(LOGO);
+  await Promise.all([LOGO, "/public/images/logo.png"].map(preload));
 
   // The shots, in order; each places itself on the timeline from the score's cues.
   const shots = await Promise.all([
     import("./shots/backdrop.js"),
     import("./shots/open.js"),
     import("./shots/drop.js"),
-    import("./shots/features.js"),
+    import("./shots/product.js"),
+    import("./shots/web.js"),
     import("./shots/end.js"),
   ]);
 

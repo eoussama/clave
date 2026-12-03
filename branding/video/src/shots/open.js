@@ -219,5 +219,5 @@ export function build(tl) {
   tl.to(everything, { opacity: 0.95, duration: 0.8, ease: "power1.in" }, CUES.break);
   tl.to(everything, { opacity: 0, duration: 0.1 }, CUES.break + spin);
   move(tl, CUES.break, CUES.drop - CUES.break, { distance: 1500, rx: 0, ry: 0, rz: -6, aperture: 0.6 }, "power2.in");
-  sfx("reverse-whoosh-long-soft", CUES.drop - 0.02, -1);
+  sfx("reverse-whoosh-long-soft", CUES.drop - 0.02, 1);
 }

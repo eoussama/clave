@@ -93,8 +93,11 @@ export function toTrailer(source) {
 /** How long the trailer runs, in seconds: the last chord rings out by 43.6 s. */
 export const DURATION = 44;
 
-/** The frame the thumbnail is taken from: the end card, settled. */
-export const THUMBNAIL = 41;
+/** The frame the YouTube thumbnail is taken from: the logo and "Clave remembers.". */
+export const THUMBNAIL = 12.2;
+
+/** The frame the landing page's poster is taken from: the popup, a clip just copied. */
+export const POSTER = 13.95;
 
 /** The beat in seconds, in each section. */
 export const BEAT = { intro: MUSIC.intro.period, main: MUSIC.main.period };

@@ -25,7 +25,7 @@ export function build(tl) {
   const end = CUES.end;
 
   // The camera swings down to the end card on the fill.
-  move(tl, bar(11, 4) - 0.1, fill - bar(11, 4) + 0.5, { tx: x, ty: y, tz: 0, distance: 1500, rx: 0, ry: 0, rz: 0, aperture: 0, drift: 0.35 }, "glide");
+  move(tl, bar(11, 4.75), fill - bar(11, 4.75) + 0.45, { tx: x, ty: y, tz: 0, distance: 1500, rx: 0, ry: 0, rz: 0, aperture: 0, drift: 0.35 }, "glide");
   sfx("whoosh-slow-soft", fill - 0.1, -4);
 
   // Alt + Shift + C: each key on a beat of the fill, all pressed on its last.
@@ -64,7 +64,7 @@ export function build(tl) {
   jump(tl, url, end + 0.55, { opacity: 1, y: y + 385, scale: 0.9 }, { y: y + 345, scale: 1, duration: 0.7, ease: "settle" });
   tl.to(foot, { opacity: 1, duration: 0.8, ease: "power1.out" }, end + 0.9);
   punch(tl, end, 6);
-  sfx("shimmer-medium-soft", end, -3);
+  sfx("shimmer-medium-soft", end, 0);
   sfx("pop-medium-in", end + 0.55, -6);
 
   // Hold, drifting in, then fade out with the chord.
