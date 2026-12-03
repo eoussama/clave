@@ -30,7 +30,7 @@ Times are in seconds from the start. Bars are the music's, from the drop (see [B
 | 26.65 | Bar 8 (F) | A whip pan to a web page. Right-click a field: Clave ▸ Paste a Clip ▸ the clips (the pinned, then the newest, none sensitive), and the email lands in the field. "Paste a Clip *on any page.*" |
 | 29.00 | Bar 9 (Am) | Up to the address bar: "clave", a space, and the keyword takes hold as a chip. "road" brings up the clips, "Roadmap — https://…", and Enter. "Search them *from the address bar.*" |
 | 31.35 | Bar 10 (F) | Back on the popup: the Roadmap's QR code. A phone comes up, its camera sweeps over the code and finds the link. "To your phone, *in a scan.*", then "Synced through your browser. No sign-up." |
-| 33.71 | Bar 11 (C) | Dark wipes across the popup on the downbeat. On the half beats it runs through Français, Español, Deutsch, Italiano, Português, then turns around into العربية, right to left. "Light or dark. *Seven languages.*" |
+| 33.71 | Bar 11 (C) | Dark wipes across the popup on the downbeat. Then it runs through Français, Español, Deutsch, Italiano and Português, faster and faster, and turns around into العربية, right to left, to rest on the quiet beat. "Light or dark. *Seven languages.*" |
 | 36.06 | Bar 12, the last fill | The camera swings down. <kbd>Alt</kbd>, <kbd>Shift</kbd> and <kbd>C</kbd> come up, one on each beat, and are pressed together. |
 | **38.41** | **The closing chord** | **End card:** the logo, "Clave", "The only clipboard manager that matters.", <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd>, **clave.ouss.es**, "Free and open source · Chrome · Edge · Firefox". It holds while the chord rings out, then fades to black by 44.0. |
 
@@ -65,9 +65,9 @@ In the main section the 4th beat of each bar drops out (about 6 dB down), so the
 ## Sound
 
 - **Music:** "Elevate Inspirate" by Bryan Teoh ([FreePD](https://freepd.com)), dedicated to the public domain in 2020 (CC0). The file comes from [SoundSafari/CC0-1.0-Music](https://github.com/SoundSafari/CC0-1.0-Music/blob/main/freepd.com/Elevate%20Inspirate.mp3) and is unchanged, in `audio/music/` with that repository's [CC0 1.0](audio/music/LICENSE) text. It's in C major, with a calm plucked intro, a stop, and a confident drop.
-- **Sound effects:** [SFX Kit by Wyzowl](https://github.com/wyzowl/sfx-kit) (CC0), in `audio/sfx/` with its [license](audio/sfx/LICENSE). There are keys, taps and pops for the pointer and typing, whooshes and swishes for moves, a reverse whoosh into the drop, a soft boom and shimmers on the logo, a lock for the PIN, a morph, a zip and a light impact. Each is placed so that its sync point (from the kit's data) lands on its moment, and set against the music under it, so a click is as clear over the drums as over the quiet intro. The tuned ones are in C, like the music.
+- **Sound effects:** [SFX Kit by Wyzowl](https://github.com/wyzowl/sfx-kit) (CC0), in `audio/sfx/` with its [license](audio/sfx/LICENSE). There are keys, taps and pops for the pointer and typing, whooshes and swishes for moves, a reverse whoosh into the drop, a soft boom and shimmers on the logo, a lock for the PIN, a morph, a zip and a light impact. Each is placed so that its sync point (from the kit's data) lands on its moment, and set against the music under it: its loudest moment lands a set distance from the music there (taken as no quieter than -30 dB, for the near-silent break), so a click is as clear over the drums as over the quiet intro. The tuned ones are in C, like the music.
 
-Both are free for any use, commercial included, and need no credit. The soundtrack is mixed to -14 LUFS integrated with a true peak under -1.5 dB, YouTube's loudness. The intro is lifted 6 dB, since it sits about 16 dB under the drums.
+Both are free for any use, commercial included, and need no credit. The whole is then brought toward YouTube's -14 LUFS by one plain gain, never past a true peak of -1.5 dB, so nothing rides the dynamics. The intro is lifted 6 dB, since it sits about 16 dB under the drums.
 
 ## Motion language
 
@@ -81,7 +81,7 @@ Both are free for any use, commercial included, and need no credit. The soundtra
 ## Making it again
 
 ```bash
-pnpm trailer                                 # from the repository: installs, captures, renders trailer.mp4, poster.jpg and thumbnail.png (20 to 25 minutes)
+pnpm trailer                                 # from the repository: installs, captures, renders trailer.mp4, poster.jpg and thumbnail.png (about 15 minutes)
 ```
 
 Or, in `branding/video` (`pnpm install` first: the trailer's tools have their own package, apart from the extension's; the capture uses the extension's own, from the repository's `pnpm install`):
@@ -94,7 +94,7 @@ pnpm render --final                          # trailer.mp4, poster.jpg and thumb
 pnpm render --from 14 --to 18 && pnpm render --encode   # re-render some seconds, then re-encode
 pnpm preview 10.2 38.5                       # stills; --sheet for a contact sheet, --strip 10.1 for 12 frames in a row
 pnpm beats                                   # measures the beat grid and checks the cut
-pnpm determinism                             # checks frames come out the same however they're reached
+pnpm determinism                             # checks frames come out the same however they're reached, and that no tweens clash
 ```
 
 - `src/score.js`: the music, the cut, the beat grid, the cues, the poster's and thumbnail's frames, and the sound effects' sync points. Shots are placed in bars and beats, so they move with the music.
@@ -103,6 +103,6 @@ pnpm determinism                             # checks frames come out the same h
 - `capture/`: the page the popup is captured from: the extension's components on the trailer's clips.
 - `scripts/`: capturing, rendering, mixing, the beat analysis and the checks.
 
-Each frame is a pure function of its time, which lets 8 pages render in parallel, each on its own run of frames. GSAP only tweens state objects and the copies' own elements, and one pass writes the state to the page after each seek. Hits use a `set` then a `to` rather than a late-rendering `fromTo`, transforms stay 2D, and all randomness is seeded. No two tweens change the same thing at the same time. `pnpm determinism` checks all of this, frame by frame.
+Each frame is a pure function of its time, which lets 8 pages render in parallel, each on its own run of frames. GSAP only tweens state objects and the copies' own elements, and one pass writes the state to the page after each seek. Hits use a `set` then a `to` rather than a late-rendering `fromTo`, transforms stay 2D, and all randomness is seeded. No two tweens change the same thing at the same time. `pnpm determinism` checks this: it scans the whole timeline for tweens that clash, and compares frames at times around every cue, reached three ways.
 
 GSAP is used under its [standard no-charge license](https://gsap.com/standard-license), and only to render the video; it isn't part of the extension. The extension's sources zip leaves `branding/` out (`zip.excludeSources` in `wxt.config.ts`).
