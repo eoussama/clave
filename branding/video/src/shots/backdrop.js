@@ -38,7 +38,7 @@ const night = layer("backdrop dark", "radial-gradient(ellipse 70% 60% at 50% 50%
 
 stage.insertBefore(night, day);
 
-const flash = layer("overlay", "radial-gradient(circle at 50% 50%, rgba(255, 255, 221, 0.95), rgba(255, 255, 221, 0) 60%)", true);
+const flash = layer("overlay", "radial-gradient(circle at 50% 50%, rgba(255, 255, 221, 0.95) 0%, rgba(255, 255, 221, 0.5) 7%, rgba(255, 255, 221, 0) 24%)", true);
 
 layer("overlay vignette", "", true);
 

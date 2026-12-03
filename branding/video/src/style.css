@@ -558,5 +558,14 @@ body {
 .backdrop.light {
   --reveal: 0%;
 
-  mask-image: radial-gradient(circle at 50% 50%, #000 calc(var(--reveal) - 12%), transparent var(--reveal));
+  mask-image: radial-gradient(circle at 50% 50%, #000 calc(var(--reveal) - 2.5%), transparent var(--reveal));
+}
+
+/* The ring of light that goes out from the logo on the drop. */
+.ring {
+  width: 320px;
+  height: 320px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 221, 0.95);
+  box-shadow: 0 0 24px rgba(97, 163, 186, 0.8), inset 0 0 24px rgba(97, 163, 186, 0.5);
 }
