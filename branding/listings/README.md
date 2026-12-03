@@ -20,7 +20,7 @@ Everything points to short links, which the redirector counts; a store page that
 | https://to.ouss.es/clave/chrome | the Chrome Web Store listing |
 | https://to.ouss.es/clave/edge | the Microsoft Edge Add-ons listing |
 | https://to.ouss.es/clave/firefox | the Firefox Add-ons listing |
-| https://to.ouss.es/clave/github | the GitHub repository |
+| https://to.ouss.es/clave/source | the GitHub repository |
 | https://to.ouss.es/clave/support | the GitHub issues |
 | https://to.ouss.es/clave/trailer | the trailer, https://youtu.be/L8-oB8Kwr1s |
 | https://to.ouss.es/tip | the tip page, https://paypal.me/OussamaEssamadi |

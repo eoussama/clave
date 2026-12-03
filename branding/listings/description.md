@@ -35,7 +35,7 @@ Chrome takes 132 characters, Edge 250 (its *Short description*), AMO 250.
 > • Light and dark, fully usable from the keyboard (press ? for the shortcuts) and with screen readers, with text at WCAG AA contrast.
 > • Works on Firefox and Edge for Android.
 >
-> Clave is free and open source: https://to.ouss.es/clave/github
+> Clave is free and open source: https://to.ouss.es/clave/source
 > If it saves you time, you can leave a tip: https://to.ouss.es/tip
 
 ## Languages
