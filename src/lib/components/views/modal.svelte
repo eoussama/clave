@@ -185,6 +185,7 @@
 
 <style lang="scss">
   @use "../../../style/utils/card" as *;
+  @use "../../../style/utils/scroll-fade" as *;
 
   .modal {
     $root: &;
@@ -263,11 +264,7 @@
 
         padding: $spacing $spacing 0 $spacing;
 
-        // Where there is more to scroll to, the content fades out at the edge rather than being cut off.
-        --fade-top: 0px;
-        --fade-bottom: 0px;
-
-        mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent);
+        @include scroll-fade;
       }
 
       #{$root}__foot {

@@ -4,6 +4,7 @@
   import { untrack } from "svelte";
   import { i18n } from "#i18n";
 
+  import { scrollFade } from "../../../actions/scroll-fade";
   import { matchesSearch, searchClips } from "../../../clips/search";
   import { slide } from "../../transitions";
   import Empty from "../empty.svelte";
@@ -67,7 +68,7 @@
           <ClipSearch bind:value={searchTerm} />
         </div>
 
-        <ul class="clips-items" aria-label={i18n.t("list.label")}>
+        <ul class="clips-items" aria-label={i18n.t("list.label")} use:scrollFade>
           {#each filteredClips as clip (clip.id)}
             <li class="clips-item" in:slide out:slide>
               <ClipItem {clip} {onview} {oncopy} {onreveal} highlighted={clip.id === highlight} />
@@ -85,6 +86,7 @@
 
 <style lang="scss">
   @use "../../../../style/utils/card" as *;
+  @use "../../../../style/utils/scroll-fade" as *;
 
   .clips {
     $border-color: hsl(var(--color-primary-hsl), var(--l95));
@@ -157,6 +159,8 @@
 
       scrollbar-width: thin;
       scrollbar-color: hsl(var(--color-primary-hsl), var(--l80)) transparent;
+
+      @include scroll-fade;
 
       margin: 0;
       padding: 0;

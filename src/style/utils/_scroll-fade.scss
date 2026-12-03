@@ -1,0 +1,8 @@
+// Where there is more to scroll to, the content fades out at the top and bottom edges rather than
+// being cut off. The scrollFade action sets how far each fade reaches.
+@mixin scroll-fade {
+  --fade-top: 0px;
+  --fade-bottom: 0px;
+
+  mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent);
+}
