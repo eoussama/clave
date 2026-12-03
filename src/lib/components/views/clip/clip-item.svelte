@@ -471,11 +471,6 @@
     }
 
     &__content {
-      &--code {
-        font-size: 12px;
-        font-family: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
-      }
-
       width: 100%;
       overflow: hidden;
       white-space: nowrap;
@@ -484,6 +479,12 @@
       font-size: 13px;
       font-weight: var(--font-weight-regular);
       font-family: var(--font-family-primary);
+
+      // After the base font, which it replaces.
+      &--code {
+        font-size: 12px;
+        font-family: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+      }
     }
 
     // How long ago the clip was saved, where the controls show up on hover.
