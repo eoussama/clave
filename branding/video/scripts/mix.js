@@ -93,14 +93,42 @@ async function music() {
   return out;
 }
 
+/** Where a sound effect sits against the music under it, in dB (before its cue's own gain). */
+const OVER_MUSIC = -3;
+
+/** The most a sound effect is raised or lowered to get there, in dB. */
+const MOST = 24;
+
 /**
- * Lays the sound effects over the music.
+ * The RMS level of some stereo samples, in dB.
+ *
+ * @param {Float32Array} samples Interleaved stereo.
+ * @param {number} from The first frame.
+ * @param {number} count How many frames.
+ * @returns {number} The level.
+ */
+function rms(samples, from, count) {
+  let sum = 0;
+  let n = 0;
+
+  for (let i = Math.max(0, from); i < from + count && i * 2 + 1 < samples.length; i++, n++) {
+    sum += samples[i * 2] ** 2 + samples[i * 2 + 1] ** 2;
+  }
+
+  return 10 * Math.log10(sum / (2 * Math.max(1, n)) + 1e-12);
+}
+
+/**
+ * Lays the sound effects over the music. Each is set against the music under it: its body (from its
+ * sync point, up to a quarter second) lands `OVER_MUSIC` dB from the music there, plus its cue's own
+ * gain. So a click is as clear over the drums as over the quiet intro.
  *
  * @param {Float32Array} mix The music, interleaved stereo.
  * @param {Array<{ sound: string, at: number, gain: number }>} cues Where each plays.
+ * @param {Float32Array} bed The music alone, to measure against.
  * @returns {Promise<void>} Once laid.
  */
-async function effects(mix, cues) {
+async function effects(mix, cues, bed) {
   const cache = new Map();
 
   for (const cue of cues) {
@@ -109,8 +137,11 @@ async function effects(mix, cues) {
     }
 
     const samples = cache.get(cue.sound);
-    const start = Math.round((cue.at - SOUNDS[cue.sound].sync) * RATE);
-    const g = gain(cue.gain);
+    const sync = Math.round(SOUNDS[cue.sound].sync * RATE);
+    const start = Math.round(cue.at * RATE) - sync;
+    const body = Math.max(1, Math.min(Math.round(0.25 * RATE), samples.length / 2 - sync));
+    const level = rms(samples, sync, body) - rms(bed, start + sync, body);
+    const g = gain(Math.max(-MOST, Math.min(MOST, OVER_MUSIC + cue.gain - level)));
 
     for (let n = Math.max(0, -start); n < samples.length / 2; n++) {
       const dst = start + n;
@@ -157,7 +188,7 @@ export async function mix(cues, out) {
   const bed = await music();
   const all = Float32Array.from(bed);
 
-  await effects(all, cues);
+  await effects(all, cues, bed);
 
   // Two passes: measure, then bring it to -14 LUFS without squashing it.
   const target = "I=-14:TP=-1.5:LRA=11";
@@ -174,6 +205,40 @@ export async function mix(cues, out) {
   ]);
 
   return { music: bed };
+}
+
+/**
+ * How each sound effect stands over the music: its level (RMS, in dB) over the 150 ms from its sync
+ * point, against the music's in the same window. Under about -10 dB, it's lost in the music.
+ *
+ * @param {Array<{ sound: string, at: number, gain: number }>} cues The sound effects.
+ * @returns {Promise<Array<{ sound: string, at: number, over: number }>>} Each cue, and how far over the music it is, in dB.
+ */
+export async function audibility(cues) {
+  const bed = await music();
+  const level = (samples, from, count) => {
+    let sum = 0;
+
+    for (let n = Math.max(0, from); n < from + count && n * 2 + 1 < samples.length; n++) {
+      sum += samples[n * 2] ** 2 + samples[n * 2 + 1] ** 2;
+    }
+
+    return 10 * Math.log10(sum / (2 * count) + 1e-12);
+  };
+  const window = Math.round(0.15 * RATE);
+  const results = [];
+
+  for (const cue of cues) {
+    const alone = new Float32Array(bed.length);
+
+    await effects(alone, [cue], bed);
+
+    const from = Math.round(cue.at * RATE);
+
+    results.push({ sound: cue.sound, at: cue.at, over: level(alone, from, window) - level(bed, from, window) });
+  }
+
+  return results;
 }
 
 /**
