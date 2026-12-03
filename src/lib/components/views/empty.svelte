@@ -39,6 +39,9 @@
     height: 100%;
 
     &__note {
+      width: 100%;
+      height: 100%;
+
       text-align: center;
 
       font-weight: var(--font-weight-light);
