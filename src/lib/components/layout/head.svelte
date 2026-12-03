@@ -48,7 +48,7 @@
       align-items: center;
       gap: 4px;
 
-      margin-left: auto;
+      margin-inline-start: auto;
     }
 
     .brand {
@@ -61,7 +61,7 @@
         display: flex;
 
         width: 32px;
-        margin-right: 8px;
+        margin-inline-end: 8px;
 
         img {
           width: 100%;

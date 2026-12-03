@@ -1,9 +1,49 @@
+import { isSnippet } from "../snippets";
+
+
+
 /** What a clip holds, as told from its content; each kind is also the tag it gets. */
-export type TClipKind = "email" | "link" | "number" | "password";
+export type TClipKind = "snippet" | "email" | "link" | "color" | "number" | "code" | "password";
 
 const EMAIL = /^[\w.%+-]+@[\w-]+(?:\.[\w-]+)+$/u;
 const LINK = /^(?:https?:\/\/|www\.)\S+$/iu;
+// A CSS color: hex, or a color function. Strict, as the row paints its tile with it.
+const COLOR = /^(?:#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\((?:[\d\s.,%/+-]|deg|turn|rad)*\))$/iu;
 const NUMBER = /^[+-]?(?:\d[\d\s.,'_]*\d|\d)%?$/u;
+
+// Signs of code, any three of which make text code: braces, a line ending with a semicolon,
+// operators, keywords, an indented line, a markup tag, a call, a query.
+const CODE_SIGNS: ReadonlyArray<RegExp> = [
+  /[{}]/u,
+  /;[ \t]*$/mu,
+  /=>|===|!==|\+\+|&&|\|\||::/u,
+  /\b(?:function|const|let|var|import|export|return|class|def|public|private|async|await|SELECT|FROM|WHERE)\b/u,
+  /^(?: {2,}|\t)\S/mu,
+  /<\/?[a-z][\w-]*(?:\s[^<>]*)?>/iu,
+  /\w\([^()]*\)/u,
+  /\bSELECT\s[^;]+?\sFROM\b/iu,
+];
+
+/**
+ * Tells whether text looks like code: JSON, or text with enough of the signs of code.
+ *
+ * @param text The text, trimmed.
+ * @returns Whether it does.
+ */
+function looksLikeCode(text: string): boolean {
+  if (/^[[{]/u.test(text)) {
+    try {
+      JSON.parse(text);
+
+      return true;
+    }
+    catch {
+      // Not JSON: the signs tell.
+    }
+  }
+
+  return CODE_SIGNS.filter(sign => sign.test(text)).length >= 3;
+}
 
 /**
  * Tells whether a single word looks like a password: long, with no spaces,
@@ -26,7 +66,8 @@ function looksLikePassword(text: string): boolean {
 }
 
 /**
- * Tells what a clip holds: an email address, a link, a number, a password, or plain text.
+ * Tells what a clip holds: a snippet (with placeholders to fill in), an email address, a link, a
+ * color, a number, code, a password, or plain text.
  *
  * @param content The clip's content.
  * @returns The kind, or `null` for plain text.
@@ -34,6 +75,10 @@ function looksLikePassword(text: string): boolean {
 export function detectKind(content: string): TClipKind | null {
   // Blank text matches none of the kinds.
   const text = content.trim();
+
+  if (isSnippet(text)) {
+    return "snippet";
+  }
 
   if (EMAIL.test(text)) {
     return "email";
@@ -43,8 +88,16 @@ export function detectKind(content: string): TClipKind | null {
     return "link";
   }
 
+  if (COLOR.test(text)) {
+    return "color";
+  }
+
   if (NUMBER.test(text)) {
     return "number";
+  }
+
+  if (looksLikeCode(text)) {
+    return "code";
   }
 
   return looksLikePassword(text) ? "password" : null;

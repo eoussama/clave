@@ -44,6 +44,37 @@ test("asks for the PIN before a sensitive clip is copied, and never uses a brows
   expect(dialogs).toEqual([]);
 });
 
+test("stores a sensitive clip sealed while a PIN is set, and back in the clear once it's removed", async ({ seed, openPopup, storage }) => {
+  await seed({ sync: { "c:aaaaaaaaaa": record("hunter2", 1, { t: "Wi-Fi", s: 1 }), "c:bbbbbbbbbb": record("Public", 2) } });
+
+  const popup = await openPopup();
+
+  await setPin(popup, "4821");
+
+  // Written to sync once the change is flushed, a moment later.
+  await expect.poll(async () => (await storage("sync"))["c:aaaaaaaaaa"]).toMatchObject({ b: "", t: "Wi-Fi", s: 1, e: expect.any(String) });
+
+  const sealed = await storage("sync");
+
+  expect(JSON.stringify([sealed, await storage("local")])).not.toContain("hunter2");
+  expect(sealed["c:bbbbbbbbbb"]).toMatchObject({ b: "Public" });
+
+  await popup.getByRole("button", { name: "Settings" }).click();
+
+  const settings = popup.getByRole("dialog", { name: "Settings" });
+
+  await settings.getByPlaceholder("Current PIN").fill("4821");
+  await settings.getByRole("button", { name: "Remove PIN" }).click();
+  await expect(settings.getByText("PIN removed.")).toBeVisible();
+
+  await expect.poll(async () => (await storage("sync"))["c:aaaaaaaaaa"]).toEqual(expect.not.objectContaining({ e: expect.anything() }));
+
+  const plain = await storage("sync");
+
+  expect(plain["c:aaaaaaaaaa"]).toMatchObject({ b: "hunter2", s: 1 });
+  expect(plain.settings).toMatchObject({ pin: null, vault: null });
+});
+
 test("keeps a sensitive clip's content hidden in its detail until revealed with the PIN", async ({ seed, openPopup, relock }) => {
   await seed({ sync: { "c:aaaaaaaaaa": record("hunter2", 1, { t: "Wi-Fi", s: 1 }) } });
 

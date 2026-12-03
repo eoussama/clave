@@ -49,11 +49,16 @@ describe("settings", () => {
   const pin = { salt: "c2FsdA==", hash: "aGFzaA==", iterations: 10 };
 
   it("reads settings, with defaults for anything missing or malformed", () => {
-    expect(parseSettings({ pin })).toEqual({ pin, theme: "system", pinResets: 0 });
-    expect(parseSettings({ pin: { salt: 1 } })).toEqual({ pin: null, theme: "system", pinResets: 0 });
-    expect(parseSettings("nonsense")).toEqual({ pin: null, theme: "system", pinResets: 0 });
+    expect(parseSettings({ pin })).toEqual({ pin, theme: "system", pinResets: 0, sort: "newest", expireDays: null, expireSensitiveDays: null, vault: null });
+    expect(parseSettings({ pin: { salt: 1 } })).toEqual({ pin: null, theme: "system", pinResets: 0, sort: "newest", expireDays: null, expireSensitiveDays: null, vault: null });
+    expect(parseSettings("nonsense")).toEqual({ pin: null, theme: "system", pinResets: 0, sort: "newest", expireDays: null, expireSensitiveDays: null, vault: null });
     expect(isPinHash({ ...pin, iterations: 0 })).toBe(false);
     expect(isPinHash({ ...pin, iterations: 1.5 })).toBe(false);
+  });
+
+  it("reads the order of the list and how long clips are kept, from the choices offered only", () => {
+    expect(parseSettings({ sort: "title", expireDays: 30, expireSensitiveDays: 1 })).toMatchObject({ sort: "title", expireDays: 30, expireSensitiveDays: 1 });
+    expect(parseSettings({ sort: "random", expireDays: 2, expireSensitiveDays: "1" })).toMatchObject({ sort: "newest", expireDays: null, expireSensitiveDays: null });
   });
 
   it("keeps settings this version doesn't know when changing others", () => {

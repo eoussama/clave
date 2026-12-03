@@ -87,25 +87,30 @@ test("searches clips by title, tag and content, and says when nothing matches", 
   await expect(clipRows(popup)).toHaveCount(3);
 });
 
-test("deletes a clip once the delete is confirmed", async ({ seed, openPopup, storage }) => {
-  await seed({ sync: { "c:aaaaaaaaaa": record("Keep", 1), "c:bbbbbbbbbb": record("Delete me", 2) } });
+test("deletes a clip at once, and puts it back as it was on Undo", async ({ seed, openPopup, storage }) => {
+  await seed({ sync: { "c:aaaaaaaaaa": record("Keep", 1), "c:bbbbbbbbbb": record("Delete me", 2, { t: "Titled" }) } });
 
   const popup = await openPopup();
+  const synced = async (): Promise<Array<string>> => Object.keys(await storage("sync")).filter(key => key.startsWith("c:")).sort();
 
   await openClip(clipRows(popup).filter({ hasText: "Delete me" }));
   await expect(popup.getByRole("heading", { name: "Clip Detail" })).toBeVisible();
+  await popup.locator(".modal__control--delete button").click();
 
-  const remove = popup.locator(".modal__control--delete button");
-
-  await remove.click();
-  await expect(remove).toHaveAccessibleName("Click again to delete");
-  await expect(popup.getByRole("heading", { name: "Clip Detail" })).toBeVisible();
-
-  await remove.click();
   await expect(popup.getByRole("heading", { name: "Clip Detail" })).toBeHidden();
   await expect(clipRows(popup)).toHaveCount(1);
   expect(await shownContents(popup)).toEqual(["Keep"]);
-  await expect.poll(async () => Object.keys(await storage("sync")).filter(key => key.startsWith("c:"))).toEqual(["c:aaaaaaaaaa"]);
+  await expect.poll(synced).toEqual(["c:aaaaaaaaaa"]);
+
+  const toast = popup.locator(".toast");
+
+  await expect(toast).toContainText("Clip deleted");
+  await toast.getByRole("button", { name: "Undo" }).click();
+
+  await expect(clipRows(popup)).toHaveCount(2);
+  expect(await shownContents(popup)).toEqual(["Delete me", "Keep"]);
+  await expect(clipRows(popup).first()).toContainText("Titled");
+  await expect.poll(synced).toEqual(["c:aaaaaaaaaa", "c:bbbbbbbbbb"]);
 });
 
 test("updates a clip once something in it changed", async ({ seed, openPopup, storage }) => {
@@ -236,7 +241,9 @@ test("shows how much of the sync space is used", async ({ seed, openPopup }) => 
   const settings = popup.getByRole("dialog", { name: "Settings" });
 
   await expect(settings.getByRole("progressbar")).toHaveAttribute("value", "5");
-  await expect(settings.getByText("1 synced, 0 on this device only.")).toBeVisible();
+  await expect(settings.getByText("5% used")).toBeVisible();
+  await expect(settings.getByText("1 synced")).toBeVisible();
+  await expect(settings.getByText("0 on this device only")).toBeVisible();
 });
 
 test("tags a new clip with what it holds, and makes a password sensitive", async ({ popup }) => {

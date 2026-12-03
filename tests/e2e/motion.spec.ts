@@ -21,7 +21,8 @@ test("still opens and closes a clip, and hands focus back, with reduced motion",
 
   const row = clipRows(popup).filter({ hasText: "First" }).locator(".clip__main");
 
-  // What opening the popup started, before reduced motion was asked for, is left out.
+  // What opening the popup started, before reduced motion was asked for, is left out: once it's under way.
+  await popup.waitForFunction(() => !document.getAnimations().some(animation => animation.playState === "running" && Number(animation.effect?.getTiming().duration) >= 100));
   await popup.evaluate(() => {
     (window as unknown as { started: Set<Animation> }).started = new Set(document.getAnimations());
   });

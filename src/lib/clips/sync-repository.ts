@@ -1,6 +1,6 @@
 import type { TImportClip } from "./backup";
 import type { TSyncLimits, TSyncQuotaConstants } from "./limits";
-import type { TClip, TClipFields, TClipLocation, TClipRecord } from "./model";
+import type { TClip, TClipFields, TClipLocation, TClipRecord, TClipUsage } from "./model";
 import type { TChangedArea, TClipPatch, TClipRepository, TClipSnapshot, TImportMode, TImportResult, TStorageMode, TStorageUsage } from "./repository";
 import type { TSettings } from "./settings";
 import type { TBudgetArea } from "./write-budget";
@@ -8,6 +8,7 @@ import type { TBudgetArea } from "./write-budget";
 import { isObject, tryCatch } from "@eoussama/core";
 import { browser } from "wxt/browser";
 
+import { sealText } from "../vault";
 import { classifyStorageError, ClipError } from "./errors";
 import { FLUSH_ALARM, FLUSH_ALARM_DELAY_MINUTES, FLUSH_DEBOUNCE_MS, resolveSyncLimits, SAFETY } from "./limits";
 import { withLock } from "./lock";
@@ -69,6 +70,11 @@ type TState = {
   deviceSettings: unknown;
   /** How many times the PIN was reset, by those settings. */
   pinResets: number;
+  /** Days after which clips (and sensitive ones) that aren't pinned go, by those settings; `null` keeps them. */
+  expireDays: number | null;
+  expireSensitiveDays: number | null;
+  /** How each clip was used on this device. */
+  usage: Record<string, TClipUsage>;
 };
 
 /** The copy of a clip that counts, out of those in each area and the queue. */
@@ -107,6 +113,8 @@ type TFlushPlan = {
 };
 
 const OUTBOX_KEY = "outbox";
+const USAGE_KEY = "usage";
+const DAY_MS = 24 * 60 * 60 * 1_000;
 const SETTINGS_ENTRY = `@${SETTINGS_KEY}`;
 const META_KEY = "meta";
 const SCHEMA_VERSION = 1;
@@ -171,6 +179,56 @@ function readOutbox(value: unknown): TOutbox {
 // Newest first, like the list: when sync can't hold every clip, the recent ones get the room.
 function newestFirst([idA, a]: [string, TClipRecord], [idB, b]: [string, TClipRecord]): number {
   return compareClips({ id: idA, createdAt: a.c }, { id: idB, createdAt: b.c });
+}
+
+/**
+ * The settings the stored state needs: the PIN resets and how long clips last.
+ *
+ * @param settings The settings.
+ * @param settings.pinResets How many times the PIN was reset.
+ * @param settings.expireDays Days after which clips go.
+ * @param settings.expireSensitiveDays Days after which sensitive clips go.
+ * @returns Those settings.
+ */
+function pick({ pinResets, expireDays, expireSensitiveDays }: TSettings): Pick<TState, "pinResets" | "expireDays" | "expireSensitiveDays"> {
+  return { pinResets, expireDays, expireSensitiveDays };
+}
+
+/**
+ * Reads how clips were used on this device, leaving out anything malformed.
+ *
+ * @param value The stored value.
+ * @returns The use of each clip, by ID.
+ */
+function readUsage(value: unknown): Record<string, TClipUsage> {
+  const usage: Record<string, TClipUsage> = {};
+
+  if (isObject(value)) {
+    for (const [id, entry] of Object.entries(value)) {
+      if (isObject(entry) && Number.isFinite(entry.at) && Number.isSafeInteger(entry.count)) {
+        usage[id] = { at: entry.at as number, count: entry.count as number };
+      }
+    }
+  }
+
+  return usage;
+}
+
+/**
+ * Tells whether a clip has outlived how long clips are kept. Pinned clips are kept for good; a
+ * sensitive clip goes after the days set for those, or else for any clip. The last change counts.
+ *
+ * @param record The stored clip.
+ * @param state The days set.
+ * @param state.expireDays Days after which clips go.
+ * @param state.expireSensitiveDays Days after which sensitive clips go.
+ * @param now The time now.
+ * @returns Whether it's past its time.
+ */
+export function isExpired(record: TClipRecord, { expireDays, expireSensitiveDays }: Pick<TState, "expireDays" | "expireSensitiveDays">, now: number): boolean {
+  const days = record.s === 1 ? expireSensitiveDays ?? expireDays : expireDays;
+
+  return record.p !== 1 && days !== null && now - Math.max(record.c, record.u) > days * DAY_MS;
 }
 
 /**
@@ -248,12 +306,27 @@ export class SyncClipRepository implements TClipRepository {
    */
   async add(fields: TClipFields): Promise<TClip> {
     const clean = cleanFields(fields);
+    // Sealed ahead of the lock: sealing takes a moment.
+    const sealed = clean.sensitive ? await this.seal(clean.content) : null;
     let added: TClip | undefined;
 
     await this.mutate((state) => {
       const now = this.now();
+      // Saved again, a clip already here comes back to the top rather than being there twice. (Not a
+      // sensitive one: its content isn't compared.)
+      const twin = clean.sensitive ? undefined : this.view(state).find(clip => !clip.sensitive && clip.content === clean.content);
+
+      if (twin !== undefined) {
+        const tags = normalizeTags([...twin.tags, ...clean.tags]);
+        const record = encodeClip({ ...twin, title: twin.title.length > 0 ? twin.title : clean.title, tags, createdAt: now, updatedAt: stampAfter(twin.updatedAt, now), order: null });
+
+        added = decodeClip(twin.id, record, twin.location, twin.location === "sync", state.usage[twin.id]);
+
+        return [{ id: twin.id, record, location: this.locationOf(state, twin) }];
+      }
+
       const id = createId();
-      const record = encodeClip({ ...clean, createdAt: now, updatedAt: now }, state.pinResets);
+      const record = encodeClip({ ...clean, sealed, createdAt: now, updatedAt: now }, state.pinResets);
       const location = this.placeNew(state, id, record);
 
       added = decodeClip(id, record, location, location === "sync");
@@ -270,19 +343,105 @@ export class SyncClipRepository implements TClipRepository {
    * @param id The clip ID.
    * @param patch The fields to change.
    * @returns Once the change is saved.
-   * @throws {ClipError} `not-found` when the clip is gone, `empty` when the content would be blank.
+   * @throws {ClipError} `not-found` when the clip is gone, `empty` when the content would be blank,
+   * `sealed` when a sealed clip is made plain without its content.
    */
   async update(id: string, patch: TClipPatch): Promise<void> {
+    const sealed = await this.sealPatch(id, patch);
+
     await this.mutate((state) => {
       const clip = this.find(state, id);
-      const next = { ...clip, ...cleanFields({ ...clip, ...patch }) };
+      const sensitive = patch.sensitive ?? clip.sensitive;
+      // A sealed clip keeps its seal while it stays sensitive and its content isn't changed; made plain,
+      // it needs its content back, in the clear, which only the PIN gives.
+      const keepsSeal = clip.sealed !== null && sensitive && patch.content === undefined;
+
+      if (clip.sealed !== null && !sensitive && patch.content === undefined) {
+        throw new ClipError("sealed");
+      }
+
+      const fields = keepsSeal
+        ? { title: normalizeTitle(patch.title ?? clip.title), content: "", tags: normalizeTags(patch.tags ?? clip.tags), sensitive }
+        : cleanFields({ ...clip, ...patch });
+      const next = { ...clip, ...patch, ...fields, sealed: keepsSeal ? clip.sealed : (fields.sensitive ? sealed : null) };
 
       // Nothing to write when the stored record would be the same.
       if (same(encodeClip(next), encodeClip(clip))) {
         return [];
       }
 
-      return [{ id, record: encodeClip({ ...next, updatedAt: stampAfter(clip.updatedAt, this.now()) }, this.resetsOf(state, id)), location: this.locationOf(state, clip) }];
+      // Pinned or moved, a clip isn't edited: it keeps its time (which a "last edited" would show).
+      const edited = !same(encodeClip({ ...next, pinned: clip.pinned, order: clip.order }), encodeClip(clip));
+      const updatedAt = edited ? stampAfter(clip.updatedAt, this.now()) : clip.updatedAt;
+
+      return [{ id, record: encodeClip({ ...next, updatedAt }, this.resetsOf(state, id)), location: this.locationOf(state, clip) }];
+    });
+  }
+
+  /**
+   * Moves clips in the user's own order, all at once, without counting it as an edit.
+   *
+   * @param orders The new place of each clip, by ID.
+   * @returns Once saved.
+   */
+  async reorder(orders: ReadonlyMap<string, number>): Promise<void> {
+    await this.mutate(state => this.view(state)
+      .filter(clip => orders.has(clip.id) && clip.order !== orders.get(clip.id))
+      .map(clip => ({ id: clip.id, record: encodeClip({ ...clip, order: orders.get(clip.id)! }, this.resetsOf(state, clip.id)), location: this.locationOf(state, clip) })));
+  }
+
+  /**
+   * Notes that a clip was copied or pasted, on this device only: what the
+   * "recently used" and "most used" orders go by. Nothing is synced.
+   *
+   * @param id The clip ID.
+   * @returns Once noted.
+   */
+  async markUsed(id: string): Promise<void> {
+    await withLock(LOCK_NAME, async () => {
+      const usage = readUsage((await this.options.local.get(USAGE_KEY))[USAGE_KEY]);
+      const previous = usage[id];
+
+      await this.options.local.set({ [USAGE_KEY]: { ...usage, [id]: { at: this.now(), count: (previous?.count ?? 0) + 1 } } });
+    });
+  }
+
+  /**
+   * Deletes several clips at once.
+   *
+   * @param ids The clip IDs.
+   * @returns The clips removed, to put them back with {@link restore}.
+   */
+  async removeMany(ids: ReadonlyArray<string>): Promise<Array<TClip>> {
+    let removed: Array<TClip> = [];
+
+    await this.mutate((state) => {
+      const wanted = new Set(ids);
+
+      removed = this.view(state).filter(clip => wanted.has(clip.id));
+
+      return removed.map(clip => ({ id: clip.id, record: null, location: this.locationOf(state, clip) }));
+    });
+
+    return removed;
+  }
+
+  /**
+   * Puts deleted clips back as they were (an undo): same IDs, times and place.
+   *
+   * @param clips The clips, as they were before being deleted.
+   * @returns Once saved.
+   */
+  async restore(clips: ReadonlyArray<TClip>): Promise<void> {
+    await this.mutate((state) => {
+      const here = new Set(this.view(state).map(clip => clip.id));
+
+      return clips.filter(clip => !here.has(clip.id)).map((clip) => {
+        const record = encodeClip(clip, state.pinResets);
+        const location = clip.keepOnDevice ? "device" : this.placeNew(state, clip.id, record);
+
+        return { id: clip.id, record, location };
+      });
     });
   }
 
@@ -357,6 +516,8 @@ export class SyncClipRepository implements TClipRepository {
    */
   async importClips(clips: ReadonlyArray<TImportClip>, mode: TImportMode): Promise<TImportResult> {
     const result: TImportResult = { added: 0, skipped: 0, removed: 0 };
+    // Sensitive clips are sealed as they come in, ahead of the lock.
+    const seals = await Promise.all(clips.map(async clip => (clip.sensitive ? this.seal(normalizeContent(clip.content)) : null)));
 
     await this.mutate((state) => {
       const current = this.view(state);
@@ -369,7 +530,7 @@ export class SyncClipRepository implements TClipRepository {
         result.removed = current.length;
       }
 
-      for (const clip of clips) {
+      for (const [index, clip] of clips.entries()) {
         if (mode === "merge" && existing.has(clip.id)) {
           result.skipped += 1;
           continue;
@@ -377,7 +538,7 @@ export class SyncClipRepository implements TClipRepository {
 
         // A clip without an ID, or one taken (replacing, by a clip being deleted), gets a new one.
         const id = clip.id === "" || existing.has(clip.id) || used.has(clip.id) ? createId() : clip.id;
-        const record = encodeClip({ ...clip, ...cleanFields(clip) }, state.pinResets);
+        const record = encodeClip({ ...clip, ...cleanFields(clip), sealed: seals[index] }, state.pinResets);
         const fits = this.fitsItem(clipKey(id), record);
 
         used.add(id);
@@ -389,6 +550,43 @@ export class SyncClipRepository implements TClipRepository {
     });
 
     return result;
+  }
+
+  /**
+   * Seals every sensitive clip held in the clear, with the vault: once a PIN is set.
+   * Not an edit: the clips keep their times.
+   *
+   * @returns Once sealed.
+   */
+  async sealAll(): Promise<void> {
+    const state = await this.readState();
+    const plain = this.view(state).filter(clip => clip.sensitive && clip.sealed === null);
+    const seals = new Map(await Promise.all(plain.map(async clip => [clip.id, await this.seal(clip.content)] as const)));
+
+    await this.mutate(current => this.view(current)
+      .filter(clip => clip.sealed === null && typeof seals.get(clip.id) === "string")
+      .map(clip => ({ id: clip.id, record: encodeClip({ ...clip, sealed: seals.get(clip.id)! }, this.resetsOf(current, clip.id)), location: this.locationOf(current, clip) })));
+  }
+
+  /**
+   * Opens every sealed clip back into the clear: once the PIN is removed. A clip that
+   * can't be opened (sealed for another vault) is deleted, as it could never be read again.
+   *
+   * @param open Opens a sealed content, with the vault's private key.
+   * @returns Once opened.
+   */
+  async unsealAll(open: (sealed: string) => Promise<string | null>): Promise<void> {
+    const state = await this.readState();
+    const sealed = this.view(state).filter(clip => clip.sealed !== null);
+    const opened = new Map(await Promise.all(sealed.map(async clip => [clip.id, await open(clip.sealed!)] as const)));
+
+    await this.mutate(current => this.view(current)
+      .filter(clip => clip.sealed !== null && opened.has(clip.id))
+      .map((clip) => {
+        const text = opened.get(clip.id) ?? null;
+
+        return { id: clip.id, record: text === null ? null : encodeClip({ ...clip, content: text, sealed: null }, this.resetsOf(current, clip.id)), location: this.locationOf(current, clip) };
+      }));
   }
 
   /**
@@ -411,7 +609,7 @@ export class SyncClipRepository implements TClipRepository {
    * @returns Once saved.
    */
   async resetPin(): Promise<void> {
-    await this.mutate(state => ({ settings: mergeSettings(state.settings, { pin: null, pinResets: state.pinResets + 1 }) }));
+    await this.mutate(state => ({ settings: mergeSettings(state.settings, { pin: null, vault: null, pinResets: state.pinResets + 1 }) }));
   }
 
   /**
@@ -494,7 +692,8 @@ export class SyncClipRepository implements TClipRepository {
       outbox,
       settings,
       deviceSettings: local[SETTINGS_KEY],
-      pinResets: parseSettings(settings).pinResets,
+      ...pick(parseSettings(settings)),
+      usage: readUsage(local[USAGE_KEY]),
     };
   }
 
@@ -535,18 +734,57 @@ export class SyncClipRepository implements TClipRepository {
     const clips: Array<TClip> = [];
 
     for (const [id, { record, location, pending }] of this.stored(state)) {
-      if (!isOrphaned(record, state.pinResets)) {
-        clips.push(decodeClip(id, record, location, pending));
+      if (!this.isTaken(state, record)) {
+        clips.push(decodeClip(id, record, location, pending, state.usage[id]));
       }
     }
 
     return clips.sort(compareClips);
   }
 
-  // Deletes the sensitive clips a PIN reset took away, wherever they are.
+  /**
+   * Seals content with the vault, when there is one.
+   *
+   * @param content The content.
+   * @returns The sealed content, or `null` without a vault (it's then kept in the clear).
+   */
+  private async seal(content: string): Promise<string | null> {
+    const { vault } = parseSettings((await this.readState()).settings);
+
+    return vault === null ? null : sealText(content, vault.publicKey);
+  }
+
+  /**
+   * The seal of an edit's content, made ahead: when the clip ends up sensitive with new content, or with
+   * content held in the clear until now (it was just made sensitive), and there is a vault.
+   *
+   * @param id The clip ID.
+   * @param patch The edit.
+   * @returns The seal, or `null` when none is needed (or there's no vault).
+   */
+  private async sealPatch(id: string, patch: TClipPatch): Promise<string | null> {
+    const clip = this.view(await this.readState()).find(item => item.id === id);
+
+    if (clip === undefined || !(patch.sensitive ?? clip.sensitive)) {
+      return null;
+    }
+
+    if (patch.content !== undefined) {
+      return this.seal(normalizeContent(patch.content));
+    }
+
+    return clip.sealed === null ? this.seal(clip.content) : null;
+  }
+
+  // Taken away: a sensitive clip a PIN reset took, or a clip past how long clips are kept.
+  private isTaken(state: TState, record: TClipRecord): boolean {
+    return isOrphaned(record, state.pinResets) || isExpired(record, state, this.now());
+  }
+
+  // Deletes the clips taken away, wherever they are.
   private orphans(state: TState): Array<TChange> {
     return [...this.stored(state)]
-      .filter(([, { record }]) => isOrphaned(record, state.pinResets))
+      .filter(([, { record }]) => this.isTaken(state, record))
       .map(([id, { location }]) => ({ id, record: null, location }));
   }
 

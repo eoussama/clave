@@ -20,20 +20,23 @@ export default defineConfig({
   },
   zip: {
     // The sources zip is for Firefox reviewers rebuilding the add-on; leave out local reports and Storybook.
-    excludeSources: ["coverage/**", "playwright-report/**", "test-results/**", "storybook-static/**", "reports/**", ".stryker-tmp/**", ".vscode/**"],
+    excludeSources: ["coverage/**", "playwright-report/**", "test-results/**", "storybook-static/**", "reports/**", ".stryker-tmp/**", ".vscode/**", "site/**", "showcase/**", "branding/**", "docs/**"],
   },
   manifest: ({ browser }) => ({
     name: "__MSG_extName__",
     description: "__MSG_extDescription__",
     default_locale: "en",
-    homepage_url: "https://github.com/eoussama/clave",
+    homepage_url: "https://clave.ouss.es",
     action: {
       default_title: "__MSG_extName__",
     },
     // None shows an install warning: clips live in extension storage, the alarm flushes them to sync,
     // and the context menu saves selected text (Firefox for Android has no context menus, and goes without).
-    // activeTab and scripting read a field right-clicked for "Save as Clip", only when that is picked; neither warns at install.
+    // activeTab and scripting read a field right-clicked for "Save as Clip", or put a clip in it for "Paste a Clip",
+    // only when one of those is picked; neither warns at install.
     permissions: ["storage", "alarms", "contextMenus", "activeTab", "scripting"],
+    // Typing "clave" then a search in the address bar suggests clips (no permission needed).
+    omnibox: { keyword: "clave" },
     // Tighter than the default: scripts only from the extension itself, and no plugins or base URL.
     content_security_policy: {
       extension_pages: "script-src 'self'; object-src 'none'; base-uri 'none'",

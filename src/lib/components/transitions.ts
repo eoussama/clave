@@ -1,5 +1,7 @@
+import type { AnimationConfig, FlipParams } from "svelte/animate";
 import type { CrossfadeParams, FadeParams, FlyParams, SlideParams, TransitionConfig } from "svelte/transition";
 
+import { flip as svelteFlip } from "svelte/animate";
 import { crossfade as svelteCrossfade, fade as svelteFade, fly as svelteFly, slide as svelteSlide } from "svelte/transition";
 
 import { prefersReducedMotion } from "../motion";
@@ -56,6 +58,20 @@ export function fly(node: Element, params: FlyParams = {}): TransitionConfig {
  */
 export function slide(node: Element, params: SlideParams = {}): TransitionConfig {
   return svelteSlide(node, still(params));
+}
+
+/**
+ * Svelte's flip, for rows moving to their new spots, ended at once under reduced motion.
+ *
+ * @param node The element.
+ * @param positions Where it was and where it goes.
+ * @param positions.from Where it was.
+ * @param positions.to Where it goes.
+ * @param params The flip's parameters.
+ * @returns The animation.
+ */
+export function flip(node: Element, positions: { from: DOMRect; to: DOMRect }, params: FlipParams = {}): AnimationConfig {
+  return svelteFlip(node, positions, still(params));
 }
 
 /**

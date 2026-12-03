@@ -140,13 +140,19 @@
       font-weight: var(--font-weight-regular);
     }
 
+    // An icon's glyph sits inside some blank of its own, which reads as extra room on its side:
+    // a label after an icon gets as much after it, so both sides look even.
+    &__icon + &__label {
+      margin-inline-end: 3px;
+    }
+
     // One cell: while one icon crossfades into another (a spinner, while busy), both are there at once,
     // stacked; side by side, they would squeeze each other to half the size.
     &__icon {
       display: grid;
 
       width: 16px;
-      margin-right: 8px;
+      margin-inline-end: 8px;
 
       &-wrapper {
         grid-area: 1 / 1;
@@ -393,7 +399,7 @@
 
     &--icon {
       #{$root}__icon {
-        margin-right: 0;
+        margin-inline-end: 0;
       }
     }
 

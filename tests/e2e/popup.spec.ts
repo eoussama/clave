@@ -63,15 +63,15 @@ test("closes a dialog on a click around it, but not on one made while it is stil
   await expect(settings).toBeVisible();
   await expect(settings).not.toHaveClass(/entering/);
 
-  // There: a click on the overlay above it closes it, and focus goes back to the button.
-  await popup.mouse.click(190, 8);
+  // There: a click on the overlay beside it closes it, and focus goes back to the button.
+  await popup.mouse.click(6, 260);
   await expect(settings).toBeHidden();
   await expect(popup.getByRole("button", { name: "Settings" })).toBeFocused();
 
   // The clip's detail too, and focus goes back to its row.
   await openClip(clipRows(popup).first());
   await expect(popup.getByRole("dialog", { name: "Clip Detail" })).not.toHaveClass(/entering/);
-  await popup.mouse.click(190, 8);
+  await popup.mouse.click(6, 260);
   await expect(popup.getByRole("dialog")).toHaveCount(0);
   await expect(clipRows(popup).first().locator(".clip__main")).toBeFocused();
 });

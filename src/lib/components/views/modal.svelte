@@ -246,7 +246,7 @@
         }
 
         #{$root}__controls {
-          margin-left: auto;
+          margin-inline-start: auto;
 
           display: flex;
           align-items: center;

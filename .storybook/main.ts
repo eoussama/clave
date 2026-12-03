@@ -1,7 +1,8 @@
 import type { StorybookConfig } from "@storybook/svelte-vite";
 import type { Plugin } from "vite";
 
-import { resolve } from "node:path";
+import { readdir } from "node:fs/promises";
+import { basename, resolve } from "node:path";
 
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { generateChromeMessages, parseMessagesFile } from "@wxt-dev/i18n/build";
@@ -12,8 +13,8 @@ const root = resolve(import.meta.dirname, "..");
 const I18N_ID = "\0clave:i18n";
 
 /**
- * Serves `#i18n` from the English messages, since stories run outside the
- * extension and have no browser i18n API.
+ * Serves `#i18n` from the messages of every language (switched from the toolbar),
+ * since stories run outside the extension and have no browser i18n API.
  *
  * @returns The Vite plugin.
  */
@@ -27,9 +28,15 @@ function storyI18n(): Plugin {
         return null;
       }
 
-      const messages = generateChromeMessages(await parseMessagesFile(resolve(root, "src/locales/en.yml")));
+      const folder = resolve(root, "src/locales");
+      const files = (await readdir(folder)).filter(file => file.endsWith(".yml"));
+      const locales = Object.fromEntries(await Promise.all(files.map(async file => [basename(file, ".yml"), generateChromeMessages(await parseMessagesFile(resolve(folder, file)))] as const)));
 
-      return `import { createStoryI18n } from ${JSON.stringify(resolve(import.meta.dirname, "i18n.ts"))};\nexport const i18n = createStoryI18n(${JSON.stringify(messages)});\n`;
+      for (const file of files) {
+        this.addWatchFile(resolve(folder, file));
+      }
+
+      return `import { createStoryI18n } from ${JSON.stringify(resolve(import.meta.dirname, "i18n.ts"))};\nexport const i18n = createStoryI18n(${JSON.stringify(locales)});\n`;
     },
   };
 }

@@ -149,6 +149,9 @@ describe("morph geometry", () => {
   it("tells a see-through color", () => {
     expect(isClear("transparent")).toBe(true);
     expect(isClear("rgba(0, 0, 0, 0)")).toBe(true);
+    expect(isClear("rgba(0,0,0,0)")).toBe(true);
+    expect(isClear("not rgba(0, 0, 0, 0)")).toBe(false);
+    expect(isClear("rgba(0, 0, 0, 0) !important")).toBe(false);
     expect(isClear("rgba(1, 2, 3, 0.5)")).toBe(false);
     expect(isClear("rgb(0, 0, 0)")).toBe(false);
   });
@@ -368,6 +371,83 @@ describe("the dialog morph", () => {
     // The surface, and the heading's two.
     expect(document.querySelectorAll("[data-morph]")).toHaveLength(3);
     expect(area.style.color).toBe("");
+  });
+
+  it("dresses its stand-ins to stay out of the way, and times them", () => {
+    const { row, title, dialog } = scene();
+
+    dialog.style.borderColor = "rgb(4, 5, 6)";
+    dialog.style.backgroundColor = "rgb(1, 2, 3)";
+    dialog.style.borderRadius = "14px";
+    row.style.backgroundColor = "rgb(7, 8, 9)";
+    row.style.borderRadius = "0px";
+    row.style.backgroundImage = "linear-gradient(red, blue)";
+    new DialogMorph({ element: row, texts: { title } }).open(dialog);
+
+    const [surface, before, after] = [...document.querySelectorAll<HTMLElement>("[data-morph]")];
+
+    for (const node of [surface!, before!, after!]) {
+      expect(node.getAttribute("data-morph")).toBe("");
+      expect(node.style).toMatchObject({ position: "fixed", margin: "0px", pointerEvents: "none", boxSizing: "border-box", overflow: "hidden" });
+    }
+
+    expect(surface!.style).toMatchObject({ borderStyle: "solid", borderColor: "rgb(4, 5, 6)", transformOrigin: "0 0" });
+    expect(before!.style).toMatchObject({ display: "flex", lineHeight: "normal", transformOrigin: "0 0" });
+
+    // The surface goes from the row's look to the dialog's, on the morph's curve.
+    const [grow] = played;
+
+    expect(grow!.options.easing).toBe("cubic-bezier(0.2, 0, 0, 1)");
+    expect(grow!.keyframes.map(frame => [frame.backgroundColor, frame.borderRadius])).toEqual([["rgb(7, 8, 9)", "0px"], ["rgb(1, 2, 3)", "14px"]]);
+
+    // Fades run evenly: the paint coming off the surface, the dialog, and the texts.
+    const paint = surface!.firstElementChild as HTMLElement;
+
+    expect(paint.style).toMatchObject({ position: "absolute", inset: "0" });
+
+    for (const target of [paint, dialog, before!]) {
+      expect(played.filter(animation => animation.target === target).at(-1)!.options).toMatchObject({ easing: "linear", duration: MORPH_MS, fill: "both" });
+    }
+  });
+
+  it("reads a placeholder's own color", () => {
+    const { row, dialog, heading } = scene();
+    const label = placed({ left: 20, top: 60, width: 200, height: 20 }, "input");
+    const real = window.getComputedStyle.bind(window);
+
+    label.placeholder = "Save a new clip...";
+    row.append(label);
+    vi.spyOn(window, "getComputedStyle").mockImplementation((element, pseudo) => {
+      const style = real(element, pseudo);
+
+      return pseudo === "::placeholder" ? { ...style, color: "rgb(9, 9, 9)" } as CSSStyleDeclaration : style;
+    });
+    new DialogMorph({ element: row, texts: { heading: label } }).open(dialog);
+    vi.restoreAllMocks();
+
+    expect(heading.style.color).toBe("transparent");
+    expect(document.querySelectorAll<HTMLElement>("[data-morph]")[1]!.style.color).toBe("rgb(9, 9, 9)");
+  });
+
+  it("carries nothing for a text that is only spaces, even to a place it has", () => {
+    const { row, title, dialog, field } = scene();
+
+    title.textContent = "   ";
+    new DialogMorph({ element: row, texts: { title } }).open(dialog);
+
+    expect(document.querySelectorAll("[data-morph]")).toHaveLength(1);
+    expect(field.style.color).toBe("");
+  });
+
+  it("stops with nothing running, as under reduced motion", () => {
+    stubMotion(true);
+
+    const { row, dialog } = scene();
+    const morph = new DialogMorph({ element: row, texts: {} });
+
+    morph.open(dialog);
+    expect(() => morph.stop()).not.toThrow();
+    expect(row.style.opacity).toBe("0");
   });
 
   it("only hides the source with reduced motion, and brings it back once closed", () => {

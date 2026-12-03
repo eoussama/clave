@@ -9,6 +9,8 @@ export type TSessionArea = {
 export const UNLOCK_MS = 15 * 60 * 1000;
 
 const UNLOCK_KEY = "unlockedUntil";
+// The vault's private key while unlocked: in the session area, which lives in the browser's memory only.
+const VAULT_KEY = "vaultKey";
 
 /**
  * Tells how much longer sensitive clips stay unlocked.
@@ -39,18 +41,32 @@ export async function isUnlocked(area: TSessionArea, now: number): Promise<boole
  *
  * @param area The session area.
  * @param now The current time.
+ * @param vaultKey The vault's private key, opened by the PIN, if there's a vault.
  * @returns Once saved.
  */
-export async function unlock(area: TSessionArea, now: number): Promise<void> {
-  await area.set({ [UNLOCK_KEY]: now + UNLOCK_MS });
+export async function unlock(area: TSessionArea, now: number, vaultKey: string | null = null): Promise<void> {
+  await area.set({ [UNLOCK_KEY]: now + UNLOCK_MS, ...(vaultKey === null ? {} : { [VAULT_KEY]: vaultKey }) });
 }
 
 /**
- * Locks sensitive clips again.
+ * The vault's private key kept while unlocked.
+ *
+ * @param area The session area.
+ * @returns The key, or `null`.
+ */
+export async function unlockedKey(area: TSessionArea): Promise<string | null> {
+  const key = (await area.get(VAULT_KEY))[VAULT_KEY];
+
+  return typeof key === "string" ? key : null;
+}
+
+/**
+ * Locks sensitive clips again, forgetting the vault's key.
  *
  * @param area The session area.
  * @returns Once saved.
  */
 export async function lock(area: TSessionArea): Promise<void> {
   await area.remove(UNLOCK_KEY);
+  await area.remove(VAULT_KEY);
 }

@@ -2,6 +2,13 @@ extName: Clave
 extDescription: The only clipboard manager that matters.
 commandOpen: Open Clave
 menuSaveClip: Save as Clip
+menuPasteClip: Paste a Clip
+omniboxDefault: Search your clips, then press Enter to open Clave on them
+
+# The language these messages are in, and the way it runs; not shown.
+meta:
+  lang: en
+  dir: ltr
 
 common:
   cancel: Cancel
@@ -13,6 +20,7 @@ common:
   check: Check
   failed: Something went wrong. Try again.
   toggle: Toggle
+  undo: Undo
 
 foot:
   version: v$1
@@ -32,12 +40,60 @@ list:
   emptyTitle: No clips saved!
   emptyHint: Save your clipboard with
   noMatch: No clips match your search.
+  deleted: Clip deleted
+  deletedMany: $1 clips deleted
+  pinned: Pinned to the top
+  unpinned: Unpinned
+  picked: $1 picked
+  pickedLabel: Picked clips
+
+menu:
+  label: Clip
+  copyAs: Copy as
+  pin: Pin to top
+  unpin: Unpin
+  select: Select
+  copyPicked: Copy them
+  pinPicked: Pin or unpin them
+  exportPicked: Export them
+  deletePicked: Delete them
+  donePicking: Done
+
+snippet:
+  title: Fill In
+  preview: What gets copied
+
+qr:
+  title: QR Code
+  label: QR code of $1
+  hint: Scan it with your phone's camera to get the clip there.
+  tooLong: Too long for a QR code. Only clips of up to about 2,000 characters fit.
+  show: Show QR code
+
+transform:
+  trim: Trimmed
+  line: One line
+  upper: UPPERCASE
+  lower: lowercase
+  title: Title Case
+  json: Pretty JSON
+
+sort:
+  label: Order
+  newest: Newest first
+  oldest: Oldest first
+  used: Recently used
+  frequent: Most used
+  title: By title
+  custom: My order
 
 item:
   copy: Copy
   copied: Copied
   open: Open
   clickToCopy: Copies it
+  clickToSelect: Picks it
+  pinned: Pinned
   visibility: Toggle visibility
   deviceOnly: On this device only
   hiddenContent: Content hidden
@@ -50,7 +106,6 @@ detail:
   actionCreate: Create
   actionUpdate: Update
   delete: Delete
-  deleteConfirm: Click again to delete
   edit: Edit
   titleLabel: Optional title...
   contentLabel: Enter the content to save...
@@ -105,6 +160,17 @@ pin:
 
 settings:
   title: Settings
+  clips: Clips
+  keepHint: Clips you haven't changed for a while can go on their own. Pinned clips always stay.
+  keep: Delete clips after
+  keepSensitive: Delete sensitive clips after
+  keepForever: Never
+  keepSame: As the others
+  keep1: 1 day
+  keep7: 1 week
+  keep30: 30 days
+  keep90: 90 days
+  keep365: 1 year
   backup: Backup
   backupHint: Save every clip to a file, to keep or to move to another browser.
   export: Export
@@ -113,15 +179,18 @@ settings:
   sync: Sync
   syncOn: Clips sync through your browser account, to your devices with the same browser. To move them to another browser, export and import them.
   syncUsage: $1% of the sync space used
-  syncCounts: $1 synced, $2 on this device only.
+  syncSpace: Sync space
+  syncUsed: $1% used
+  syncedCount: $1 synced
+  deviceCount: $1 on this device only
   theme: Appearance
   themeHint: Light, dark, or as the system is.
   themeSystem: System
   themeLight: Light
   themeDark: Dark
   pin: PIN
-  pinOn: Sensitive clips ask for your PIN before they are shown, copied or edited.
-  pinOff: Set a PIN to lock sensitive clips. They will ask for it before they are shown, copied or edited.
+  pinOn: Sensitive clips are encrypted with your PIN, and ask for it before they are shown, copied or edited.
+  pinOff: Set a PIN to lock sensitive clips. They will be encrypted with it, and ask for it before they are shown, copied or edited.
   currentPin: Current PIN
   newPin: New PIN
   confirmPin: New PIN again

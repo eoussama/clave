@@ -72,7 +72,8 @@
     };
   }
 
-  const initial = initialFields();
+  const start = initialFields();
+  let initial = $state.raw(start);
 
   /**
    * What the content holds to begin with, as far as detection is concerned:
@@ -93,14 +94,25 @@
     return mode !== "view";
   }
 
-  let title = $state(initial.title);
-  let content = $state(initial.content);
-  let tags = $state([...initial.tags]);
-  let sensitive = $state(initial.sensitive);
+  let title = $state(start.title);
+  let content = $state(start.content);
+  let tags = $state([...start.tags]);
+  let sensitive = $state(start.sensitive);
+
+  // A sealed clip, opened while it's shown (its PIN just given): its content comes in.
+  $effect(() => {
+    const opened = clip?.content ?? "";
+
+    untrack(() => {
+      if (mode !== "creation" && initial.content.length === 0 && opened.length > 0) {
+        initial = { ...initial, content: opened };
+        content = opened;
+      }
+    });
+  });
   let newTagText = $state("");
   let loading = $state(false);
   let validated = $state(false);
-  let confirmingDelete = $state(false);
   let syncProblem = $state<"sync-full" | "sync-unavailable" | null>(null);
   let movingSync = $state(false);
   // Copied a moment ago: the button says so.
@@ -114,10 +126,6 @@
   let sensitiveTouched = $state(false);
   // What detection just did, said to screen readers, which don't see a tag or the switch change while typing.
   let detection = $state("");
-  let confirmTimer: ReturnType<typeof setTimeout> | undefined;
-
-  /** How long the delete button waits for the second click. */
-  const CONFIRM_MS = 4_000;
 
   const TITLES: Record<TInteraction, string> = {
     creation: i18n.t("detail.titleCreate"),
@@ -230,23 +238,6 @@
 
     revealed = true;
     mode = "update";
-  }
-
-  /**
-   * Deletes the clip on a second click: the first one only asks to confirm.
-   */
-  function onDelete(): void {
-    clearTimeout(confirmTimer);
-
-    if (confirmingDelete) {
-      confirmingDelete = false;
-      ondelete?.();
-
-      return;
-    }
-
-    confirmingDelete = true;
-    confirmTimer = setTimeout(() => (confirmingDelete = false), CONFIRM_MS);
   }
 
   /**
@@ -363,16 +354,16 @@
   {#snippet controls()}
     {#if readonly}
       <div class="modal__control modal__control--delete" transition:fly={{ x: -5, duration: 200 }}>
-        <Tip message={i18n.t(confirmingDelete ? "detail.deleteConfirm" : "detail.delete")} position="bottom">
+        <!-- Deleted at once: the popup offers to undo it. -->
+        <Tip message={i18n.t("detail.delete")} position="bottom">
           <Button
             ripple
-            shine={confirmingDelete}
             icon="delete"
-            ariaLabel={i18n.t(confirmingDelete ? "detail.deleteConfirm" : "detail.delete")}
+            ariaLabel={i18n.t("detail.delete")}
             size="small"
             variant="fill"
             color="failure"
-            onclick={onDelete}
+            onclick={() => ondelete?.()}
           />
         </Tip>
       </div>
@@ -420,16 +411,19 @@
   {/snippet}
 
   <div class="detail">
-    <div class="detail__input detail__input--title">
-      <Input
-        name="title"
-        disabled={loading}
-        {readonly}
-        label={i18n.t("detail.titleLabel")}
-        maxlength={CLIP_LIMITS.maxTitleLength}
-        bind:value={title}
-      />
-    </div>
+    <!-- Read only, a clip without a title shows no empty field for one. -->
+    {#if !readonly || title.length > 0}
+      <div class="detail__input detail__input--title">
+        <Input
+          name="title"
+          disabled={loading}
+          {readonly}
+          label={i18n.t("detail.titleLabel")}
+          maxlength={CLIP_LIMITS.maxTitleLength}
+          bind:value={title}
+        />
+      </div>
+    {/if}
 
     <div class="detail__input detail__input--content">
       {#if hidden}

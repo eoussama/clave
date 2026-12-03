@@ -66,6 +66,7 @@
       spellcheck="false"
       autocapitalize="off"
       class="input__input"
+      dir="auto"
       placeholder={label}
       disabled={disabled || readonly}
       onkeyup={onKeyUp}
@@ -80,6 +81,7 @@
       placeholder={label}
       autocapitalize="off"
       class="input__input"
+      dir="auto"
       disabled={disabled || readonly}
       onkeyup={onKeyUp}
     />

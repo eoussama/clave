@@ -71,6 +71,12 @@ describe("clip store", () => {
       add: vi.fn(),
       update: vi.fn(),
       remove: vi.fn(),
+      removeMany: vi.fn(),
+      restore: vi.fn(),
+      reorder: vi.fn(),
+      markUsed: vi.fn(),
+      sealAll: vi.fn(),
+      unsealAll: vi.fn(),
       setSynced: vi.fn(),
       saveSettings: vi.fn(),
       resetPin: vi.fn(),
@@ -144,6 +150,37 @@ describe("clip store", () => {
   });
 });
 
+describe("clip store list actions", () => {
+  it("deletes clips and puts them back, moves them, notes their use, and picks the order and how long they last", async () => {
+    const device = createDevice();
+    const store = new ClipStore(device.repository);
+
+    await store.start();
+
+    const a = await store.add(fields("A"));
+    const b = await store.add(fields("B"));
+
+    const removed = await store.removeMany([a.id]);
+
+    expect(store.clips.map(clip => clip.content)).toEqual(["B"]);
+
+    await store.restore(removed);
+    expect(store.clips.map(clip => clip.id).sort()).toEqual([a.id, b.id].sort());
+
+    await store.reorder(new Map([[a.id, 12]]));
+    expect(store.clips.find(clip => clip.id === a.id)!.order).toBe(12);
+
+    await store.markUsed(b.id);
+    expect(store.clips.find(clip => clip.id === b.id)!.uses).toBe(1);
+
+    await store.setSort("frequent");
+    expect(store.settings.sort).toBe("frequent");
+
+    await store.setExpiry(30, 1);
+    expect(store.settings).toMatchObject({ expireDays: 30, expireSensitiveDays: 1 });
+  });
+});
+
 describe("clip store details", () => {
   it("starts out empty, synced, locked away from nothing and not syncing", () => {
     const store = new ClipStore(createDevice().repository);
@@ -157,7 +194,7 @@ describe("clip store details", () => {
       usage: { bytes: 0, quotaBytes: DEFAULT_SYNC_LIMITS.quotaBytes, items: 0, maxItems: DEFAULT_SYNC_LIMITS.maxItems, ratio: 0 },
       retryAt: null,
     });
-    expect(store.settings).toEqual({ pin: null, theme: "system", pinResets: 0 });
+    expect(store.settings).toEqual({ pin: null, theme: "system", pinResets: 0, sort: "newest", expireDays: null, expireSensitiveDays: null, vault: null });
     expect(store.locked).toBe(false);
     expect(store.unlocked).toBe(false);
     expect(store.syncing).toBe(false);
