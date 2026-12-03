@@ -338,15 +338,36 @@ const ICONS: Array<{ size: number; art: number }> = [
   { size: 512, art: 464 },
 ];
 
+const CLEAR = { r: 0, g: 0, b: 0, alpha: 0 };
+
+/**
+ * The logo's art, trimmed of the space around it, fitted in a square and centered on a larger one.
+ *
+ * @param size The square's size.
+ * @param art The art's size within it.
+ * @param background What's behind the art.
+ * @param background.r Red.
+ * @param background.g Green.
+ * @param background.b Blue.
+ * @param background.alpha Opacity, from 0 to 1.
+ * @returns The PNG.
+ */
+async function icon(size: number, art: number, background = CLEAR): Promise<ReturnType<typeof sharp>> {
+  const trimmed = await sharp(LOGO).trim().toBuffer();
+  const fitted = await sharp(trimmed).resize(art, art, { fit: "contain", background: CLEAR }).toBuffer();
+  const border = (size - art) / 2;
+
+  return sharp(fitted).extend({ top: border, bottom: border, left: border, right: border, background: CLEAR }).flatten(background.alpha === 0 ? false : { background }).png();
+}
+
 for (const { size, art } of ICONS) {
   test(`icons/icon-${size}.png`, async () => {
-    const trimmed = await sharp(LOGO).trim().toBuffer();
-    const fitted = await sharp(trimmed).resize(art, art, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } }).toBuffer();
-    const border = (size - art) / 2;
-
-    await sharp(fitted)
-      .extend({ top: border, bottom: border, left: border, right: border, background: { r: 0, g: 0, b: 0, alpha: 0 } })
-      .png()
-      .toFile(resolve(OUT, `icons/icon-${size}.png`));
+    await (await icon(size, art)).toFile(resolve(OUT, `icons/icon-${size}.png`));
   });
 }
+
+// The website's tab icon, and the one phones put on their home screen (opaque, on the site's canvas).
+test("site icons", async () => {
+  await (await icon(64, 60)).toFile(resolve(ROOT, "site/public/favicon.png"));
+  await (await icon(180, 136, { r: 240, g: 246, b: 248, alpha: 1 })).toFile(resolve(ROOT, "site/public/apple-touch-icon.png"));
+});

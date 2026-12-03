@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <!-- Scripts only from this site; the one frame is the YouTube trailer, which loads on click. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; media-src 'self'; frame-src https://www.youtube-nocookie.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"
+    />
+    <title>Clave – the only clipboard manager that matters</title>
+    <meta name="description" content="Free, open-source clipboard manager for Chrome, Edge and Firefox. Save what you copy, find it in a keystroke, keep secrets behind a PIN, and sync through your browser account." />
+    <link rel="canonical" href="https://clave.ouss.es/" />
+    <link rel="icon" href="/favicon.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#f0f6f8" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#060c0e" media="(prefers-color-scheme: dark)" />
+    <meta name="color-scheme" content="light dark" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Clave" />
+    <meta property="og:url" content="https://clave.ouss.es/" />
+    <meta property="og:title" content="Clave – the only clipboard manager that matters" />
+    <meta property="og:description" content="Save what you copy, find it in a keystroke, and copy it back with a click. Free for Chrome, Edge and Firefox, synced through your browser account." />
+    <meta property="og:image" content="https://clave.ouss.es/og.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="720" />
+    <meta property="og:image:alt" content="Clave: the only clipboard manager that matters. Free for Chrome, Edge and Firefox." />
+    <!-- ▶ YOUTUBE: once the trailer is on YouTube, add it here too: <meta property="og:video" content="https://youtu.be/VIDEO_ID" /> -->
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Clave",
+        "url": "https://clave.ouss.es/",
+        "description": "The only clipboard manager that matters: save what you copy, find it in a keystroke, and copy it back with a click.",
+        "applicationCategory": "BrowserApplication",
+        "operatingSystem": "Chrome, Edge, Firefox",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "installUrl": "%INSTALL_URLS%",
+        "license": "https://www.apache.org/licenses/LICENSE-2.0",
+        "image": "https://clave.ouss.es/og.png"
+      }
+    </script>
+    <!--head-->
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <div id="app"><!--app--></div>
+  </body>
+</html>
