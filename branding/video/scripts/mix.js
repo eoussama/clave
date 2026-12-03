@@ -73,6 +73,23 @@ async function music() {
     out[n * 2 + 1] *= g;
   }
 
+  // The cut starts mid-arpeggio: a few milliseconds of fade so the first sample isn't a click. And it
+  // fades out with the picture over the last half second.
+  const head = Math.round(0.006 * RATE);
+  const tail = Math.round(0.5 * RATE);
+
+  for (let n = 0; n < head; n++) {
+    out[n * 2] *= n / head;
+    out[n * 2 + 1] *= n / head;
+  }
+
+  for (let n = length - tail; n < length; n++) {
+    const g = Math.cos(((n - (length - tail)) / tail) * (Math.PI / 2));
+
+    out[n * 2] *= g;
+    out[n * 2 + 1] *= g;
+  }
+
   return out;
 }
 
