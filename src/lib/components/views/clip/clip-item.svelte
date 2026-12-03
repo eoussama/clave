@@ -222,10 +222,15 @@
       padding: 0 var(--spacing-padding);
       box-sizing: border-box;
 
+      // The row as a whole shows the focus, its controls included.
       &:focus-visible {
-        outline-offset: -2px;
-        outline: 1px solid hsl(var(--color-primary-hsl), var(--l70));
+        outline: none;
       }
+    }
+
+    &:has(#{$root}__open:focus-visible) {
+      outline-offset: -2px;
+      outline: 1px solid hsl(var(--color-primary-hsl), var(--l70));
     }
 
     // The tile that leads the row, in the color of what the clip holds.
