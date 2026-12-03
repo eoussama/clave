@@ -63,6 +63,8 @@ describe("shortcuts", () => {
       { keys: ["C"], action: "copy" },
       { keys: ["O"], action: "view" },
       { keys: ["E"], action: "edit" },
+      { keys: ["Alt", "↑ ↓"], action: "move" },
+      { keys: ["Shift", "F10"], action: "menu" },
       { keys: ["Ctrl", "Enter"], action: "save" },
       { keys: ["?"], action: "help" },
     ]);

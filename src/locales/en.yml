@@ -146,6 +146,8 @@ shortcuts:
   copy: Copy the focused clip (Enter, or a click on it, does too)
   view: Open the focused clip
   edit: Edit the focused clip
+  move: Move the focused clip up or down
+  menu: "Open the focused clip's menu"
   save: Save the clip being written
   help: Show these shortcuts
   open: Open Clave from any page

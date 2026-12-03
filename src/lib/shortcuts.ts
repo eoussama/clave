@@ -1,5 +1,6 @@
 /** What a shortcut does in the popup. */
-export type TShortcut = "new" | "paste" | "search" | "next" | "previous" | "copy" | "view" | "edit" | "save" | "help";
+/** `move` and `menu` are only listed in the help: the list and the browser handle those keys themselves. */
+export type TShortcut = "new" | "paste" | "search" | "next" | "previous" | "copy" | "view" | "edit" | "move" | "menu" | "save" | "help";
 
 /** Where the key was pressed. */
 export type TShortcutContext = {
@@ -22,6 +23,10 @@ export const SHORTCUTS: ReadonlyArray<{ keys: ReadonlyArray<string>; action: TSh
   { keys: ["C"], action: "copy" },
   { keys: ["O"], action: "view" },
   { keys: ["E"], action: "edit" },
+  // In the newest-first order or your own; the list moves it (clip-list.svelte).
+  { keys: ["Alt", "↑ ↓"], action: "move" },
+  // The browser's own key for a context menu, which the row opens as its menu.
+  { keys: ["Shift", "F10"], action: "menu" },
   { keys: ["Ctrl", "Enter"], action: "save" },
   { keys: ["?"], action: "help" },
 ];

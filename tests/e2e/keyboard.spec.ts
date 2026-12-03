@@ -87,6 +87,8 @@ test("lists the shortcuts with ?, and from the header", async ({ popup }) => {
   await expect(help).toBeVisible();
   await expect(help).toContainText("Copy the focused clip");
   await expect(help).toContainText("Open Clave from any page");
+  await expect(help).toContainText("Move the focused clip up or down");
+  await expect(help).toContainText("Open the focused clip's menu");
 
   await popup.keyboard.press("Escape");
   await expect(help).toBeHidden();
