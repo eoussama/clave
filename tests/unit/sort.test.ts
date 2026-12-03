@@ -29,10 +29,13 @@ describe("sorting the list", () => {
   it("orders by when clips were saved, either way", () => {
     expect(ids(sortClips([a, b, c], "newest"))).toEqual(["c", "b", "a"]);
     expect(ids(sortClips([a, b, c], "oldest"))).toEqual(["a", "b", "c"]);
+    expect(ids(sortClips([c, a, b], "oldest"))).toEqual(["a", "b", "c"]);
   });
 
   it("orders by use on this device: the latest first, or the most", () => {
     expect(ids(sortClips([a, b, c], "used"))).toEqual(["a", "c", "b"]);
+    expect(ids(sortClips([clip("x", { usedAt: 3 }), clip("y", { usedAt: 5 })], "used"))).toEqual(["y", "x"]);
+    expect(ids(sortClips([clip("y", { usedAt: 5 }), clip("x", { usedAt: 3 })], "used"))).toEqual(["y", "x"]);
     expect(ids(sortClips([a, b, c], "frequent"))).toEqual(["c", "a", "b"]);
     // As often used, the latest goes first; never used, the newest.
     expect(ids(sortClips([clip("x", { uses: 2, usedAt: 5 }), clip("y", { uses: 2, usedAt: 9 })], "frequent"))).toEqual(["y", "x"]);
@@ -122,5 +125,15 @@ describe("moving a clip in the user's own order", () => {
     const tied = [clip("a", { order: 1 }), clip("b", { order: 1 })];
 
     expect(placeBetween(tied, "z", 1)).toEqual(new Map([["a", 1_024], ["b", 2_048]]));
+  });
+});
+
+describe("moving a clip into a gap too small to split", () => {
+  it("spaces the group out when halfway lands on either neighbor", () => {
+    const low = [clip("a", { order: 1 }), clip("b", { order: 1 + Number.EPSILON }), clip("m", { order: 5 })];
+    const high = [clip("a", { order: 1 - Number.EPSILON / 2 }), clip("b", { order: 1 }), clip("m", { order: 5 })];
+
+    expect(placeBetween(low, "m", 1)).toEqual(new Map([["a", 1_024], ["m", 2_048], ["b", 3_072]]));
+    expect(placeBetween(high, "m", 1)).toEqual(new Map([["a", 1_024], ["m", 2_048], ["b", 3_072]]));
   });
 });

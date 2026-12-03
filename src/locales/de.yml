@@ -146,6 +146,8 @@ shortcuts:
   copy: Markierten Clip kopieren (auch mit Enter oder einem Klick darauf)
   view: Markierten Clip öffnen
   edit: Markierten Clip bearbeiten
+  move: Markierten Clip nach oben oder unten verschieben
+  menu: Menü des markierten Clips öffnen
   save: Den Clip speichern, den du gerade schreibst
   help: Diese Tastenkürzel anzeigen
   open: Clave von jeder Seite aus öffnen

@@ -208,7 +208,8 @@ describe("pasting from the menu", () => {
       expect(api.used).not.toHaveBeenCalled();
     }
 
-    expect(error).toHaveBeenCalledWith("[clave] Could not paste a clip.", failure);
+    // Only the failure is an error: a clip gone, or a page that takes no text, isn't.
+    expect(error).toHaveBeenCalledExactlyOnceWith("[clave] Could not paste a clip.", failure);
     vi.useRealTimers();
   });
 
@@ -217,5 +218,33 @@ describe("pasting from the menu", () => {
 
     await expect(pasteFromMenu({ menuItemId: "clave:save-clip" }, api)).resolves.toBe(false);
     expect(api.shown).toEqual([]);
+  });
+});
+
+describe("pasting's edge cases", () => {
+  it("lets the page hear the paste from anywhere above the field", () => {
+    const input = document.createElement("input");
+    const heard = vi.fn();
+
+    document.body.replaceChildren(input);
+    document.body.addEventListener("input", heard);
+    input.focus();
+
+    expect(insertText("x")).toBe(true);
+    expect(heard).toHaveBeenCalledOnce();
+    document.body.removeEventListener("input", heard);
+  });
+
+  it("asks for a field once by its name, spaces around it aside", () => {
+    const input = document.createElement("input");
+    const ask = vi.fn(() => "Ada");
+
+    document.body.replaceChildren(input);
+    input.focus();
+    vi.stubGlobal("prompt", ask);
+
+    expect(insertText("{? Name }, {?Name}")).toBe(true);
+    expect(ask).toHaveBeenCalledExactlyOnceWith("Name");
+    expect(input.value).toBe("Ada, Ada");
   });
 });

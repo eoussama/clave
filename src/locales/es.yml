@@ -146,6 +146,8 @@ shortcuts:
   copy: Copiar el clip enfocado (también con Enter o haciendo clic en él)
   view: Abrir el clip enfocado
   edit: Editar el clip enfocado
+  move: Mover el clip enfocado arriba o abajo
+  menu: Abrir el menú del clip enfocado
   save: Guardar el clip que estás escribiendo
   help: Mostrar estos atajos
   open: Abrir Clave desde cualquier página

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { isPinHash, mergeSettings, mergeSettingsDoc, parseSettings, THEMES } from "~/lib/clips/settings";
+import { isPinHash, mergeSettings, mergeSettingsDoc, parseSettings, SORTS, THEMES } from "~/lib/clips/settings";
 import { hashPin, isValidPin, PIN_LIMITS, verifyPin } from "~/lib/pin";
-import { isUnlocked, lock, unlock, UNLOCK_MS, unlockedFor } from "~/lib/unlock";
+import { isUnlocked, lock, unlock, UNLOCK_MS, unlockedFor, unlockedKey } from "~/lib/unlock";
 
 import { memoryArea } from "./helpers";
 
@@ -157,5 +157,34 @@ describe("time left on the unlock", () => {
     expect(await unlockedFor(session, 1_000)).toBe(UNLOCK_MS);
     expect(await unlockedFor(session, 1_000 + UNLOCK_MS - 1)).toBe(1);
     expect(await unlockedFor(session, 1_000 + UNLOCK_MS)).toBe(0);
+  });
+});
+
+describe("the orders offered", () => {
+  it("lists them in the order the menu shows them", () => {
+    expect(SORTS).toEqual(["newest", "oldest", "used", "frequent", "title", "custom"]);
+  });
+});
+
+describe("the vault's key while unlocked", () => {
+  it("keeps the key only when there is one, and believes only text", async () => {
+    const area = memoryArea("session");
+
+    await unlock(area, 0);
+    expect(area.data.has("vaultKey")).toBe(false);
+    expect(await unlockedKey(area)).toBeNull();
+
+    await unlock(area, 0, "key");
+    expect(await unlockedKey(area)).toBe("key");
+
+    await area.set({ vaultKey: 5 });
+    expect(await unlockedKey(area)).toBeNull();
+  });
+
+  it("only counts down from a time", async () => {
+    const area = memoryArea("session");
+
+    await area.set({ unlockedUntil: "999999" });
+    expect(await unlockedFor(area, 0)).toBe(0);
   });
 });

@@ -140,3 +140,22 @@ describe("hiding sensitive content", () => {
     expect(maskContent("")).toBe("•".repeat(10));
   });
 });
+
+describe("the newer record fields", () => {
+  const base = { b: "x", c: 1, u: 1 };
+
+  it("refuses a pin mark, a place or a seal of the wrong kind", () => {
+    expect(isClipRecord({ ...base, p: 2 })).toBe(false);
+    expect(isClipRecord({ ...base, o: "1" })).toBe(false);
+    expect(isClipRecord({ ...base, o: Number.NaN })).toBe(false);
+    expect(isClipRecord({ ...base, e: 5 })).toBe(false);
+    expect(isClipRecord({ ...base, p: 1, o: 2.5, e: "sealed" })).toBe(true);
+  });
+
+  it("reads them as fields it knows, not ones kept aside", () => {
+    const clip = decodeClip("a", { ...base, s: 1, p: 1, o: 2.5, e: "sealed" }, "sync");
+
+    expect(clip).toMatchObject({ pinned: true, order: 2.5, sealed: "sealed" });
+    expect(clip.extra).toEqual({});
+  });
+});

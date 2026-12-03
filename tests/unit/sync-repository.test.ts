@@ -1068,3 +1068,39 @@ describe("settings when sync goes away and comes back", () => {
     expect(online.sync.data.get("settings")).toEqual({ pin: NEW_PIN, theme: "light" });
   });
 });
+
+describe("what saving a clip hands back", () => {
+  it("says a new clip waits for sync, unless it stays on the device", async () => {
+    expect(await createDevice().repository.add(fields("Synced"))).toMatchObject({ location: "sync", pending: true });
+    expect(await createDevice({ noSync: true }).repository.add(fields("Local"))).toMatchObject({ location: "device", pending: false });
+  });
+
+  it("hands back a twin where it is, with its use", async () => {
+    const device = createDevice();
+    const kept = await device.repository.add(fields("Kept"));
+    const synced = await device.repository.add(fields("Synced"));
+
+    await device.repository.setSynced(kept.id, false);
+    await device.repository.markUsed(kept.id);
+    await device.repository.flush();
+
+    expect(await device.repository.add(fields("Kept"))).toMatchObject({ id: kept.id, location: "device", pending: false, uses: 1 });
+    expect(await device.repository.add(fields("Synced"))).toMatchObject({ id: synced.id, location: "sync", pending: true });
+  });
+
+  it("moves only the clips given, and only when their place changes", async () => {
+    const device = createDevice();
+    const one = await device.repository.add(fields("One"));
+    const two = await device.repository.add(fields("Two"));
+
+    await device.repository.reorder(new Map([[one.id, 5]]));
+    await device.repository.flush();
+    expect(device.sync.data.get(`c:${one.id}`)).toMatchObject({ o: 5 });
+    expect(device.sync.data.get(`c:${two.id}`)).not.toHaveProperty("o");
+
+    const set = vi.spyOn(device.local, "set");
+
+    await device.repository.reorder(new Map([[one.id, 5]]));
+    expect(set).not.toHaveBeenCalled();
+  });
+});

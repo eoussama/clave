@@ -322,6 +322,7 @@ export class ClipStore {
     const iterations = this.iterations;
     const { vault } = this.settings;
     // A new PIN gets a new vault; a changed one keeps the vault, its key sealed again under the new PIN.
+    // Stryker disable next-line ConditionalExpression,LogicalOperator: the PIN just checked opened the vault, so a vault comes with its key.
     const next = vault === null || this.vaultKey === null ? await createVault(pin, iterations) : await rekeyVault(vault, this.vaultKey, pin, iterations);
 
     await this.repository.saveSettings({ pin: await hashPin(pin, iterations), vault: next });
@@ -347,6 +348,7 @@ export class ClipStore {
     const key = this.vaultKey;
 
     // Without a PIN, nothing can open a sealed clip: each is opened back into the clear first.
+    // Stryker disable next-line ConditionalExpression: without a key there's no vault, so nothing sealed to open.
     if (key !== null) {
       await this.repository.unsealAll(async sealed => openText(sealed, key));
     }
@@ -454,11 +456,13 @@ export class ClipStore {
   private async openSealed(clips: Array<TClip>): Promise<Array<TClip>> {
     const key = this.vaultKey;
 
+    // Stryker disable next-line ConditionalExpression,LogicalOperator,BlockStatement: only spares the work; without the key, or anything sealed, nothing opens anyway.
     if (key === null || !clips.some(clip => clip.sealed !== null)) {
       return clips;
     }
 
     return Promise.all(clips.map(async (clip) => {
+      // Stryker disable next-line ConditionalExpression,BlockStatement: only spares the work; a clip held in the clear has nothing to open.
       if (clip.sealed === null) {
         return clip;
       }
