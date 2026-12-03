@@ -3,7 +3,7 @@
 
   import { onMount } from "svelte";
 
-  import { BROWSERS, detectBrowser, installUrl, STORES } from "../links";
+  import { BROWSERS, detectBrowser, installUrl, STORES, TIP } from "../links";
   import Icon from "./Icon.svelte";
   import Logo from "./Logo.svelte";
 
@@ -48,6 +48,19 @@
         </li>
       {/each}
     </ul>
+
+    <!-- Free, for good: a tip is the only way to give back. -->
+    <div class="card tip" data-reveal>
+      <span class="chip"><Icon name="favorite" /></span>
+      <div class="tip-text">
+        <h3>Free for good, kept going by tips</h3>
+        <p>No ads, no paid tier, no account. If Clave saves you time, a tip through PayPal helps keep it going.</p>
+      </div>
+      <a class="button button--quiet" href={TIP} target="_blank" rel="noopener noreferrer">
+        <Icon name="favorite" />
+        Leave a tip
+      </a>
+    </div>
   </div>
 </section>
 
@@ -105,10 +118,40 @@
     color: var(--muted);
   }
 
+  .tip {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 18px;
+    align-items: center;
+    max-width: 980px;
+    margin: 28px auto 0;
+    padding: 20px 24px;
+
+    h3 {
+      font-size: 19px;
+      letter-spacing: -0.01em;
+    }
+
+    p {
+      margin-top: 2px;
+      font-size: 15px;
+      color: var(--muted);
+    }
+  }
+
   @media (max-width: 760px) {
     .stores {
       grid-template-columns: minmax(0, 1fr);
       max-width: 440px;
+    }
+
+    .tip {
+      grid-template-columns: auto minmax(0, 1fr);
+      max-width: 440px;
+
+      .button {
+        grid-column: 1 / -1;
+      }
     }
   }
 </style>

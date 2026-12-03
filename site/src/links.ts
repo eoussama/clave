@@ -28,7 +28,7 @@ export const STORYBOOK = "/storybook/";
 export const LICENSE = `${REPO}/blob/main/LICENSE`;
 export const ISSUES = `${REPO}/issues`;
 export const AUTHOR = "https://ouss.es";
-/** Where to support the project. */
+/** Where to support the project: it leads to PayPal, as the repository's funding link does. */
 export const TIP = "https://to.ouss.es/tip";
 
 export const TRAILER = {

@@ -1,6 +1,8 @@
 import type { TIconName } from "./icons";
 import type { SHOTS } from "./shots";
 
+import { TIP } from "./links";
+
 
 
 // Everything the home page says about Clave, in one place. README.md's
@@ -161,7 +163,7 @@ export const PROMISES: ReadonlyArray<{ icon: TIconName; title: string; body: str
 export const QUESTIONS: ReadonlyArray<TQuestion> = [
   {
     question: "Is Clave free?",
-    answer: "Yes. Clave is free and open source, with no ads, no paid tier and no account. If it saves you time, you can <a href=\"https://to.ouss.es/tip\" target=\"_blank\" rel=\"noopener noreferrer\">leave a tip</a>.",
+    answer: `Yes. Clave is free and open source, with no ads, no paid tier and no account. If it saves you time, you can <a href="${TIP}" target="_blank" rel="noopener noreferrer">leave a tip</a>, through PayPal.`,
   },
   {
     question: "Does Clave watch my clipboard?",
