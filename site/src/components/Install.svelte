@@ -3,7 +3,7 @@
 
   import { onMount } from "svelte";
 
-  import { BROWSERS, detectBrowser, installUrl, isSoon, STORES, TIP } from "../links";
+  import { BROWSERS, detectBrowser, installUrl, isSoon, OFFERED, STORES, TIP } from "../links";
   import Icon from "./Icon.svelte";
   import Logo from "./Logo.svelte";
 
@@ -24,7 +24,9 @@
     <div class="head head--center">
       <Logo size={72} />
       <h2 id="install-title" class="title">Get Clave. It's free.</h2>
-      <p class="lead">For Chrome, Edge and Firefox, on your computer, and on Android in Firefox and Edge.</p>
+      <p class="lead">
+        For {OFFERED.now}, on your computer, and on Android in Firefox and Edge.{OFFERED.soon === "" ? "" : ` ${OFFERED.soon} is coming soon.`}
+      </p>
     </div>
 
     <ul class="stores" role="list">

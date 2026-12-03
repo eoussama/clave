@@ -3,7 +3,7 @@
 
   import { onMount } from "svelte";
 
-  import { BROWSERS, detectBrowser, HAS_TRAILER, installUrl, isSoon } from "../links";
+  import { BROWSERS, detectBrowser, HAS_TRAILER, installUrl, isSoon, OFFERED } from "../links";
   import { SHOTS } from "../shots";
   import Icon from "./Icon.svelte";
   import Logo from "./Logo.svelte";
@@ -26,7 +26,7 @@
 <section id="top" class="hero">
   <div class="page grid">
     <div class="copy">
-      <p class="badge"><span class="dot"></span>Free for Chrome, Edge and Firefox</p>
+      <p class="badge"><span class="dot"></span>Free for {OFFERED.now}{OFFERED.soon === "" ? "" : `, ${OFFERED.soon} soon`}</p>
 
       <h1 class="title">The only clipboard manager <span class="highlight">that matters.</span></h1>
 

@@ -40,6 +40,26 @@ export const BROWSERS: ReadonlyArray<{ id: TBrowser; name: string; store: string
   { id: "firefox", name: "Firefox", store: "Firefox Add-ons", note: "140 or later, Android too" },
 ];
 
+/**
+ * Names browsers in a sentence: "Chrome, Edge and Firefox".
+ *
+ * @param names The browsers' names.
+ * @returns The sentence's part.
+ */
+function sentence(names: ReadonlyArray<string>): string {
+  return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+}
+
+/**
+ * The browsers Clave can be added to now, and those coming soon, by name,
+ * from `site/stores.json`: the page's wording follows it, so a store going
+ * live there changes it everywhere.
+ */
+export const OFFERED = {
+  now: sentence(BROWSERS.filter(browser => !isSoon(browser.id)).map(browser => browser.name)),
+  soon: sentence(BROWSERS.filter(browser => isSoon(browser.id)).map(browser => browser.name)),
+};
+
 /** The extension's version, from package.json. */
 export const VERSION = __VERSION__;
 export const SITE = "https://clave.ouss.es";
