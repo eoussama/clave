@@ -128,17 +128,18 @@ export const EXTRAS: ReadonlyArray<TExtra> = [
   { icon: "search", kind: "link", title: "From the address bar", body: "Type <kbd>clave</kbd> and a space to search your clips there." },
   { icon: "label", kind: "number", title: "Knows what it holds", body: "Links, emails, colors, code, numbers, passwords and snippets each get their own tile." },
   { icon: "schedule", kind: "password", title: "Tidies itself", body: "Old clips can go on their own. Pinned ones always stay." },
-  { icon: "fileDownload", kind: "text", title: "Backups", body: "Export every clip to a file, and import it in any browser." },
+  { icon: "fileDownload", kind: "text", title: "Backups", body: "Export every text clip to a file, and import it in any browser." },
   { icon: "darkMode", kind: "email", title: "Light and dark", body: "Follows your system, or the scheme you pick." },
   { icon: "smartphone", kind: "number", title: "On Android too", body: "Runs in Firefox and Edge for Android, filling the screen." },
   { icon: "visibilityOff", kind: "text", title: "Easy on the eyes", body: "Text at WCAG AA contrast, and calm when your system asks for less motion." },
-  { icon: "github", kind: "link", title: "Open source", body: "Every line is on GitHub, under the Apache 2.0 license." },
+  { icon: "image", kind: "link", title: "Screenshots and files", body: "Paste a screenshot or files to keep them too, on this device. Pictures copy back as pictures." },
 ];
 
 /** What the popup's keys do. */
 export const SHORTCUTS: ReadonlyArray<{ keys: ReadonlyArray<string>; does: string }> = [
   { keys: ["N"], does: "Save a new clip" },
   { keys: ["Ctrl", "V"], does: "Save what you copied" },
+  { keys: ["Ctrl", "Shift", "V"], does: "Save it right away, no dialog" },
   { keys: ["/"], does: "Search" },
   { keys: ["↑", "↓"], does: "Move between clips" },
   { keys: ["C"], does: "Copy" },
@@ -171,7 +172,7 @@ export const QUESTIONS: ReadonlyArray<TQuestion> = [
   },
   {
     question: "Where are my clips stored?",
-    answer: "In your browser's extension storage. With sync on, your browser carries them to your other devices through your account (Google, Microsoft or Mozilla). Clave has no server and never sees them.",
+    answer: "In your browser's extension storage. With sync on, your browser carries them to your other devices through your account (Google, Microsoft or Mozilla). Screenshots and files stay on the device they were pasted on, in the extension's own database. Clave has no server and never sees any of them.",
   },
   {
     question: "How safe are sensitive clips?",
