@@ -1,6 +1,6 @@
 // Checks that every frame is a pure function of its time, as the parallel render needs: each test time
-// is reached three ways (a fresh seek on its own page, frame by frame from a second before, and from
-// past it, seeking back), and the three frames must be identical.
+// is reached three ways (straight from 0 on a page just loaded, frame by frame from a second before,
+// and from past it, seeking back), and the three frames must be identical.
 //
 //   pnpm determinism            the default times (around every cue)
 //   pnpm determinism 3.2 10.4   those times
@@ -67,7 +67,10 @@ function compare(a, b) {
 let failed = 0;
 
 for (const t of times) {
-  // A fresh seek, on a page that has been elsewhere (the last test time) but never near this one.
+  // A cold jump: a page just loaded (at 0) seeks straight to it, as each render worker starts.
+  await fresh.reload();
+  await fresh.evaluate(async () => window.trailer.ready);
+
   const direct = pixels(await capture(fresh, cdpFresh, t));
 
   // Frame by frame, from a second before.
