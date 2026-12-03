@@ -13,6 +13,7 @@ common:
   check: Check
   failed: Something went wrong. Try again.
   toggle: Toggle
+  undo: Undo
 
 foot:
   version: v$1
@@ -32,12 +33,49 @@ list:
   emptyTitle: No clips saved!
   emptyHint: Save your clipboard with
   noMatch: No clips match your search.
+  deleted: Clip deleted
+  deletedMany: $1 clips deleted
+  pinned: Pinned to the top
+  unpinned: Unpinned
+  picked: $1 picked
+  pickedLabel: Picked clips
+
+menu:
+  label: Clip
+  copyAs: Copy as
+  pin: Pin to top
+  unpin: Unpin
+  select: Select
+  copyPicked: Copy them
+  pinPicked: Pin or unpin them
+  exportPicked: Export them
+  deletePicked: Delete them
+  donePicking: Done
+
+transform:
+  trim: Trimmed
+  line: One line
+  upper: UPPERCASE
+  lower: lowercase
+  title: Title Case
+  json: Pretty JSON
+
+sort:
+  label: Order
+  newest: Newest first
+  oldest: Oldest first
+  used: Recently used
+  frequent: Most used
+  title: By title
+  custom: My order
 
 item:
   copy: Copy
   copied: Copied
   open: Open
   clickToCopy: Copies it
+  clickToSelect: Picks it
+  pinned: Pinned
   visibility: Toggle visibility
   deviceOnly: On this device only
   hiddenContent: Content hidden
@@ -50,7 +88,6 @@ detail:
   actionCreate: Create
   actionUpdate: Update
   delete: Delete
-  deleteConfirm: Click again to delete
   edit: Edit
   titleLabel: Optional title...
   contentLabel: Enter the content to save...
@@ -105,6 +142,17 @@ pin:
 
 settings:
   title: Settings
+  clips: Clips
+  keepHint: Clips you haven't changed for a while can go on their own. Pinned clips always stay.
+  keep: Delete clips after
+  keepSensitive: Delete sensitive clips after
+  keepForever: Never
+  keepSame: As the others
+  keep1: 1 day
+  keep7: 1 week
+  keep30: 30 days
+  keep90: 90 days
+  keep365: 1 year
   backup: Backup
   backupHint: Save every clip to a file, to keep or to move to another browser.
   export: Export

@@ -26,7 +26,7 @@
       clips: CLIPS,
       oncreate: fn(async (fields: TClipFields) => makeClip({ ...fields, id: "story-new" })),
       onupdate: fn(async () => {}),
-      ondelete: fn(async () => {}),
+      ondelete: fn(async () => []),
       oncopy: fn(),
     },
   });
@@ -59,9 +59,17 @@
             await args.onupdate(id, fields);
             clips = clips.map(clip => (clip.id === id ? { ...clip, ...fields } : clip));
           }}
-          ondelete={async (id) => {
-            await args.ondelete(id);
-            clips = clips.filter(clip => clip.id !== id);
+          ondelete={async (ids) => {
+            await args.ondelete(ids);
+
+            const removed = clips.filter(clip => ids.includes(clip.id));
+
+            clips = clips.filter(clip => !ids.includes(clip.id));
+
+            return removed;
+          }}
+          onrestore={async (removed) => {
+            clips = [...clips, ...removed];
           }}
         />
       </div>

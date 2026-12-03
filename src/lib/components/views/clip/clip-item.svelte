@@ -28,13 +28,66 @@
     onreveal?: () => Promise<boolean>;
     /** Brings the row into view and flashes it, for a clip just saved. */
     highlighted?: boolean;
+    /** Clips are being picked: a click picks this one, rather than copying it. */
+    selecting?: boolean;
+    /** Picked, among the clips being picked. */
+    selected?: boolean;
+    /** Called to pick it or leave it out (a click while picking, or Ctrl/⌘ + click). */
+    ontoggle?: (clip: TClip) => void;
+    /** It can be moved by dragging its tile. */
+    draggable?: boolean;
+    /** Called to open its menu, where it should open (a right-click, or the menu key). */
+    oncontext?: (clip: TClip, x: number, y: number) => void;
   };
 
-  const { clip, onview, oncopy, onreveal, highlighted = false }: TProps = $props();
+  const { clip, onview, oncopy, onreveal, highlighted = false, selecting = false, selected = false, ontoggle, draggable = false, oncontext }: TProps = $props();
 
   let visible = $state(false);
   let copied = $state(false);
   let element = $state<HTMLElement>();
+
+  /**
+   * A click on the row: picks it while picking (or with Ctrl/⌘), else copies it.
+   *
+   * @param event The click.
+   */
+  function onMainClick(event: MouseEvent): void {
+    if (selecting || event.ctrlKey || event.metaKey) {
+      ontoggle?.(clip);
+
+      return;
+    }
+
+    void onCopy();
+  }
+
+  // A right-click anywhere on the row (its buttons too) opens its menu; the menu key, on its focused button.
+  $effect(() => {
+    const row = element;
+
+    row?.addEventListener("contextmenu", onContextMenu);
+
+    return () => row?.removeEventListener("contextmenu", onContextMenu);
+  });
+
+  /**
+   * Opens the row's menu: where the pointer is, or by the row from the keyboard.
+   *
+   * @param event The right-click, or the menu key.
+   */
+  function onContextMenu(event: MouseEvent): void {
+    if (oncontext === undefined) {
+      return;
+    }
+
+    event.preventDefault();
+
+    const box = element!.getBoundingClientRect();
+    const fromKeyboard = event.clientX === 0 && event.clientY === 0;
+
+    oncontext(clip, fromKeyboard ? box.left + 40 : event.clientX, fromKeyboard ? box.bottom - 8 : event.clientY);
+  }
+
 
   $effect(() => {
     if (highlighted) {
@@ -111,22 +164,32 @@
   class="clip"
   class:clip--sensitive={clip.sensitive}
   class:clip--highlighted={highlighted}
+  class:clip--selected={selected}
+  class:clip--pinned={clip.pinned}
   transition:fade|global={{ duration: 150 }}
 >
   <button
     type="button"
     class="clip__main"
     aria-describedby="clip-hint-{clip.id}"
+    aria-pressed={selecting ? selected : undefined}
     use:ripple={{ color: "rgba(var(--color-primary-rgb), 0.1)" }}
-    onclick={() => void onCopy()}
+    onclick={onMainClick}
   >
-    <span class="clip__badge clip__badge--{kind}" aria-hidden="true">
-      <Icon name={KIND_ICONS[kind]} />
+    <span class={`clip__badge clip__badge--${selecting ? "select" : kind}`} class:clip__badge--grab={draggable && !selecting} aria-hidden="true">
+      <Icon name={selecting ? (selected ? "checkBox" : "checkBoxBlank") : KIND_ICONS[kind]} />
     </span>
 
     <span class="clip__info">
-      {#if clip.title.length > 0 || clip.tags.length > 0 || clip.location === "device"}
+      {#if clip.title.length > 0 || clip.tags.length > 0 || clip.location === "device" || clip.pinned}
         <span class="clip__head">
+          {#if clip.pinned}
+            <span class="clip__pin" title={i18n.t("item.pinned")}>
+              <Icon name="pushPin" />
+              <span class="sr-only">{i18n.t("item.pinned")}</span>
+            </span>
+          {/if}
+
           {#if clip.location === "device"}
             <span class="clip__device" title={i18n.t("item.deviceOnly")}>
               <Icon name="smartphone" />
@@ -157,7 +220,7 @@
   </button>
 
   <!-- What a click on the row does, told to screen readers along with the row. -->
-  <span id="clip-hint-{clip.id}" class="sr-only">{i18n.t("item.clickToCopy")}</span>
+  <span id="clip-hint-{clip.id}" class="sr-only">{i18n.t(selecting ? "item.clickToSelect" : "item.clickToCopy")}</span>
 
   <time class="clip__age" datetime={new Date(clip.createdAt).toISOString()} aria-hidden="true">{age}</time>
 
@@ -284,6 +347,17 @@
       &--locked {
         --kind-hsl: var(--kind-password-hsl);
       }
+
+      // Picking clips: the tile becomes a check box.
+      &--select {
+        --kind-hsl: var(--color-primary-hsl);
+      }
+
+      // Dragged by its tile, in an order the user can change.
+      &--grab {
+        cursor: grab;
+        touch-action: none;
+      }
     }
 
     &__info {
@@ -320,7 +394,8 @@
       font-family: var(--font-family-primary);
     }
 
-    &__device {
+    &__device,
+    &__pin {
       display: inline-flex;
       flex-shrink: 0;
 
@@ -328,6 +403,11 @@
       height: 12px;
 
       color: var(--color-primary-text);
+    }
+
+    &__pin {
+      color: var(--color-primary-strong);
+      rotate: 30deg;
     }
 
     &__tag {
@@ -427,6 +507,10 @@
 
     &--highlighted {
       animation: clip-highlight 1.6s ease-out;
+    }
+
+    &--selected {
+      background-color: hsl(var(--color-primary-hsl), var(--l95));
     }
 
     @keyframes clip-highlight {

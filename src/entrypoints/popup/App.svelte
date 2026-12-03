@@ -74,14 +74,17 @@
   }
 
   /**
-   * Deletes a clip.
+   * Deletes clips.
    *
-   * @param id The clip ID.
-   * @returns Once deleted.
+   * @param ids The clip IDs.
+   * @returns The clips deleted, to put back.
    */
-  async function onDelete(id: string): Promise<void> {
-    await store.remove(id);
+  async function onDelete(ids: ReadonlyArray<string>): Promise<Array<TClip>> {
+    const removed = await store.removeMany(ids);
+
     announcement = i18n.t("announce.deleted");
+
+    return removed;
   }
 
   /**
@@ -100,10 +103,16 @@
    * Copies a clip's content to the clipboard.
    *
    * @param clip The clip to copy.
+   * @param text What to copy: its content, or another form of it.
    */
-  function onCopy(clip: TClip): void {
-    void copyText(clip.content).then((copied) => {
+  function onCopy(clip: TClip, text = clip.content): void {
+    void copyText(text).then((copied) => {
       announcement = i18n.t(copied ? "announce.copied" : "announce.copyFailed");
+
+      // Noted for the orders by use.
+      if (copied) {
+        void store.markUsed(clip.id);
+      }
     });
   }
 </script>
@@ -150,7 +159,14 @@
         oncreate={onCreate}
         onupdate={onUpdate}
         ondelete={onDelete}
+        onrestore={async clips => store.restore(clips)}
         oncopy={onCopy}
+        sort={store.settings.sort}
+        onsort={sort => void store.setSort(sort)}
+        onreorder={async orders => store.reorder(orders)}
+        expireDays={store.settings.expireDays}
+        expireSensitiveDays={store.settings.expireSensitiveDays}
+        onexpiry={(days, sensitiveDays) => void store.setExpiry(days, sensitiveDays)}
         onunlock={async pin => store.unlock(pin)}
         onsetpin={async (pin, current) => store.setPin(pin, current)}
         onremovepin={async current => store.removePin(current)}

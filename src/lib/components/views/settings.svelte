@@ -5,6 +5,7 @@
   import { tryCatch } from "@eoussama/core";
   import { i18n } from "#i18n";
 
+  import { EXPIRY_DAYS } from "../../clips/settings";
   import { isValidPin, PIN_LIMITS } from "../../pin";
   import Button from "../controls/button.svelte";
   import Dropdown from "../controls/dropdown.svelte";
@@ -33,10 +34,36 @@
     theme?: TTheme;
     /** Picks the color scheme. */
     ontheme?: (theme: TTheme) => void;
+    /** How long clips are kept, in days (`null`: for good), and sensitive ones (`null`: as long as the others). */
+    expireDays?: number | null;
+    expireSensitiveDays?: number | null;
+    /** Picks how long clips are kept. */
+    onexpiry?: (days: number | null, sensitiveDays: number | null) => void;
     onclose?: () => void;
   };
 
-  const { pinSet, onsetpin, onremovepin, onresetpin, status = null, onexport, onimport, theme = "system", ontheme, onclose }: TProps = $props();
+  const { pinSet, onsetpin, onremovepin, onresetpin, status = null, onexport, onimport, theme = "system", ontheme, expireDays = null, expireSensitiveDays = null, onexpiry, onclose }: TProps = $props();
+
+  const DAY_LABELS: Record<number, string> = {
+    1: i18n.t("settings.keep1"),
+    7: i18n.t("settings.keep7"),
+    30: i18n.t("settings.keep30"),
+    90: i18n.t("settings.keep90"),
+    365: i18n.t("settings.keep365"),
+  };
+
+  const KEEP_OPTIONS = [{ value: "", label: i18n.t("settings.keepForever") }, ...EXPIRY_DAYS.map(days => ({ value: String(days), label: DAY_LABELS[days]! }))];
+  const KEEP_SENSITIVE_OPTIONS = [{ value: "", label: i18n.t("settings.keepSame") }, ...EXPIRY_DAYS.map(days => ({ value: String(days), label: DAY_LABELS[days]! }))];
+
+  /**
+   * Reads a choice of days.
+   *
+   * @param value The choice.
+   * @returns The days, or `null` for none.
+   */
+  function days(value: string): number | null {
+    return value === "" ? null : Number(value);
+  }
 
   const usedPercent = $derived(status === null ? 0 : Math.round(status.usage.ratio * 100));
 
@@ -155,6 +182,34 @@
         options={THEME_OPTIONS}
         value={theme}
         onchange={value => ontheme?.(value as TTheme)}
+      />
+    </div>
+  </section>
+
+  <section class="settings__section" aria-labelledby="settings-clips">
+    <h3 class="settings__heading" id="settings-clips">{i18n.t("settings.clips")}</h3>
+
+    <p class="settings__hint">{i18n.t("settings.keepHint")}</p>
+
+    <div class="settings__row">
+      <p class="settings__hint">{i18n.t("settings.keep")}</p>
+      <Dropdown
+        required
+        label={i18n.t("settings.keep")}
+        options={KEEP_OPTIONS}
+        value={expireDays === null ? "" : String(expireDays)}
+        onchange={value => onexpiry?.(days(value), expireSensitiveDays)}
+      />
+    </div>
+
+    <div class="settings__row">
+      <p class="settings__hint">{i18n.t("settings.keepSensitive")}</p>
+      <Dropdown
+        required
+        label={i18n.t("settings.keepSensitive")}
+        options={KEEP_SENSITIVE_OPTIONS}
+        value={expireSensitiveDays === null ? "" : String(expireSensitiveDays)}
+        onchange={value => onexpiry?.(expireDays, days(value))}
       />
     </div>
   </section>
