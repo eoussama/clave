@@ -2,7 +2,7 @@
 
 Store images for the Chrome Web Store, Microsoft Edge Add-ons and Firefox Add-ons (AMO). The text that goes with them is in [docs/store-listing.md](../docs/store-listing.md).
 
-They're drawn from the logo (`src/assets/icon.png`) and the screenshots in [showcase/](../showcase/showcase.md), in Clave's colors (teal, cream and navy) and font (Open Sans). Every popup in them is a real capture of the built extension; the one drawn part is the browser's own right-click menu in screenshot 3, which no screenshot of the extension can show. To make them again, run `pnpm showcase` if the popup changed, then `pnpm branding`. Both are written in code ([`branding.spec.ts`](./branding.spec.ts) and [`showcase.spec.ts`](../showcase/showcase.spec.ts)), so the images always match the extension as it is.
+They're drawn from the logo (`src/assets/icon.png`) and the popup captures in [showcase/](../showcase/showcase.md), in Clave's colors (teal, cream and navy) and font (Open Sans). Every popup in them is a real capture of the built extension; the one drawn part is the browser's own right-click menu in screenshot 3, which no screenshot of the extension can show.
 
 ## What goes where
 
@@ -19,11 +19,17 @@ They're drawn from the logo (`src/assets/icon.png`) and the screenshots in [show
 | `promo/promo-small-440x280.png` | 440 × 280 | Small promo tile | Small promotional tile | – |
 | `promo/promo-marquee-1400x560.png` | 1400 × 560 | Marquee promo tile | Large promotional tile | – |
 
-`pnpm branding` also makes the website's link preview, [`site/public/og.png`](../site/public/og.png) (1280 × 720), shown when the site is shared, and its tab and home screen icons (`site/public/favicon.png`, `site/public/apple-touch-icon.png`).
+The website's link preview, [`site/public/og.png`](../site/public/og.png) (1280 × 720), shown when the site is shared, and its tab and home screen icons (`site/public/favicon.png`, `site/public/apple-touch-icon.png`) are made the same way.
 
 ## Trailer
 
-The trailer and its YouTube thumbnail are in [`video/`](./video/README.md), which says how they're made and where they go. The website plays `video/trailer.mp4` once it's there, with `video/poster.jpg` (or else `video/thumbnail.png`) as its poster, and from YouTube once its ID is set in `site/src/links.ts`.
+| File | Size | Use |
+| --- | --- | --- |
+| `video/trailer.mp4` | 1920 × 1080, 60 fps, 44 s, H.264 + AAC | For YouTube, then the Chrome and Edge listings (both take a YouTube link), the README and the website. |
+| `video/poster.jpg` | 1920 × 1080 | The website's poster for the video: the popup, a clip just copied. |
+| `video/thumbnail.png` | 1280 × 720 | The YouTube thumbnail: the logo and "Clave remembers." |
+
+The website plays `video/trailer.mp4`, with `video/poster.jpg` (or else `video/thumbnail.png`) as its poster, and from YouTube once its ID is set in `site/src/links.ts`. Its music, "Elevate Inspirate" by Bryan Teoh ([FreePD](https://freepd.com)), and its sound effects ([SFX Kit by Wyzowl](https://github.com/wyzowl/sfx-kit)) are both CC0: free for any use, with no credit needed.
 
 ## Store rules these follow
 

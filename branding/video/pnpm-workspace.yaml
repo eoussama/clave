@@ -1,6 +1,0 @@
-# Its own workspace, apart from the extension's: the trailer's tools never reach the extension's
-# dependencies (or its `pnpm audit`).
-
-# ffmpeg-static fetches its ffmpeg binary on install.
-allowBuilds:
-  ffmpeg-static: true

@@ -57,7 +57,7 @@ Everything links to the short links, which the redirector counts; a store page t
 - Support (AMO's "Support site"): https://to.ouss.es/clave/support, leading to the GitHub issues
 - Source code: https://to.ouss.es/clave/github
 - Tips: https://to.ouss.es/tip, which leads to https://paypal.me/OussamaEssamadi, the PayPal link in `.github/FUNDING.yml`. The extension's settings (in their About section) and the website link to the short one. AMO's "Contributions URL", which adds a "Support this developer" button, only takes a few sites, PayPal among them, so it gets the PayPal link itself: https://paypal.me/OussamaEssamadi. Chrome and Edge have no such field, so the short link is at the end of the description.
-- Promo video (Chrome and Edge only accept a YouTube link, so not the short one): the trailer's YouTube link, once it's uploaded (see [branding/video](../branding/video/README.md))
+- Promo video (Chrome and Edge only accept a YouTube link, so not the short one): the trailer's YouTube link, once it's uploaded (see [branding](../branding/README.md#trailer))
 - Trailer link to share anywhere else: https://to.ouss.es/clave/trailer
 
 ## Category

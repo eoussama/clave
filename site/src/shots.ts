@@ -31,8 +31,8 @@ import undoLight from "../../showcase/undo-light.png?webp";
 export type TShot = { light: string; dark: string };
 
 /**
- * The showcase screenshots the site shows (`pnpm showcase` takes them), each
- * in light and dark; the page shows the one matching the visitor's scheme.
+ * The showcase screenshots the site shows, each in light and dark; the page
+ * shows the one matching the visitor's scheme.
  */
 export const SHOTS = {
   detail: { light: detailLight, dark: detailDark },
