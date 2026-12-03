@@ -41,6 +41,8 @@
     "lint:firefox": "web-ext lint --source-dir .output/firefox-mv3 --warnings-as-errors=false",
     "storybook": "storybook dev -p 6006",
     "storybook:build": "storybook build",
+    "showcase": "wxt build && playwright test -c config/playwright.showcase.config.ts",
+    "branding": "playwright test -c config/playwright.branding.config.ts",
     "check": "pnpm audit && pnpm lint && pnpm typecheck && pnpm test:coverage && pnpm build:all && pnpm lint:firefox && pnpm test:e2e && pnpm storybook:build",
     "postinstall": "wxt prepare"
   },
