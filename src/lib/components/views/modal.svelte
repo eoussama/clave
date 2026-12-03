@@ -207,6 +207,8 @@
 
     &__element {
       $spacing: 16px;
+      // A focus ring's reach past a field: its 1px offset and 1px line, and a pixel to spare.
+      $focus-room: 3px;
 
       @include card;
 
@@ -288,7 +290,8 @@
         display: flex;
         flex-direction: column;
 
-        padding: $spacing $spacing 0 $spacing;
+        // Room below the last field for its focus ring, which the scrolling would cut off; the foot gives it back.
+        padding: $spacing $spacing $focus-room $spacing;
 
         @include scroll-fade;
       }
@@ -299,7 +302,7 @@
         justify-content: flex-end;
         gap: $spacing;
 
-        padding: $spacing;
+        padding: $spacing - $focus-room $spacing $spacing;
       }
     }
   }
