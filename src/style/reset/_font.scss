@@ -29,3 +29,11 @@ body {
 *::selection {
   background-color: hsl(var(--color-primary-hsl), var(--l85));
 }
+
+// Controls take the page's font, as text does, rather than the system's.
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
