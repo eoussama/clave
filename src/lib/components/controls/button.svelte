@@ -140,13 +140,17 @@
       font-weight: var(--font-weight-regular);
     }
 
+    // One cell: while one icon crossfades into another (a spinner, while busy), both are there at once,
+    // stacked; side by side, they would squeeze each other to half the size.
     &__icon {
-      display: flex;
+      display: grid;
 
       width: 16px;
       margin-right: 8px;
 
       &-wrapper {
+        grid-area: 1 / 1;
+
         display: flex;
         align-items: center;
         justify-content: center;

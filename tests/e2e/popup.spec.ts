@@ -102,6 +102,22 @@ test("syncs on demand from the header, and says when everything is synced", asyn
   expect(Object.keys(await storage("sync")).filter(key => key.startsWith("c:"))).toHaveLength(1);
 });
 
+test("keeps the sync button's icon its size while it turns into a spinner", async ({ popup }) => {
+  const sync = popup.getByRole("button", { name: /^Sync:/ });
+  const cdp = await popup.context().newCDPSession(popup);
+
+  await expect(sync).toBeVisible();
+  await cdp.send("Animation.enable");
+  await cdp.send("Animation.setPlaybackRate", { playbackRate: 0.05 });
+  await sync.click();
+
+  // Both icons at once, mid-crossfade, each at full width.
+  const widths = await sync.locator(".btn__icon-wrapper").evaluateAll(icons => icons.map(icon => icon.getBoundingClientRect().width));
+
+  expect(widths.length).toBeGreaterThan(0);
+  expect(widths.every(width => width === 14)).toBe(true);
+});
+
 test("adds a context menu item to save selected text, or a field, as a clip", async ({ worker }) => {
   // Updating an item only works when it exists; this one is added once the extension is installed.
   await expect.poll(async () => worker.evaluate(async () => {
