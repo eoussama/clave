@@ -420,16 +420,19 @@
   {/snippet}
 
   <div class="detail">
-    <div class="detail__input detail__input--title">
-      <Input
-        name="title"
-        disabled={loading}
-        {readonly}
-        label={i18n.t("detail.titleLabel")}
-        maxlength={CLIP_LIMITS.maxTitleLength}
-        bind:value={title}
-      />
-    </div>
+    <!-- Read only, a clip without a title shows no empty field for one. -->
+    {#if !readonly || title.length > 0}
+      <div class="detail__input detail__input--title">
+        <Input
+          name="title"
+          disabled={loading}
+          {readonly}
+          label={i18n.t("detail.titleLabel")}
+          maxlength={CLIP_LIMITS.maxTitleLength}
+          bind:value={title}
+        />
+      </div>
+    {/if}
 
     <div class="detail__input detail__input--content">
       {#if hidden}
