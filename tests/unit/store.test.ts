@@ -231,6 +231,7 @@ describe("clip store details", () => {
 
     await store.start();
     expect(await store.setPin("1234")).toBe(true);
+    expect(await store.unlock("1234")).toBe(true);
 
     expect(store.settings.pin?.iterations).toBe(2);
     expect(await device.session.get("unlockedUntil")).toEqual({ unlockedUntil: 42 + 15 * 60 * 1_000 });
@@ -255,6 +256,7 @@ describe("the unlock running out", () => {
 
     await store.start();
     await store.setPin("1234");
+    await store.unlock("1234");
     expect(store.locked).toBe(false);
 
     await vi.advanceTimersByTimeAsync(15 * 60 * 1_000 - 1);

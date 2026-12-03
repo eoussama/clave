@@ -71,8 +71,18 @@ test("remembers the unlock between openings of the popup", async ({ seed, openPo
   await seed({ sync: { "c:aaaaaaaaaa": record("hunter2", 1, { t: "Wi-Fi", s: 1 }) } });
 
   const first = await openPopup();
+  const sensitive = clipRows(first).first();
 
+  // Set, the PIN locks; entered once, it holds for the next opening too.
   await setPin(first, "4821");
+  await sensitive.hover();
+  await sensitive.getByRole("button", { name: "Toggle visibility" }).click();
+
+  const prompt = first.getByRole("dialog", { name: "Enter your PIN" });
+
+  await prompt.getByPlaceholder("PIN").fill("4821");
+  await prompt.getByRole("button", { name: "Unlock" }).click();
+  await expect(prompt).toBeHidden();
   await first.close();
 
   const second = await openPopup();
@@ -102,4 +112,18 @@ test("removes a forgotten PIN along with the sensitive clips", async ({ seed, op
 
   await expect(clipRows(popup)).toHaveCount(1);
   await expect(clipRows(popup).first()).toContainText("Public");
+});
+
+test("locks sensitive clips as soon as the PIN is set, as the settings say", async ({ seed, openPopup }) => {
+  await seed({ sync: { "c:aaaaaaaaaa": record("hunter2", 1, { t: "Wi-Fi", s: 1 }) } });
+
+  const popup = await openPopup();
+
+  await setPin(popup, "4821");
+
+  const row = clipRows(popup).first();
+
+  await row.hover();
+  await row.getByRole("button", { name: "Toggle visibility" }).click();
+  await expect(popup.getByRole("dialog", { name: "Enter your PIN" })).toBeVisible();
 });

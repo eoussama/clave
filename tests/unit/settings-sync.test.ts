@@ -119,10 +119,13 @@ describe("store pin", () => {
     expect(store.locked).toBe(false);
     expect(await store.unlock("anything")).toBe(true);
 
+    // Set, the PIN locks sensitive clips at once, as the settings say.
     expect(await store.setPin("1234")).toBe(true);
     expect(store.settings.pin).not.toBeNull();
-    expect(store.locked).toBe(false);
+    expect(store.locked).toBe(true);
+    expect(await session.get("unlockedUntil")).toEqual({});
 
+    expect(await store.unlock("1234")).toBe(true);
     await store.lock();
     expect(store.locked).toBe(true);
     expect(await store.unlock("0000")).toBe(false);
@@ -144,6 +147,7 @@ describe("store pin", () => {
 
     await first.start();
     await first.setPin("1234");
+    await first.unlock("1234");
 
     const second = new ClipStore(device.repository, { session, now: () => 10, pinIterations: 1_000 });
 

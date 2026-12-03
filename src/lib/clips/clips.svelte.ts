@@ -220,7 +220,8 @@ export class ClipStore {
   }
 
   /**
-   * Sets or changes the PIN. Changing it needs the current one.
+   * Sets or changes the PIN, which locks sensitive clips at once (it's asked
+   * for from the next one shown). Changing it needs the current one.
    *
    * @param pin The new PIN.
    * @param current The current PIN, when one is set.
@@ -233,7 +234,7 @@ export class ClipStore {
     }
 
     await this.repository.saveSettings({ pin: await hashPin(pin, this.options.pinIterations ?? PIN_ITERATIONS) });
-    await this.markUnlocked();
+    await this.lock();
     await this.refresh();
 
     return true;
