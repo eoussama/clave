@@ -28,6 +28,7 @@ export function makeClip(overrides: Partial<TClip> = {}): TClip {
     usedAt: null,
     uses: 0,
     sealed: null,
+    file: null,
     extra: {},
     ...overrides,
   };
@@ -45,6 +46,31 @@ export const CLIPS: ReadonlyArray<TClip> = [
   makeClip({ id: "c000000002", title: "Work email", content: "oussama@example.com", tags: ["email"], createdAt: NOW - 5 * 24 * 60 * MINUTE }),
   makeClip({ id: "c000000001", title: "Wi-Fi", content: "correct-horse-battery-staple", tags: ["password"], sensitive: true, createdAt: NOW - 9 * 24 * 60 * MINUTE }),
 ];
+
+// A picture drawn in Clave's colors, standing for a screenshot's small picture.
+const PICTURE = `data:image/svg+xml,${encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 54'><defs><linearGradient id='g'><stop offset='0' stop-color='#2d3250'/><stop offset='1' stop-color='#61a3ba'/></linearGradient></defs><rect width='96' height='54' fill='url(#g)'/><rect x='9' y='9' width='39' height='22' fill='#ffffdd'/><circle cx='68' cy='29' r='12' fill='#e07a5f'/></svg>")}`;
+
+/** A screenshot pasted into the popup, kept on the device. */
+export const SCREENSHOT = makeClip({
+  id: "f000000001",
+  title: "",
+  content: "image.png",
+  tags: ["image"],
+  location: "device",
+  keepOnDevice: true,
+  file: { name: "image.png", type: "image/png", size: 550_000, width: 1280, height: 720, thumb: PICTURE },
+});
+
+/** A file pasted into the popup, kept on the device. */
+export const DOCUMENT = makeClip({
+  id: "f000000002",
+  title: "",
+  content: "Quarterly report.pdf",
+  tags: ["file"],
+  location: "device",
+  keepOnDevice: true,
+  file: { name: "Quarterly report.pdf", type: "application/pdf", size: 184_000, width: null, height: null, thumb: null },
+});
 
 /** Sync on, with a dozen clips in it and one kept on the device. */
 export const SYNC_STATUS: TStorageStatus = {

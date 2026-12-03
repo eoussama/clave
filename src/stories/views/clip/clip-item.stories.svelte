@@ -4,7 +4,7 @@
 
   import ClipItem from "~/lib/components/views/clip/clip-item.svelte";
 
-  import { makeClip } from "../../fixtures";
+  import { DOCUMENT, makeClip, SCREENSHOT } from "../../fixtures";
 
 
 
@@ -30,6 +30,8 @@
 <Story name="Email" args={{ clip: makeClip({ title: "Work email", content: "oussama@example.com", tags: ["email"] }) }} {template} />
 <Story name="Number" args={{ clip: makeClip({ title: "Phone", content: "+212 600 000 000", tags: ["number"] }) }} {template} />
 <Story name="Password, not hidden" args={{ clip: makeClip({ title: "Router", content: "Tr0ub4dor&3", tags: ["password"] }) }} {template} />
+<Story name="Screenshot" args={{ clip: SCREENSHOT }} {template} />
+<Story name="File" args={{ clip: DOCUMENT }} {template} />
 
 <style lang="scss">
   .frame {

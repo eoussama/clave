@@ -245,11 +245,15 @@ function cleanFields(fields: TClipFields): TClipFields {
     throw new ClipError("empty");
   }
 
+  const file = fields.file ?? null;
+
   return {
     title: normalizeTitle(fields.title),
     content,
     tags: normalizeTags(fields.tags),
-    sensitive: fields.sensitive,
+    // A file is never sensitive: its bytes can't be sealed.
+    sensitive: file === null && fields.sensitive,
+    file,
   };
 }
 
@@ -298,14 +302,16 @@ export class SyncClipRepository implements TClipRepository {
   }
 
   /**
-   * Saves a new clip.
+   * Saves a new clip. A file stays on the device, kept there.
    *
-   * @param fields The clip's title, content, tags and sensitivity.
+   * @param fields The clip's title, content, tags and sensitivity, and its file if it holds one.
+   * @param id The ID to save it under: a file's, whose bytes were kept under it first.
    * @returns The new clip.
    * @throws {ClipError} `empty` when there is no content.
    */
-  async add(fields: TClipFields): Promise<TClip> {
+  async add(fields: TClipFields, id: string = createId()): Promise<TClip> {
     const clean = cleanFields(fields);
+    const isFile = clean.file !== null;
     // Sealed ahead of the lock: sealing takes a moment.
     const sealed = clean.sensitive ? await this.seal(clean.content) : null;
     let added: TClip | undefined;
@@ -313,8 +319,8 @@ export class SyncClipRepository implements TClipRepository {
     await this.mutate((state) => {
       const now = this.now();
       // Saved again, a clip already here comes back to the top rather than being there twice. (Not a
-      // sensitive one: its content isn't compared.)
-      const twin = clean.sensitive ? undefined : this.view(state).find(clip => !clip.sensitive && clip.content === clean.content);
+      // sensitive one: its content isn't compared. Nor a file: two screenshots share a name.)
+      const twin = clean.sensitive || isFile ? undefined : this.view(state).find(clip => !clip.sensitive && clip.file === null && clip.content === clean.content);
 
       if (twin !== undefined) {
         const tags = normalizeTags([...twin.tags, ...clean.tags]);
@@ -325,9 +331,8 @@ export class SyncClipRepository implements TClipRepository {
         return [{ id: twin.id, record, location: this.locationOf(state, twin) }];
       }
 
-      const id = createId();
-      const record = encodeClip({ ...clean, sealed, createdAt: now, updatedAt: now }, state.pinResets);
-      const location = this.placeNew(state, id, record);
+      const record = encodeClip({ ...clean, sealed, keepOnDevice: isFile, createdAt: now, updatedAt: now }, state.pinResets);
+      const location = isFile ? "device" : this.placeNew(state, id, record);
 
       added = decodeClip(id, record, location, location === "sync");
 
@@ -477,11 +482,15 @@ export class SyncClipRepository implements TClipRepository {
    * @param id The clip ID.
    * @param synced Whether the clip should be synced.
    * @returns Once the choice is saved.
-   * @throws {ClipError} `sync-unavailable` when sync is off, `sync-full` when the clip doesn't fit.
+   * @throws {ClipError} `file` when a file is asked to sync, `sync-unavailable` when sync is off, `sync-full` when the clip doesn't fit.
    */
   async setSynced(id: string, synced: boolean): Promise<void> {
     await this.mutate((state) => {
       const clip = this.find(state, id);
+
+      if (synced && clip.file !== null) {
+        throw new ClipError("file");
+      }
 
       if (synced && state.mode === "local") {
         throw new ClipError("sync-unavailable");

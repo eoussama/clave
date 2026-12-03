@@ -42,6 +42,8 @@ list:
   noMatch: Ningún clip coincide con tu búsqueda.
   deleted: Clip eliminado
   deletedMany: $1 clips eliminados
+  savedMany: $1 clips guardados
+  tooLarge: "Demasiado grande para guardarlo: $1. Los archivos pueden ocupar 25 MB como máximo."
   saved: Clip guardado
   savedSensitive: Guardado como clip sensible
   pinned: Fijado arriba
@@ -92,6 +94,8 @@ sort:
 item:
   copy: Copiar
   copied: Copiado
+  download: Descargar
+  downloaded: Descargado
   open: Abrir
   clickToCopy: Copia el clip
   clickToSelect: Selecciona el clip
@@ -119,6 +123,7 @@ detail:
   reset: Restablecer
   synced: Sincronizado en tus dispositivos.
   kept: Se mantiene solo en este dispositivo.
+  fileKept: "Solo en este dispositivo: los archivos y capturas de pantalla no se sincronizan."
   waiting: En este dispositivo hasta que haya espacio en la sincronización.
   keepOnDevice: Mantener en este dispositivo
   syncIt: Sincronizarlo
@@ -130,6 +135,7 @@ detail:
 announce:
   copied: Copiado al portapapeles
   copyFailed: No se pudo copiar al portapapeles
+  downloaded: Descargado
   saved: Clip guardado
   updated: Clip actualizado
   deleted: Clip eliminado
@@ -177,7 +183,7 @@ settings:
   keep90: 90 días
   keep365: 1 año
   backup: Copia de seguridad
-  backupHint: Guarda todos los clips en un archivo, para conservarlos o llevarlos a otro navegador.
+  backupHint: Guarda todos los clips de texto en un archivo, para conservarlos o llevarlos a otro navegador. Los archivos y capturas de pantalla se quedan en este dispositivo.
   export: Exportar
   import: Importar
   importLabel: Importar clips, en una pestaña nueva

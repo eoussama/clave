@@ -52,8 +52,9 @@ export function classifyStorageError(error: unknown): TStorageFailure {
  * - `sync-unavailable`: sync is off or unsupported in this browser.
  * - `invalid-backup`: an import file isn't a backup Clave can read.
  * - `sealed`: a sealed clip was made plain without its content, which only the PIN opens.
+ * - `file`: a file or screenshot was asked to sync; they stay on the device.
  */
-export type TClipErrorCode = "empty" | "not-found" | "sync-full" | "sync-unavailable" | "invalid-backup" | "sealed";
+export type TClipErrorCode = "empty" | "not-found" | "sync-full" | "sync-unavailable" | "invalid-backup" | "sealed" | "file";
 
 /** A request the app refuses, as opposed to a storage failure. */
 export class ClipError extends Error {

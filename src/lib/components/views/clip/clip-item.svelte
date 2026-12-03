@@ -6,8 +6,9 @@
   import { i18n } from "~/lib/i18n";
 
   import { ripple } from "../../../actions/ripple";
+  import { formatSize } from "../../../bytes";
   import { detectKind } from "../../../clips/detect";
-  import { maskContent } from "../../../clips/model";
+  import { isImageClip, maskContent } from "../../../clips/model";
   import { isRtl } from "../../../direction";
   import { scrollBehavior } from "../../../motion";
   import { formatAge } from "../../../time";
@@ -23,8 +24,8 @@
     clip: TClip;
     /** Called when the clip is opened. */
     onview?: (clip: TClip) => void;
-    /** Called when the clip's content should be copied. */
-    oncopy?: (clip: TClip) => void;
+    /** Called when the clip's content should be copied (a file's: an image as one, any other file saved). @returns whether it was, when it can tell. */
+    oncopy?: (clip: TClip) => Promise<boolean> | void;
     /** Asks for the PIN before sensitive content is shown or copied. @returns whether it may be. */
     onreveal?: () => Promise<boolean>;
     /** Brings the row into view and flashes it, for a clip just saved. */
@@ -102,7 +103,9 @@
   const SHOWN_TAGS = 3;
 
   /** The icon on the tile that leads each row, by what the clip holds. */
-  const KIND_ICONS: Record<TClipKind | "text" | "locked", TIconName> = {
+  const KIND_ICONS: Record<TClipKind | "text" | "locked" | "image" | "file", TIconName> = {
+    image: "image",
+    file: "insertDriveFile",
     email: "mail",
     link: "link",
     number: "numbers",
@@ -114,11 +117,17 @@
     locked: "lock",
   };
 
-  // A sensitive clip shows a lock: nothing on its row comes from the content it hides.
-  const kind = $derived(clip.sensitive ? "locked" : detectKind(clip.content) ?? "text");
+  // A sensitive clip shows a lock: nothing on its row comes from the content it hides. A file shows what it is, not what its name looks like.
+  const kind = $derived(clip.file !== null ? (isImageClip(clip) ? "image" : "file") : clip.sensitive ? "locked" : detectKind(clip.content) ?? "text");
+  // An image's small picture, for its tile.
+  const thumb = $derived(clip.file?.thumb ?? null);
+  // Any file but an image can't go on the clipboard: it's saved instead.
+  const saves = $derived(clip.file !== null && !isImageClip(clip));
   const age = $derived(formatAge(clip.createdAt, Date.now(), i18n.t("meta.lang")) ?? i18n.t("item.justNow"));
 
-  const content = $derived(clip.sensitive && !visible ? maskContent(clip.content) : clip.content);
+  const content = $derived(clip.file !== null
+    ? `${clip.file.name} · ${formatSize(clip.file.size, i18n.t("meta.lang"))}`
+    : clip.sensitive && !visible ? maskContent(clip.content) : clip.content);
 
   /**
    * Asks for the PIN before sensitive content is shown or copied.
@@ -143,9 +152,12 @@
       return;
     }
 
-    copied = true;
-    oncopy?.(clip);
+    // Shown copied only once it is: an image's copy can fail.
+    if ((await oncopy?.(clip)) === false) {
+      return;
+    }
 
+    copied = true;
     setTimeout(() => (copied = false), 1_000);
   }
 
@@ -184,12 +196,14 @@
     onclick={onMainClick}
   >
     <span
-      class={`clip__badge clip__badge--${selecting ? "select" : kind}`}
+      class={`clip__badge clip__badge--${selecting ? "select" : thumb === null ? kind : "picture"}`}
       class:clip__badge--grab={draggable && !selecting}
       style:--swatch={kind === "color" && !selecting ? clip.content.trim() : undefined}
       aria-hidden="true"
     >
-      {#if kind !== "color" || selecting}
+      {#if !selecting && thumb !== null}
+        <img src={thumb} alt="" />
+      {:else if kind !== "color" || selecting}
         <Icon name={selecting ? (selected ? "checkBox" : "checkBoxBlank") : KIND_ICONS[kind]} />
       {/if}
     </span>
@@ -234,7 +248,7 @@
   </button>
 
   <!-- What a click on the row does, told to screen readers along with the row. -->
-  <span id="clip-hint-{clip.id}" class="sr-only">{i18n.t(selecting ? "item.clickToSelect" : "item.clickToCopy")}</span>
+  <span id="clip-hint-{clip.id}" class="sr-only">{i18n.t(selecting ? "item.clickToSelect" : saves ? "item.download" : "item.clickToCopy")}</span>
 
   <time class="clip__age" datetime={new Date(clip.createdAt).toISOString()} aria-hidden="true">{age}</time>
 
@@ -265,15 +279,15 @@
       </div>
     </Tip>
 
-    <Tip message={i18n.t("item.copy")} position="left">
+    <Tip message={i18n.t(saves ? "item.download" : "item.copy")} position="left">
       <div class="clip__control clip__control--copy">
         {#if copied}
           <span class="clip__control-element" in:fly={{ y: 15, duration: 200 }} out:fly={{ y: -15, duration: 200 }}>
-            <Button ripple icon="check" ariaLabel={i18n.t("item.copied")} size="small" variant="text" color="primary" onclick={() => void onCopy()} />
+            <Button ripple icon="check" ariaLabel={i18n.t(saves ? "item.downloaded" : "item.copied")} size="small" variant="text" color="primary" onclick={() => void onCopy()} />
           </span>
         {:else}
           <span class="clip__control-element" in:fly={{ y: 15, duration: 200 }} out:fly={{ y: -15, duration: 200 }}>
-            <Button ripple icon="contentCopy" ariaLabel={i18n.t("item.copy")} size="small" variant="text" color="primary" onclick={() => void onCopy()} />
+            <Button ripple icon={saves ? "fileDownload" : "contentCopy"} ariaLabel={i18n.t(saves ? "item.download" : "item.copy")} size="small" variant="text" color="primary" onclick={() => void onCopy()} />
           </span>
         {/if}
       </div>
@@ -376,6 +390,19 @@
         background:
           linear-gradient(var(--swatch), var(--swatch)),
           repeating-conic-gradient(#ccc 0 25%, #fff 0 50%) 0 0 / 8px 8px;
+      }
+
+      // An image shows its own small picture, filling the tile.
+      &--picture {
+        overflow: hidden;
+        padding: 0;
+        border: 1px solid var(--card-border);
+
+        img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+        }
       }
 
       // Picking clips: the tile becomes a check box.

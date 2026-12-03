@@ -37,7 +37,9 @@ export type TBackup = {
 };
 
 /**
- * Builds a full backup: every clip with all its details, and the appearance.
+ * Builds a full backup: every text clip with all its details, and the
+ * appearance. Files and screenshots stay out: they'd make a backup heavy, and
+ * they stay on the device that has them.
  *
  * @param clips The clips.
  * @param settings The settings to carry over.
@@ -50,7 +52,7 @@ export function toBackup(clips: ReadonlyArray<TClip>, settings: { theme: TTheme 
     app: BACKUP_APP,
     version: BACKUP_VERSION,
     exportedAt: now.toISOString(),
-    clips: clips.map(clip => ({
+    clips: clips.filter(clip => clip.file === null).map(clip => ({
       id: clip.id,
       title: clip.title,
       content: clip.content,

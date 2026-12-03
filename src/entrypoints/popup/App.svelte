@@ -7,10 +7,12 @@
   import { tryCatch, tryCatchSync } from "@eoussama/core";
   import { onMount, untrack } from "svelte";
   import { browser } from "wxt/browser";
-  import { copyText } from "~/lib/clipboard";
+  import { copyImage, copyText } from "~/lib/clipboard";
   import { backupName, toBackup } from "~/lib/clips/backup";
 
   import { ClipStore } from "~/lib/clips/clips.svelte";
+  import { createFileStore, FILE_LIMITS } from "~/lib/clips/files";
+  import { isImageClip } from "~/lib/clips/model";
   import { createClipRepository } from "~/lib/clips/sync-repository";
   import Button from "~/lib/components/controls/button.svelte";
   import Foot from "~/lib/components/layout/foot.svelte";
@@ -19,15 +21,17 @@
   import SyncButton from "~/lib/components/layout/sync-button.svelte";
   import Tip from "~/lib/components/layout/tip.svelte";
   import Home from "~/lib/components/views/home.svelte";
-  import { downloadText } from "~/lib/download";
+  import { downloadBlob, downloadText } from "~/lib/download";
   import { browserLocale, i18n } from "~/lib/i18n";
   import { cacheLocale } from "~/lib/locale";
   import { takeOmniboxRequest } from "~/lib/omnibox";
   import { applyTheme } from "~/lib/theme";
 
+  import { describeFile, toPng } from "./files";
 
 
-  const store = new ClipStore(createClipRepository(), { session: browser.storage.session });
+
+  const store = new ClipStore(createClipRepository(), { session: browser.storage.session, files: createFileStore() });
   const version = browser.runtime.getManifest().version;
   // The browser's own language, marked among the choices in the settings.
   const browserLanguage = browserLocale();
@@ -171,20 +175,68 @@
   }
 
   /**
-   * Copies a clip's content to the clipboard.
+   * Copies a clip's content to the clipboard: its text, or another form of it.
+   * A file's goes as it is: an image as one, any other file saved, as no file
+   * but an image can go on the clipboard from a page.
    *
    * @param clip The clip to copy.
    * @param text What to copy: its content, or another form of it.
+   * @returns Whether it was copied (or saved).
    */
-  function onCopy(clip: TClip, text = clip.content): void {
-    void copyText(text).then((copied) => {
-      announcement = i18n.t(copied ? "announce.copied" : "announce.copyFailed");
+  async function onCopy(clip: TClip, text = clip.content): Promise<boolean> {
+    const saves = clip.file !== null && !isImageClip(clip);
+    const blob = clip.file === null ? null : await store.fileOf(clip.id);
+    let done: boolean;
 
-      // Noted for the orders by use.
-      if (copied) {
-        void store.markUsed(clip.id);
+    if (clip.file === null) {
+      done = await copyText(text);
+    }
+    else if (blob === null) {
+      done = false;
+    }
+    else if (saves) {
+      downloadBlob(clip.file.name, blob);
+      done = true;
+    }
+    else {
+      done = await copyImage(blob, toPng);
+    }
+
+    announcement = i18n.t(!done ? "announce.copyFailed" : saves ? "announce.downloaded" : "announce.copied");
+
+    // Noted for the orders by use.
+    if (done) {
+      void store.markUsed(clip.id);
+    }
+
+    return done;
+  }
+
+  /**
+   * Saves files as clips, on this device: each one described first (an image's
+   * size and small picture), those too large left out.
+   *
+   * @param files The files.
+   * @returns Those saved, and the names of those too large.
+   */
+  async function onFiles(files: ReadonlyArray<File>): Promise<{ saved: Array<TClip>; tooLarge: Array<string> }> {
+    const saved: Array<TClip> = [];
+    const tooLarge: Array<string> = [];
+
+    for (const file of files) {
+      if (file.size > FILE_LIMITS.maxBytes) {
+        tooLarge.push(file.name);
+        continue;
       }
-    });
+
+      saved.push(await store.addFile(await describeFile(file), file));
+    }
+
+    if (saved.length > 0) {
+      announcement = i18n.t("announce.saved");
+    }
+
+    return { saved, tooLarge };
   }
 </script>
 
@@ -232,6 +284,8 @@
         ondelete={onDelete}
         onrestore={async clips => store.restore(clips)}
         oncopy={onCopy}
+        onfiles={onFiles}
+        onfile={async id => store.fileOf(id)}
         sort={store.settings.sort}
         onsort={sort => void store.setSort(sort)}
         onreorder={async orders => store.reorder(orders)}

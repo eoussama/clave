@@ -16,7 +16,8 @@
 
 Clave is a browser extension that keeps the things you copy at hand: save a piece of text once, find it again in a second, and copy it back with a click. Open it from the toolbar or with <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> (change it in `chrome://extensions/shortcuts`, `edge://extensions/shortcuts`, or in Firefox under *Add-ons and themes* → ⚙ → *Manage Extension Shortcuts*).
 
-- Save clips with an optional title and tags, and edit them later. Press <kbd>Ctrl</kbd>+<kbd>V</kbd> in the popup to save what you copied. Saving the same text again brings its clip back to the top rather than adding a twin.
+- Save clips with an optional title and tags, and edit them later. Press <kbd>Ctrl</kbd>+<kbd>V</kbd> in the popup to save what you copied, or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> to save it right away, without the dialog. Saving the same text again brings its clip back to the top rather than adding a twin.
+- Screenshots and files: press <kbd>Ctrl</kbd>+<kbd>V</kbd> in the popup with a screenshot, an image or files on the clipboard to keep them as clips, up to 25 MB each. They stay on the device (never synced, nor in backups). An image is copied back as an image; any other file is downloaded, since a page can't put a file on the clipboard.
 - A click on a clip copies it. Its menu (right-click, or the keyboard's menu key) does the rest: open, edit, pin to the top, copy as trimmed, one line, UPPERCASE, lowercase, Title Case or pretty JSON, show as a QR code, keep on the device, select, delete.
 - Newest first, or oldest first, recently used, most used, by title, or in your own order: drag clips, or move them with <kbd>Alt</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd>. Pinned clips stay on top.
 - Select several clips to copy, pin, export or delete them together. A delete can be undone for a few seconds.
@@ -28,7 +29,7 @@ Clave is a browser extension that keeps the things you copy at hand: save a piec
 - Show a clip as a QR code, drawn on the device, to scan it onto a phone.
 - Mark a clip as sensitive to keep its content out of sight, and set a PIN in the settings so it takes the PIN to show, copy or edit one. Sensitive clips are then encrypted, in storage and in sync, with a key only the PIN opens. The PIN is never stored, only a slow salted hash of it, and it stays unlocked for 15 minutes once entered. Sensitive clips are never offered to pages, and the address bar shows their title only.
 - Clips you haven't changed for a while can go on their own, after a day, a week, 30 days, 90 days or a year, with a separate choice for sensitive clips. Pinned clips always stay.
-- Export every clip to a JSON file from the settings (sensitive clips only once the PIN is given), and import it back, here or in another browser, adding to the clips there or replacing them. Swift TODO backups import too, each to-do as a clip with its hashtags as tags.
+- Export every text clip to a JSON file from the settings (sensitive clips only once the PIN is given), and import it back, here or in another browser, adding to the clips there or replacing them. Swift TODO backups import too, each to-do as a clip with its hashtags as tags.
 - Light and dark, following the system or as picked in the settings.
 - In English, French, Spanish, German, Italian, Brazilian Portuguese and Arabic (right to left), following the browser's language, or the one picked in the settings.
 - Fully usable from the keyboard (press <kbd>?</kbd> in the popup for the shortcuts) and with screen readers, with text at WCAG AA contrast in both schemes.

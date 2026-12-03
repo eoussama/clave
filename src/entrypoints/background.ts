@@ -3,6 +3,7 @@ import type { TLocale } from "~/lib/locale";
 import { browser } from "wxt/browser";
 import { createClipMenus, readField, saveFromMenu } from "~/lib/clip-menu";
 
+import { createFileStore, FILE_GRACE_MS } from "~/lib/clips/files";
 import { FLUSH_ALARM } from "~/lib/clips/limits";
 import { createClipRepository } from "~/lib/clips/sync-repository";
 import { i18n, loadLocale } from "~/lib/i18n";
@@ -25,6 +26,7 @@ const TIDY_ALARM = "clave:tidy";
  */
 export default defineBackground(() => {
   const repository = createClipRepository();
+  const files = createFileStore();
   // Firefox for Android has no context menus, and no address bar keywords.
   const menus = browser.contextMenus as typeof browser.contextMenus | undefined;
   const omnibox = browser.omnibox as typeof browser.omnibox | undefined;
@@ -87,6 +89,13 @@ export default defineBackground(() => {
   browser.alarms.onAlarm.addListener((alarm) => {
     if (alarm.name === FLUSH_ALARM || alarm.name === TIDY_ALARM) {
       flush();
+    }
+
+    // The bytes of files deleted (or past their time) a while ago go too.
+    if (alarm.name === TIDY_ALARM) {
+      void repository.load()
+        .then(async ({ clips }) => files.prune(new Set(clips.map(clip => clip.id)), Date.now() - FILE_GRACE_MS))
+        .catch((error: unknown) => console.error("[clave] Could not tidy the files kept.", error));
     }
   });
 

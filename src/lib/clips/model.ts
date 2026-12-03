@@ -8,19 +8,41 @@ import { CLIP_LIMITS } from "./limits";
 /** Where a clip is stored: synced with the browser account, or on this device only. */
 export type TClipLocation = "sync" | "device";
 
+/**
+ * A file kept as a clip (a screenshot, an image, any file): what's known of it.
+ * Its bytes are kept apart, on the device ({@link TFileStore}), and never sync.
+ */
+export type TClipFile = {
+  /** Its name, also the clip's content, so it's found and sorted by it. */
+  name: string;
+  /** Its media type (`image/png`), or empty when unknown. */
+  type: string;
+  /** Its size, in bytes. */
+  size: number;
+  /** An image's size in pixels, when known. */
+  width: number | null;
+  height: number | null;
+  /** A small picture of an image, as a data URL, for the list; `null` for other files. */
+  thumb: string | null;
+};
+
 /** What the user writes into a clip. */
 export type TClipFields = {
   /** Optional title; empty when not set. */
   title: string;
-  /** The saved text. Never blank. */
+  /** The saved text. Never blank. For a file, its name. */
   content: string;
   /** Lowercase, unique, in the order they were added. */
   tags: ReadonlyArray<string>;
-  /** Kept out of sight (a password, a secret) until revealed. */
+  /** Kept out of sight (a password, a secret) until revealed. Never a file. */
   sensitive: boolean;
+  /** The file it holds, when it holds one rather than text. */
+  file?: TClipFile | null;
 };
 
 export type TClip = TClipFields & {
+  /** The file it holds, or `null` for text. */
+  file: TClipFile | null;
   id: string;
   createdAt: number;
   updatedAt: number;
@@ -80,13 +102,30 @@ export type TClipRecord = {
   o?: number;
   /** A sensitive clip's content, sealed (the body is then empty). */
   e?: string;
+  /** The file it holds, when it holds one. Only on device records: files never sync. */
+  f?: TFileRecord;
+};
+
+/** Stored shape of a clip's file. */
+export type TFileRecord = {
+  /** Name */
+  n: string;
+  /** Media type, when known */
+  m?: string;
+  /** Size (bytes) */
+  z: number;
+  /** Width and height (pixels), for an image */
+  w?: number;
+  h?: number;
+  /** Thumbnail, as a data URL */
+  i?: string;
 };
 
 /** How a clip was used on this device: when last, and how many times. Never synced. */
 export type TClipUsage = { at: number; count: number };
 
 /** Record fields this version understands; anything else is kept in `extra`. */
-const KNOWN_FIELDS = new Set(["b", "t", "g", "s", "c", "u", "k", "r", "p", "o", "e"]);
+const KNOWN_FIELDS = new Set(["b", "t", "g", "s", "c", "u", "k", "r", "p", "o", "e", "f"]);
 
 const CLIP_KEY_PREFIX = "c:";
 
@@ -198,7 +237,53 @@ export function isClipRecord(value: unknown): value is TClipRecord {
     && (value.r === undefined || Number.isSafeInteger(value.r))
     && (value.p === undefined || value.p === 1)
     && (value.o === undefined || Number.isFinite(value.o))
-    && (value.e === undefined || typeof value.e === "string");
+    && (value.e === undefined || typeof value.e === "string")
+    && (value.f === undefined || isFileRecord(value.f));
+}
+
+/**
+ * Checks that a stored value is a well-formed file record.
+ *
+ * @param value A value read from storage.
+ * @returns Whether it is one.
+ */
+export function isFileRecord(value: unknown): value is TFileRecord {
+  const size = (field: unknown): boolean => field === undefined || (Number.isSafeInteger(field) && (field as number) > 0);
+
+  return isObject(value)
+    && typeof value.n === "string"
+    && Number.isSafeInteger(value.z)
+    && (value.z as number) >= 0
+    && (value.m === undefined || typeof value.m === "string")
+    && size(value.w)
+    && size(value.h)
+    && (value.i === undefined || typeof value.i === "string");
+}
+
+/**
+ * Converts a clip's file to its stored record, leaving out what isn't known.
+ *
+ * @param file The file.
+ * @returns The record.
+ */
+function encodeFile(file: TClipFile): TFileRecord {
+  return {
+    n: file.name,
+    z: file.size,
+    ...(file.type === "" ? {} : { m: file.type }),
+    ...(file.width === null || file.height === null ? {} : { w: file.width, h: file.height }),
+    ...(file.thumb === null ? {} : { i: file.thumb }),
+  };
+}
+
+/**
+ * Converts a stored file record back to a clip's file.
+ *
+ * @param record The record.
+ * @returns The file.
+ */
+function decodeFile(record: TFileRecord): TClipFile {
+  return { name: record.n, type: record.m ?? "", size: record.z, width: record.w ?? null, height: record.h ?? null, thumb: record.i ?? null };
 }
 
 /**
@@ -270,6 +355,10 @@ export function encodeClip(clip: TClipFields & Pick<TClip, "createdAt" | "update
     record.o = clip.order;
   }
 
+  if (clip.file !== undefined && clip.file !== null) {
+    record.f = encodeFile(clip.file);
+  }
+
   return record;
 }
 
@@ -300,8 +389,19 @@ export function decodeClip(id: string, record: TClipRecord, location: TClipLocat
     usedAt: usage?.at ?? null,
     uses: usage?.count ?? 0,
     sealed: record.e ?? null,
+    file: record.f === undefined ? null : decodeFile(record.f),
     extra: readExtra(record),
   };
+}
+
+/**
+ * Tells whether a clip holds an image that can go back on the clipboard as one.
+ *
+ * @param clip The clip.
+ * @returns Whether it does.
+ */
+export function isImageClip(clip: Pick<TClip, "file">): boolean {
+  return clip.file?.type.startsWith("image/") === true;
 }
 
 type TSortable = Pick<TClip, "id" | "createdAt">;

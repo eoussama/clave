@@ -22,3 +22,36 @@ export async function copyText(text: string, clipboard: TClipboard | undefined =
 
   return error === null;
 }
+
+/** The part of the Clipboard API Clave uses for images. */
+export type TImageClipboard = Pick<Clipboard, "write">;
+
+/** Makes a clipboard entry; the browser's `ClipboardItem` by default. */
+export type TClipboardItem = new (items: Record<string, Blob | Promise<Blob>>) => ClipboardItem;
+
+/**
+ * Puts an image on the system clipboard, as a PNG, the one image type every
+ * browser puts there. It's handed over still being made, so the copy keeps
+ * the click that asked for it.
+ *
+ * @param blob The image.
+ * @param toPng Makes it a PNG, when it isn't one.
+ * @param clipboard The clipboard; the browser's by default.
+ * @param Item Makes the clipboard entry; the browser's `ClipboardItem` by default.
+ * @returns Whether the image was copied.
+ */
+export async function copyImage(
+  blob: Blob,
+  toPng: (blob: Blob) => Promise<Blob>,
+  clipboard: TImageClipboard | undefined = globalThis.navigator?.clipboard,
+  Item: TClipboardItem | undefined = globalThis.ClipboardItem,
+): Promise<boolean> {
+  if (clipboard === undefined || Item === undefined) {
+    return false;
+  }
+
+  const png = blob.type === "image/png" ? Promise.resolve(blob) : toPng(blob);
+  const [error] = await tryCatch(async () => clipboard.write([new Item({ "image/png": png })]));
+
+  return error === null;
+}

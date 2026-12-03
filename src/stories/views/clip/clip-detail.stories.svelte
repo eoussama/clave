@@ -4,7 +4,7 @@
 
   import ClipDetail from "~/lib/components/views/clip/clip-detail.svelte";
 
-  import { makeClip } from "../../fixtures";
+  import { DOCUMENT, makeClip, SCREENSHOT } from "../../fixtures";
 
 
 
@@ -25,3 +25,5 @@
 <Story name="View" args={{ clip, mode: "view" }} />
 <Story name="Create" args={{ clip: null, mode: "creation" }} />
 <Story name="Pasted" args={{ clip: null, mode: "creation", draft: "someone@example.com" }} />
+<Story name="Screenshot" args={{ clip: SCREENSHOT, mode: "view" }} />
+<Story name="File" args={{ clip: DOCUMENT, mode: "view" }} />

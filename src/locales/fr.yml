@@ -42,6 +42,8 @@ list:
   noMatch: Aucun extrait ne correspond à votre recherche.
   deleted: Extrait supprimé
   deletedMany: $1 extraits supprimés
+  savedMany: $1 extraits enregistrés
+  tooLarge: "Trop volumineux pour être conservé\u202F: $1. Les fichiers peuvent faire 25 Mo au plus."
   saved: Extrait enregistré
   savedSensitive: Enregistré comme extrait sensible
   pinned: Épinglé en haut
@@ -92,6 +94,8 @@ sort:
 item:
   copy: Copier
   copied: Copié
+  download: Télécharger
+  downloaded: Téléchargé
   open: Ouvrir
   clickToCopy: Un clic le copie
   clickToSelect: Un clic le sélectionne
@@ -119,6 +123,7 @@ detail:
   reset: Réinitialiser
   synced: Synchronisé sur vos appareils.
   kept: Conservé sur cet appareil uniquement.
+  fileKept: "Conservé sur cet appareil uniquement\u202F: les fichiers et captures d’écran ne sont pas synchronisés."
   waiting: Sur cet appareil jusqu’à ce que la synchronisation ait de la place.
   keepOnDevice: Garder sur cet appareil
   syncIt: Synchroniser
@@ -130,6 +135,7 @@ detail:
 announce:
   copied: Copié dans le presse-papiers
   copyFailed: Impossible de copier dans le presse-papiers
+  downloaded: Téléchargé
   saved: Extrait enregistré
   updated: Extrait mis à jour
   deleted: Extrait supprimé
@@ -177,7 +183,7 @@ settings:
   keep90: 90 jours
   keep365: 1 an
   backup: Sauvegarde
-  backupHint: Enregistrez tous vos extraits dans un fichier, pour les conserver ou les transférer vers un autre navigateur.
+  backupHint: Enregistrez tous vos extraits texte dans un fichier, pour les conserver ou les transférer vers un autre navigateur. Les fichiers et captures d’écran restent sur cet appareil.
   export: Exporter
   import: Importer
   importLabel: Importer des extraits, dans un nouvel onglet

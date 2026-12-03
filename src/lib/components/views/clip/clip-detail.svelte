@@ -11,7 +11,7 @@
 
   import { detectKind, retag } from "../../../clips/detect";
   import { CLIP_LIMITS } from "../../../clips/limits";
-  import { maskContent, normalizeContent, normalizeTag } from "../../../clips/model";
+  import { isImageClip, maskContent, normalizeContent, normalizeTag } from "../../../clips/model";
   import { shortcutFor } from "../../../shortcuts";
   import { formatMoment, wasEdited } from "../../../time";
   import Button from "../../controls/button.svelte";
@@ -21,6 +21,7 @@
   import Tip from "../../layout/tip.svelte";
   import { fly } from "../../transitions";
   import Modal from "../modal.svelte";
+  import FilePreview from "./file-preview.svelte";
 
 
 
@@ -39,8 +40,10 @@
     ondelete?: () => void;
     /** Asks for the PIN before sensitive content is shown. @returns whether it may be. */
     onreveal?: () => Promise<boolean>;
-    /** Copies the clip's content. */
-    oncopy?: () => void;
+    /** Copies the clip's content (a file's: an image as one, any other file saved). @returns whether it did, when it can tell. */
+    oncopy?: () => Promise<boolean> | void;
+    /** Reads a file clip's bytes, for its preview. */
+    onfile?: () => Promise<Blob | null>;
     /** Keeps the clip on this device, or syncs it. @returns why it couldn't be, if it couldn't. */
     onsynced?: (synced: boolean) => Promise<"sync-full" | "sync-unavailable" | null>;
   };
@@ -55,8 +58,14 @@
     ondelete,
     onreveal,
     oncopy,
+    onfile,
     onsynced,
   }: TProps = $props();
+
+  // A file or screenshot: shown whole rather than as text, kept on the device, never sensitive.
+  const file = $derived(clip?.file ?? null);
+  // Any file but an image can't go on the clipboard: it's saved instead.
+  const saves = $derived(file !== null && clip !== null && !isImageClip(clip));
 
   /**
    * The fields the form starts from, and returns to on reset.
@@ -192,7 +201,11 @@
       return;
     }
 
-    oncopy?.();
+    // Said on the button only once it's done: an image's copy can fail.
+    if ((await oncopy?.()) === false) {
+      return;
+    }
+
     copied = true;
     clearTimeout(copiedTimer);
     copiedTimer = setTimeout(() => (copied = false), 1_000);
@@ -316,8 +329,8 @@
   <div class="modal__control modal__control--copy">
     <Button
       ripple
-      icon={copied ? "check" : "contentCopy"}
-      label={i18n.t(copied ? "item.copied" : "item.copy")}
+      icon={copied ? "check" : saves ? "fileDownload" : "contentCopy"}
+      label={i18n.t(saves ? (copied ? "item.downloaded" : "item.download") : copied ? "item.copied" : "item.copy")}
       variant="fill"
       color="primary"
       onclick={() => void onCopy()}
@@ -370,7 +383,7 @@
         </Tip>
       </div>
 
-      {#if clip !== null}
+      {#if clip !== null && file === null}
         <div class="modal__control modal__control--sync" transition:fly={{ x: -5, duration: 200, delay: 50 }}>
           <Tip message={i18n.t(clip.location === "sync" ? "detail.keepOnDevice" : "detail.syncIt")} position="bottom">
             <Button
@@ -428,7 +441,9 @@
     {/if}
 
     <div class="detail__input detail__input--content">
-      {#if hidden}
+      {#if file !== null}
+        <FilePreview {file} load={onfile} />
+      {:else if hidden}
         <Input name="content" readonly type="editor" label={i18n.t("item.hiddenContent")} value={maskContent(initial.content)} />
       {:else}
         <Input
@@ -446,7 +461,7 @@
       {/if}
     </div>
 
-    {#if !readonly}
+    {#if !readonly && file === null}
       <div class="detail__input detail__input--sensitive" transition:fly={{ x: 5, duration: 200 }}>
         <Toggle label={i18n.t("detail.sensitive")} disabled={loading} {readonly} bind:value={sensitive} ontoggle={() => (sensitiveTouched = true)} />
       </div>
@@ -461,7 +476,7 @@
 
     {#if readonly && clip !== null}
       <p class="detail__sync">
-        {i18n.t(clip.location === "sync" ? "detail.synced" : clip.keepOnDevice ? "detail.kept" : "detail.waiting")}
+        {i18n.t(file !== null ? "detail.fileKept" : clip.location === "sync" ? "detail.synced" : clip.keepOnDevice ? "detail.kept" : "detail.waiting")}
       </p>
 
       {#if syncProblem !== null}

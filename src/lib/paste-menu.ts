@@ -45,14 +45,14 @@ export function pasteLabel(clip: Pick<TClip, "title" | "content">): string {
 }
 
 /**
- * The clips the paste menu offers: none that's sensitive (a page is no place to ask for the PIN),
+ * The clips the paste menu offers: none that's sensitive (a page is no place to ask for the PIN), and no file,
  * the pinned ones first, then the newest.
  *
  * @param clips The clips.
  * @returns The menu's entries.
  */
 export function pasteChoices(clips: ReadonlyArray<TClip>): Array<TPasteChoice> {
-  return sortClips(clips.filter(clip => !clip.sensitive), "newest")
+  return sortClips(clips.filter(clip => !clip.sensitive && clip.file === null), "newest")
     .slice(0, PASTE_LIMIT)
     .map(clip => ({ id: `${PASTE_PREFIX}${clip.id}`, title: pasteLabel(clip) }));
 }

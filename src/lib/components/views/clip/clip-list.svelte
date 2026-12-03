@@ -28,7 +28,7 @@
     /** Called when a clip is opened. */
     onview?: (clip: TClip) => void;
     /** Called when a clip's content should be copied. */
-    oncopy?: (clip: TClip) => void;
+    oncopy?: (clip: TClip) => Promise<boolean> | void;
     /** Asks for the PIN before sensitive content is shown or copied. */
     onreveal?: () => Promise<boolean>;
     /** The ID of a clip just saved, brought into view and flashed. */

@@ -42,6 +42,8 @@ list:
   noMatch: No clips match your search.
   deleted: Clip deleted
   deletedMany: $1 clips deleted
+  savedMany: $1 clips saved
+  tooLarge: "Too large to keep: $1. Files can be 25 MB at most."
   saved: Clip saved
   savedSensitive: Saved as a sensitive clip
   pinned: Pinned to the top
@@ -92,6 +94,8 @@ sort:
 item:
   copy: Copy
   copied: Copied
+  download: Download
+  downloaded: Downloaded
   open: Open
   clickToCopy: Copies it
   clickToSelect: Picks it
@@ -119,6 +123,7 @@ detail:
   reset: Reset
   synced: Synced across your devices.
   kept: Kept on this device only.
+  fileKept: "Kept on this device only: files and screenshots don't sync."
   waiting: On this device until there is room in sync.
   keepOnDevice: Keep on this device
   syncIt: Sync it
@@ -130,6 +135,7 @@ detail:
 announce:
   copied: Copied to the clipboard
   copyFailed: Couldn't copy to the clipboard
+  downloaded: Downloaded
   saved: Clip saved
   updated: Clip updated
   deleted: Clip deleted
@@ -177,7 +183,7 @@ settings:
   keep90: 90 days
   keep365: 1 year
   backup: Backup
-  backupHint: Save every clip to a file, to keep or to move to another browser.
+  backupHint: Save every text clip to a file, to keep or to move to another browser. Files and screenshots stay on this device.
   export: Export
   import: Import
   importLabel: Import clips, in a new tab

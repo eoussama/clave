@@ -14,7 +14,7 @@
   import { i18n } from "~/lib/i18n";
 
   import { newClipFields } from "../../clips/detect";
-  import { normalizeContent } from "../../clips/model";
+  import { isImageClip, normalizeContent } from "../../clips/model";
   import { transform, TRANSFORMS, transformsFor } from "../../clips/transforms";
   import { isPasteNow, isTyping, shortcutFor } from "../../shortcuts";
   import { fillSnippet, isSnippet, snippetFields } from "../../snippets";
@@ -45,8 +45,12 @@
     ondelete: (ids: ReadonlyArray<string>) => Promise<Array<TClip>>;
     /** Puts deleted clips back as they were. */
     onrestore?: (clips: ReadonlyArray<TClip>) => Promise<void>;
-    /** Copies a clip's content, or another form of it. */
-    oncopy: (clip: TClip, text?: string) => void;
+    /** Copies a clip's content, or another form of it; a file's: an image as one, any other file saved. @returns whether it did, when it can tell. */
+    oncopy: (clip: TClip, text?: string) => Promise<boolean> | void;
+    /** Saves files (screenshots, images, any file) as clips, on this device. @returns those saved, and the names of those too large. */
+    onfiles?: (files: ReadonlyArray<File>) => Promise<{ saved: Array<TClip>; tooLarge: Array<string> }>;
+    /** Reads a file clip's bytes. */
+    onfile?: (id: string) => Promise<Blob | null>;
     /** How the list is ordered. */
     sort?: TSort;
     /** Picks how the list is ordered. */
@@ -105,6 +109,8 @@
     ondelete,
     onrestore,
     oncopy,
+    onfiles,
+    onfile,
     sort = "newest",
     onsort,
     onreorder,
@@ -197,18 +203,18 @@
   }
 
   /**
-   * Copies a clip: as it is, or filled in when it's a snippet (its fields asked for first).
+   * Copies a clip: as it is, or filled in when it's a snippet (its fields asked
+   * for first). A file goes as it is: an image as one, any other file saved.
    *
    * @param given The clip, as picked.
    * @param text Another form of it to copy instead, if any.
+   * @returns Whether it was copied, when that's known.
    */
-  function copyClip(given: TClip, text?: string): void {
+  function copyClip(given: TClip, text?: string): Promise<boolean> | void {
     const clip = latest(given);
 
-    if (text !== undefined || !isSnippet(clip.content)) {
-      oncopy(clip, text);
-
-      return;
+    if (clip.file !== null || text !== undefined || !isSnippet(clip.content)) {
+      return oncopy(clip, text);
     }
 
     if (snippetFields(clip.content).length > 0) {
@@ -217,7 +223,7 @@
       return;
     }
 
-    oncopy(clip, fillSnippet(clip.content, {}, new Date(), i18n.t("meta.lang")));
+    return oncopy(clip, fillSnippet(clip.content, {}, new Date(), i18n.t("meta.lang")));
   }
   const picked = $derived(clips.filter(clip => selected.has(clip.id)));
 
@@ -269,16 +275,19 @@
   }
 
   /**
-   * Copies the clips picked, one after another, a sensitive one only once the PIN is given.
+   * Copies the text clips picked, one after another, a sensitive one only once the PIN is given.
    *
    * @returns Once copied.
    */
   async function copyPicked(): Promise<void> {
-    if (picked.length === 0 || (picked.some(clip => clip.sensitive) && !(await requestReveal()))) {
+    // Text only, one clip per line: files can't go on the clipboard along with it.
+    const texts = picked.filter(clip => clip.file === null);
+
+    if (texts.length === 0 || (texts.some(clip => clip.sensitive) && !(await requestReveal()))) {
       return;
     }
 
-    oncopy(picked[0]!, picked.map(clip => clip.content).join("\n"));
+    void oncopy(texts[0]!, texts.map(clip => latest(clip).content).join("\n"));
   }
 
   /**
@@ -323,19 +332,21 @@
    * @returns The entries.
    */
   function rowMenuItems(clip: TClip): Array<TMenuItem> {
+    // A file has no other forms, no QR code, and stays on the device; one that isn't an image is saved rather than copied.
+    const isFile = clip.file !== null;
     // A hidden clip's forms are only worked out once shown, so all are offered.
-    const forms = clip.sensitive ? TRANSFORMS.filter(form => form !== "json") : transformsFor(clip.content);
+    const forms = isFile ? [] : clip.sensitive ? TRANSFORMS.filter(form => form !== "json") : transformsFor(clip.content);
 
     return [
-      { id: "copy", label: i18n.t("item.copy"), icon: "contentCopy" },
+      isFile && !isImageClip(clip) ? { id: "copy", label: i18n.t("item.download"), icon: "fileDownload" } : { id: "copy", label: i18n.t("item.copy"), icon: "contentCopy" },
       ...(forms.length === 0 ? [] : [{ id: "copyAs", label: i18n.t("menu.copyAs"), icon: "textFormat" as const, items: forms.map(form => ({ id: `as:${form}`, label: i18n.t(`transform.${form}`) })) }]),
       { id: "open", label: i18n.t("item.open"), icon: "openInFull" },
       { id: "edit", label: i18n.t("detail.edit"), icon: "edit" },
       { separator: true },
       { id: "pin", label: i18n.t(clip.pinned ? "menu.unpin" : "menu.pin"), icon: "pushPin" },
       ...(clip.sensitive ? [{ id: "reveal", label: i18n.t("item.visibility"), icon: "visibility" as const }] : []),
-      { id: "sync", label: i18n.t(clip.location === "sync" ? "detail.keepOnDevice" : "detail.syncIt"), icon: clip.location === "sync" ? "smartphone" : "sync" },
-      { id: "qr", label: i18n.t("qr.show"), icon: "qrCode" },
+      ...(isFile ? [] : [{ id: "sync", label: i18n.t(clip.location === "sync" ? "detail.keepOnDevice" : "detail.syncIt"), icon: clip.location === "sync" ? "smartphone" as const : "sync" as const }]),
+      ...(isFile ? [] : [{ id: "qr", label: i18n.t("qr.show"), icon: "qrCode" as const }]),
       { id: "select", label: i18n.t("menu.select"), icon: "checkBox" },
       { separator: true },
       { id: "delete", label: i18n.t("detail.delete"), icon: "delete", danger: true },
@@ -657,8 +668,16 @@
     }
 
     const content = normalizeContent(event.clipboardData?.getData("text/plain") ?? "");
+    // No text, but files: a screenshot, an image copied on a page, files copied in a file manager. Text,
+    // when there is some, wins: office apps copy a picture of what they copy along with its text.
+    const files = [...(event.clipboardData?.files ?? [])];
 
     if (content.length === 0) {
+      if (files.length > 0 && onfiles !== undefined) {
+        event.preventDefault();
+        void saveFiles(files);
+      }
+
       return;
     }
 
@@ -670,6 +689,40 @@
     else {
       onCreate(content);
     }
+  }
+
+  /**
+   * Saves pasted files as clips at once, on this device (there's nothing to
+   * write for them first), and offers to take them back.
+   *
+   * @param files The files.
+   * @returns Once saved.
+   */
+  async function saveFiles(files: ReadonlyArray<File>): Promise<void> {
+    const [failure, result] = await tryCatch(async () => onfiles!(files));
+
+    if (failure !== null) {
+      say(i18n.t("common.failed"));
+
+      return;
+    }
+
+    const { saved, tooLarge } = result;
+    const message = [
+      saved.length === 0 ? "" : saved.length === 1 ? i18n.t("list.saved") : i18n.t("list.savedMany", [saved.length]),
+      tooLarge.length === 0 ? "" : i18n.t("list.tooLarge", [tooLarge.join(", ")]),
+    ].filter(part => part.length > 0).join(". ");
+
+    if (saved.length > 0) {
+      flash(saved.at(-1)!.id);
+    }
+
+    say(message, saved.length === 0
+      ? undefined
+      : () => {
+        toast = null;
+        void ondelete(saved.map(clip => clip.id));
+      });
   }
 
   /**
@@ -821,7 +874,8 @@
     </div>
   {/if}
 
-  {#if toast !== null && !selecting}
+  <!-- Out of the way of a dialog or a menu, over whose buttons it would sit; back once it closes. -->
+  {#if toast !== null && !selecting && !dialogOpen}
     {#key toast.key}
       <Toast message={toast.message} action={toast.action} onaction={toast.onaction} ondismiss={() => (toast = null)} />
     {/key}
@@ -858,6 +912,7 @@
         ondelete={() => void onDelete()}
         onreveal={requestReveal}
         oncopy={() => (selectedClip === null ? undefined : copyClip(selectedClip))}
+        onfile={async () => (selectedClip === null ? null : (onfile?.(selectedClip.id) ?? null))}
         onsynced={async synced => (selectedClip === null ? null : onsynced(selectedClip.id, synced))}
       />
     </Overlay>

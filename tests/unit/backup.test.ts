@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { BACKUP_APP, backupName, parseBackup, toBackup } from "~/lib/clips/backup";
-import { downloadText } from "~/lib/download";
+import { downloadBlob, downloadText } from "~/lib/download";
 
 import { fields } from "./helpers";
 
@@ -25,6 +25,7 @@ const clip = {
   usedAt: null,
   uses: 0,
   sealed: null,
+  file: null,
   extra: { z: 1 },
 };
 
@@ -94,5 +95,24 @@ describe("a clip's place in a backup", () => {
     const backup = parseBackup(JSON.stringify({ app: "clave", version: 1, clips: [{ id: "a", content: "A", order: "5" }, { id: "b", content: "B", order: 5 }] }));
 
     expect(backup.clips.map(clip => clip.order)).toEqual([null, 5]);
+  });
+});
+
+describe("downloading a file", () => {
+  it("saves it through a link, under its name", () => {
+    vi.useFakeTimers();
+
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+      expect(this.download).toBe("notes.txt");
+      expect(this.href).toMatch(/^blob:/);
+    });
+    const revoke = vi.spyOn(URL, "revokeObjectURL");
+
+    downloadBlob("notes.txt", new Blob(["notes"]));
+    expect(click).toHaveBeenCalledTimes(1);
+    expect(document.querySelector("a[download]")).toBeNull();
+
+    vi.advanceTimersByTime(10_000);
+    expect(revoke).toHaveBeenCalledTimes(1);
   });
 });

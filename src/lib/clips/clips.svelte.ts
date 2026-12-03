@@ -1,6 +1,7 @@
 import type { TLocale } from "../locale";
 import type { TSessionArea } from "../unlock";
-import type { TClip, TClipFields } from "./model";
+import type { TFileStore } from "./files";
+import type { TClip, TClipFields, TClipFile } from "./model";
 import type { TClipPatch, TClipRepository, TStorageStatus } from "./repository";
 import type { TSettings, TSort, TTheme } from "./settings";
 
@@ -11,7 +12,9 @@ import { hashPin, PIN_ITERATIONS, verifyPin } from "../pin";
 import { lock, unlock, UNLOCK_MS, unlockedFor, unlockedKey } from "../unlock";
 import { createVault, openText, openVault, rekeyVault } from "../vault";
 import { ClipError } from "./errors";
+import { FILE_GRACE_MS } from "./files";
 import { DEFAULT_SYNC_LIMITS } from "./limits";
+import { createId } from "./model";
 import { DEFAULT_SETTINGS } from "./settings";
 
 
@@ -25,6 +28,8 @@ export type TStoreOptions = {
   now?: () => number;
   /** PBKDF2 rounds for new PINs; lower only in tests. */
   pinIterations?: number;
+  /** Where files' bytes are kept; without it, files can't be saved. */
+  files?: TFileStore;
 };
 
 const INITIAL_STATUS: TStorageStatus = {
@@ -104,6 +109,8 @@ export class ClipStore {
     });
 
     void this.flush();
+    // The bytes of files deleted a while ago go too.
+    void this.pruneFiles().catch(() => 0);
 
     return () => {
       unsubscribe();
@@ -139,14 +146,62 @@ export class ClipStore {
    * Saves a new clip.
    *
    * @param fields The clip's fields.
+   * @param id The ID to save it under, when made ahead (a file's).
    * @returns The new clip.
    */
-  async add(fields: TClipFields): Promise<TClip> {
-    const clip = await this.repository.add(fields);
+  async add(fields: TClipFields, id?: string): Promise<TClip> {
+    const clip = await this.repository.add(fields, id);
 
     await this.refresh();
 
     return clip;
+  }
+
+  /**
+   * Saves a file (a screenshot, an image, any file) as a clip, on this device
+   * only, tagged "image" or "file".
+   *
+   * @param file What's known of the file.
+   * @param blob Its bytes.
+   * @returns The new clip.
+   * @throws {ClipError} `file` when there's nowhere to keep files.
+   */
+  async addFile(file: TClipFile, blob: Blob): Promise<TClip> {
+    const files = this.options.files;
+
+    if (files === undefined) {
+      throw new ClipError("file");
+    }
+
+    const id = createId();
+
+    // The bytes first: a popup closed midway leaves bytes with no clip, which a prune clears, never a clip with no bytes.
+    await files.put(id, blob);
+
+    return this.add({ title: "", content: file.name, tags: [file.type.startsWith("image/") ? "image" : "file"], sensitive: false, file }, id);
+  }
+
+  /**
+   * Reads a file clip's bytes.
+   *
+   * @param id The clip ID.
+   * @returns The bytes, or `null` when they're gone.
+   */
+  async fileOf(id: string): Promise<Blob | null> {
+    return this.options.files?.get(id) ?? null;
+  }
+
+  /**
+   * Deletes the bytes of file clips that are gone, once they've been gone a while.
+   *
+   * @returns How many were deleted.
+   */
+  async pruneFiles(): Promise<number> {
+    // A list for this one call, not state: nothing watches it.
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity
+    const kept = new Set(this.clips.map(clip => clip.id));
+
+    return this.options.files?.prune(kept, this.now() - FILE_GRACE_MS) ?? 0;
   }
 
   /**

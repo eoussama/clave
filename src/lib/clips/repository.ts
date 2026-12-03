@@ -58,8 +58,8 @@ export type TChangedArea = "sync" | "local";
 
 export type TClipRepository = {
   load: () => Promise<TClipSnapshot>;
-  /** Saves a new clip. */
-  add: (fields: TClipFields) => Promise<TClip>;
+  /** Saves a new clip, under the ID given (a file's, whose bytes were kept under it first), or a new one. */
+  add: (fields: TClipFields, id?: string) => Promise<TClip>;
   update: (id: string, patch: TClipPatch) => Promise<void>;
   /** Deletes a clip. @returns the removed clip, or `null` when it was already gone. */
   remove: (id: string) => Promise<TClip | null>;

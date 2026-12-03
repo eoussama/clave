@@ -42,6 +42,8 @@ list:
   noMatch: Keine Clips passen zu deiner Suche.
   deleted: Clip gelöscht
   deletedMany: $1 Clips gelöscht
+  savedMany: $1 Clips gespeichert
+  tooLarge: "Zu groß zum Aufbewahren: $1. Dateien dürfen höchstens 25 MB groß sein."
   saved: Clip gespeichert
   savedSensitive: Als sensibler Clip gespeichert
   pinned: Oben angeheftet
@@ -92,6 +94,8 @@ sort:
 item:
   copy: Kopieren
   copied: Kopiert
+  download: Herunterladen
+  downloaded: Heruntergeladen
   open: Öffnen
   clickToCopy: Kopiert ihn
   clickToSelect: Wählt ihn aus
@@ -119,6 +123,7 @@ detail:
   reset: Zurücksetzen
   synced: Mit deinen Geräten synchronisiert.
   kept: Wird nur auf diesem Gerät behalten.
+  fileKept: "Nur auf diesem Gerät: Dateien und Screenshots werden nicht synchronisiert."
   waiting: Bleibt auf diesem Gerät, bis im Sync-Speicher Platz ist.
   keepOnDevice: Auf diesem Gerät behalten
   syncIt: Synchronisieren
@@ -130,6 +135,7 @@ detail:
 announce:
   copied: In die Zwischenablage kopiert
   copyFailed: Kopieren in die Zwischenablage fehlgeschlagen
+  downloaded: Heruntergeladen
   saved: Clip gespeichert
   updated: Clip aktualisiert
   deleted: Clip gelöscht
@@ -177,7 +183,7 @@ settings:
   keep90: 90 Tagen
   keep365: 1 Jahr
   backup: Backup
-  backupHint: Speichere alle Clips in einer Datei, zum Aufbewahren oder um sie in einen anderen Browser zu bringen.
+  backupHint: Speichere alle Text-Clips in einer Datei, zum Aufbewahren oder um sie in einen anderen Browser zu bringen. Dateien und Screenshots bleiben auf diesem Gerät.
   export: Exportieren
   import: Importieren
   importLabel: Clips importieren, in einem neuen Tab

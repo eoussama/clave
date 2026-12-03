@@ -66,6 +66,7 @@ describe("records", () => {
       usedAt: null,
       uses: 0,
       sealed: null,
+      file: null,
       extra: { z: true },
     });
     expect(decodeClip("id", { b: "Body", t: "T", g: ["A"], s: 1, c: 1, u: 2, k: 1, p: 1, o: -3.5 }, "sync", true, { at: 7, count: 2 })).toMatchObject({
