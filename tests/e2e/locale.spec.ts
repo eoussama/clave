@@ -13,6 +13,15 @@ test.describe("in Arabic", () => {
     expect(await popup.evaluate(() => [document.documentElement.lang, document.documentElement.dir])).toEqual(["ar", "rtl"]);
     await expect(popup.getByRole("button", { name: "حفظ مقطع جديد..." })).toBeVisible();
 
+    // Empty, the search runs the popup's way, its placeholder by its icon; typed in English, it runs left to right.
+    const search = popup.locator(".search__input");
+    const direction = async (): Promise<string> => search.evaluate(element => getComputedStyle(element).direction);
+
+    expect(await direction()).toBe("rtl");
+    await search.fill("hello");
+    expect(await direction()).toBe("ltr");
+    await search.fill("");
+
     // The row's menu opens at the pointer, to its left; its "Copy as" submenu opens to the left too.
     const row = clipRows(popup).first();
 

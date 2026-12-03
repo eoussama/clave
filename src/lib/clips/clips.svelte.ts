@@ -283,6 +283,8 @@ export class ClipStore {
     }
 
     await this.markUnlocked();
+    // A sensitive clip saved in the clear, by a device that hadn't heard of the PIN yet, is sealed now.
+    await this.repository.sealAll();
     await this.refresh();
 
     return true;

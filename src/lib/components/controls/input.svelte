@@ -60,6 +60,7 @@
   class:input--readonly={readonly}
   class:input--mono={monospace}
 >
+  <!-- Typed text runs its own way; empty, the field (and its placeholder) runs the popup's. -->
   {#if type === "editor"}
     <textarea
       {rows}
@@ -70,7 +71,7 @@
       spellcheck="false"
       autocapitalize="off"
       class="input__input"
-      dir="auto"
+      dir={value.length > 0 ? "auto" : undefined}
       placeholder={label}
       disabled={disabled || readonly}
       onkeyup={onKeyUp}
@@ -85,7 +86,7 @@
       placeholder={label}
       autocapitalize="off"
       class="input__input"
-      dir="auto"
+      dir={value.length > 0 ? "auto" : undefined}
       disabled={disabled || readonly}
       onkeyup={onKeyUp}
     />

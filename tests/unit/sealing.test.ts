@@ -407,4 +407,21 @@ describe("sealing's edge cases", () => {
     await store.start();
     await expect(store.update("missing", { sensitive: false })).rejects.toEqual(new ClipError("not-found"));
   });
+
+  it("seals on unlock a sensitive clip another device saved in the clear before it heard of the PIN", async () => {
+    const { device, key } = await sealedDevice();
+
+    await device.sync.set({ "c:plainsecret": { b: "Plain secret", c: 1, u: 1, s: 1 } });
+
+    const store = new ClipStore(device.repository, { session: device.session, now: () => 0, pinIterations: 2 });
+
+    await store.start();
+    expect(await store.unlock("1234")).toBe(true);
+
+    const record = await recordOf(device, "plainsecret");
+
+    expect(record.b).toBe("");
+    expect(await openText(record.e!, key)).toBe("Plain secret");
+    expect(store.clips[0]?.content).toBe("Plain secret");
+  });
 });
