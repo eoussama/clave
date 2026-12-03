@@ -46,6 +46,7 @@ export async function copyImage(
   clipboard: TImageClipboard | undefined = globalThis.navigator?.clipboard,
   Item: TClipboardItem | undefined = globalThis.ClipboardItem,
 ): Promise<boolean> {
+  // Stryker disable next-line ConditionalExpression,LogicalOperator,BlockStatement: writing to a missing clipboard, or making a missing entry, fails below just the same; this only spares redrawing the picture.
   if (clipboard === undefined || Item === undefined) {
     return false;
   }

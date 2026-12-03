@@ -52,6 +52,9 @@ describe("a file's record", () => {
 
     expect(record.f).toEqual({ n: "image.png", m: "image/png", z: 151, w: 40, h: 30, i: "data:image/webp;base64,AAAA" });
     expect(encodeClip({ ...fields("notes.txt"), file: NOTES, createdAt: 1, updatedAt: 2 }).f).toEqual({ n: "notes.txt", z: 1200 });
+    // A size in pixels only goes in whole.
+    expect(encodeClip({ ...fields("a.png"), file: { ...PICTURE, height: null }, createdAt: 1, updatedAt: 2 }).f).toEqual({ n: "image.png", m: "image/png", z: 151, i: PICTURE.thumb });
+    expect(encodeClip({ ...fields("a.png"), file: { ...PICTURE, width: null }, createdAt: 1, updatedAt: 2 }).f).not.toHaveProperty("w");
     expect(encodeClip({ ...fields("Text"), file: null, createdAt: 1, updatedAt: 2 }).f).toBeUndefined();
     expect(encodeClip({ ...fields("Text"), createdAt: 1, updatedAt: 2 }).f).toBeUndefined();
 
@@ -150,7 +153,7 @@ describe("files in the store", () => {
     const picture = await store.addFile(PICTURE, blob);
     const notes = await store.addFile(NOTES, new Blob(["notes"]));
 
-    expect(picture).toMatchObject({ content: "image.png", tags: ["image"], file: PICTURE, location: "device" });
+    expect(picture).toMatchObject({ title: "", content: "image.png", tags: ["image"], sensitive: false, file: PICTURE, location: "device" });
     expect(notes.tags).toEqual(["file"]);
     expect(files.files.get(picture.id)).toBe(blob);
     expect(await store.fileOf(picture.id)).toBe(blob);
@@ -187,6 +190,8 @@ describe("a file's size", () => {
   it("says it in bytes, kilobytes, megabytes or gigabytes", () => {
     expect(formatSize(0, "en")).toBe("0 byte");
     expect(formatSize(840, "en")).toBe("840 byte");
+    expect(formatSize(999, "en")).toBe("999 byte");
+    expect(formatSize(1000, "en")).toBe("1 kB");
     expect(formatSize(1200, "en")).toBe("1 kB");
     expect(formatSize(999_999, "en")).toBe("1,000 kB");
     expect(formatSize(1_450_000, "en")).toBe("1.5 MB");
@@ -231,6 +236,11 @@ describe("pictures on the clipboard", () => {
     expect(await copyImage(new Blob(), vi.fn(), undefined, Item)).toBe(false);
     vi.stubGlobal("ClipboardItem", undefined);
     expect(await copyImage(new Blob(), vi.fn(), { write: vi.fn() }, undefined)).toBe(false);
+  });
+
+  it("gives up in a page with no navigator at all", async () => {
+    vi.stubGlobal("navigator", undefined);
+    expect(await copyImage(new Blob([], { type: "image/png" }), vi.fn(), undefined, class {} as unknown as typeof ClipboardItem)).toBe(false);
   });
 
   it("uses the browser's clipboard by default", async () => {

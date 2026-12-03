@@ -110,6 +110,7 @@ export class ClipStore {
 
     void this.flush();
     // The bytes of files deleted a while ago go too.
+    // Stryker disable next-line ArrowFunction: what a failed prune comes to is never read.
     void this.pruneFiles().catch(() => 0);
 
     return () => {
@@ -178,6 +179,7 @@ export class ClipStore {
     // The bytes first: a popup closed midway leaves bytes with no clip, which a prune clears, never a clip with no bytes.
     await files.put(id, blob);
 
+    // Stryker disable next-line BooleanLiteral: the repository never makes a file sensitive, whatever it's asked.
     return this.add({ title: "", content: file.name, tags: [file.type.startsWith("image/") ? "image" : "file"], sensitive: false, file }, id);
   }
 

@@ -33,13 +33,31 @@ describe("the files' store", () => {
     clock.now = 5_000;
     await files.put("recent", new Blob(["3"]));
 
-    expect(await files.prune(new Set(["kept"]), 2_000)).toBe(1);
+    // Every file is looked at, not just the first: "gone" comes after "a-kept" in the store's order.
+    await files.put("a-kept", new Blob(["0"]));
+    expect(await files.prune(new Set(["kept", "a-kept"]), 2_000)).toBe(1);
     expect(await files.get("kept")).not.toBeNull();
     expect(await files.get("gone")).toBeNull();
     expect(await files.get("recent")).not.toBeNull();
     expect(await files.prune(new Set(), 5_000)).toBe(1);
-    expect(await files.prune(new Set(), 10_000)).toBe(1);
+    expect(await files.prune(new Set(), 10_000)).toBe(2);
     expect(await files.get("recent")).toBeNull();
+  });
+
+  it("keeps them in a database and store whose names never change, or files saved before would be lost", async () => {
+    const factory = new IDBFactory();
+
+    await createFileStore(factory).put("a", new Blob(["x"]));
+    expect((await factory.databases()).map(database => database.name)).toEqual(["clave"]);
+
+    const database = await new Promise<IDBDatabase>((resolve) => {
+      const request = factory.open("clave");
+
+      request.onsuccess = () => resolve(request.result);
+    });
+
+    expect([...database.objectStoreNames]).toEqual(["files"]);
+    database.close();
   });
 
   it("reports a database that can't be opened", async () => {
