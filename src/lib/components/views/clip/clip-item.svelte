@@ -172,6 +172,7 @@
   class:clip--highlighted={highlighted}
   class:clip--selected={selected}
   class:clip--pinned={clip.pinned}
+  class:clip--copied={copied}
   transition:fade|global={{ duration: 150 }}
 >
   <button
@@ -548,6 +549,17 @@
 
       #{$root}__badge {
         transform: scale(1.06);
+      }
+    }
+
+    // Copied from its menu or a shortcut, with the pointer elsewhere: the copy button still shows its check.
+    &--copied {
+      #{$root}__controls {
+        opacity: 1;
+      }
+
+      #{$root}__age {
+        opacity: 0;
       }
     }
 

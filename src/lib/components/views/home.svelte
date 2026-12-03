@@ -18,6 +18,7 @@
   import Action from "../controls/action.svelte";
   import Button from "../controls/button.svelte";
   import Menu, { menuIsOpen } from "../controls/menu.svelte";
+  import Tip from "../layout/tip.svelte";
   import Toast from "../layout/toast.svelte";
   import ClipDetail from "./clip/clip-detail.svelte";
   import ClipList from "./clip/clip-list.svelte";
@@ -741,11 +742,21 @@
     <div class="selection" role="toolbar" aria-label={i18n.t("list.pickedLabel")}>
       <span class="selection__count" role="status">{i18n.t("list.picked", [picked.length])}</span>
 
-      <Button ripple size="small" variant="text" color="primary" icon="contentCopy" ariaLabel={i18n.t("menu.copyPicked")} disabled={picked.length === 0} onclick={() => void copyPicked()} />
-      <Button ripple size="small" variant="text" color="primary" icon="pushPin" ariaLabel={i18n.t("menu.pinPicked")} disabled={picked.length === 0} onclick={pinPicked} />
-      <Button ripple size="small" variant="text" color="primary" icon="fileDownload" ariaLabel={i18n.t("menu.exportPicked")} disabled={picked.length === 0} onclick={() => void exportPicked()} />
-      <Button ripple size="small" variant="text" color="failure" icon="delete" ariaLabel={i18n.t("menu.deletePicked")} disabled={picked.length === 0} onclick={() => void deleteClips([...selected]).then(stopSelecting)} />
-      <Button ripple size="small" variant="fill" color="primary" icon="check" ariaLabel={i18n.t("menu.donePicking")} onclick={stopSelecting} />
+      <Tip message={i18n.t("menu.copyPicked")}>
+        <Button ripple size="small" variant="text" color="primary" icon="contentCopy" ariaLabel={i18n.t("menu.copyPicked")} disabled={picked.length === 0} onclick={() => void copyPicked()} />
+      </Tip>
+      <Tip message={i18n.t("menu.pinPicked")}>
+        <Button ripple size="small" variant="text" color="primary" icon="pushPin" ariaLabel={i18n.t("menu.pinPicked")} disabled={picked.length === 0} onclick={pinPicked} />
+      </Tip>
+      <Tip message={i18n.t("menu.exportPicked")}>
+        <Button ripple size="small" variant="text" color="primary" icon="fileDownload" ariaLabel={i18n.t("menu.exportPicked")} disabled={picked.length === 0} onclick={() => void exportPicked()} />
+      </Tip>
+      <Tip message={i18n.t("menu.deletePicked")}>
+        <Button ripple size="small" variant="text" color="failure" icon="delete" ariaLabel={i18n.t("menu.deletePicked")} disabled={picked.length === 0} onclick={() => void deleteClips([...selected]).then(stopSelecting)} />
+      </Tip>
+      <Tip message={i18n.t("menu.donePicking")}>
+        <Button ripple size="small" variant="fill" color="primary" icon="check" ariaLabel={i18n.t("menu.donePicking")} onclick={stopSelecting} />
+      </Tip>
     </div>
   {/if}
 

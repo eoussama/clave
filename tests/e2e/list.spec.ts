@@ -53,6 +53,40 @@ test("opens a clip's menu on a right-click, and copies it in another form from t
   await expect(clipRows(popup).filter({ hasText: "Mixed Case" }).locator(".clip__main")).toBeFocused();
 });
 
+test("shows a clip copied from its menu as copied on its row, with the pointer off the row", async ({ seed, openPopup }) => {
+  await seed({ sync: { "c:aaaaaaaaaa": record("Hello", 1) } });
+
+  const popup = await openPopup();
+
+  await openMenu(popup, "Hello");
+  await popup.mouse.move(190, 8);
+
+  const row = clipRows(popup).first();
+  // Watched from the page, as the check only shows for a second: the copied button, fully shown.
+  const shown = row.evaluate(async element => new Promise<boolean>((resolve) => {
+    const controls = element.querySelector(".clip__controls")!;
+    const look = (): void => {
+      if (element.querySelector("[aria-label='Copied']") !== null && getComputedStyle(controls).opacity === "1") {
+        resolve(true);
+      }
+      else {
+        requestAnimationFrame(look);
+      }
+    };
+
+    setTimeout(resolve, 3_000, false);
+    look();
+  }));
+
+  await expect(popup.getByRole("menuitem", { name: "Copy", exact: true })).toBeFocused();
+  await popup.keyboard.press("Enter");
+  expect(await shown).toBe(true);
+  await expect.poll(async () => clipboard(popup)).toBe("Hello");
+
+  // Then the buttons go, as they do once the pointer leaves.
+  await expect(row.locator(".clip__controls")).toHaveCSS("opacity", "0");
+});
+
 test("pins a clip to the top from its menu, and unpins it, without counting it as an edit", async ({ seed, openPopup, storage }) => {
   await seed({ sync: { "c:aaaaaaaaaa": record("Older", 1), "c:bbbbbbbbbb": record("Newer", 2) } });
 
@@ -143,6 +177,14 @@ test("picks clips to delete them together, and puts them back on Undo", async ({
   const bar = popup.getByRole("toolbar", { name: "Picked clips" });
 
   await expect(bar).toContainText("2 picked");
+
+  // Each of its buttons says what it does.
+  for (const name of ["Copy them", "Pin or unpin them", "Export them", "Delete them", "Done"]) {
+    await bar.getByRole("button", { name }).hover();
+    // The one before may still be fading out.
+    await expect(bar.getByRole("tooltip", { name })).toBeVisible();
+  }
+
   await bar.getByRole("button", { name: "Delete them" }).click();
   await expect.poll(async () => shownContents(popup)).toEqual(["Three"]);
   await expect(bar).toHaveCount(0);
