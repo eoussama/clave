@@ -79,7 +79,7 @@ The music is cut once, in the main section, a half-phrase on, F to C. Everything
 | 12 | B8, fill (C) | 36.060 | 36.648 | 37.236 | 37.824 |
 | 13 | Outro: the closing chord | **38.413** | | | |
 
-In the main section the 4th beat of each bar drops out (about 6 dB down), so the motion winds up on it and lands on the next downbeat. The snare is on the 3rd beat. The grid was fitted on the track's onsets (within 2 ms over 64 beats), then moved 29 ms later onto the drums' actual transients. On the cut music, one grid runs from the drop to the closing chord across the splice: 48 beats, 1.5 ms RMS, 3 ms at worst.
+In the main section the 4th beat of each bar drops out (about 6 dB down), so the motion winds up on it and lands on the next downbeat. The 3rd beat is the loudest, the backbeat. The grid was fitted on the track's onsets (within 2 ms over 64 beats), then moved 29 ms later onto the drums' actual transients. On the cut music, one grid runs from the drop to the closing chord across the splice: 48 beats, 1.5 ms RMS, 3 ms at worst.
 
 ## Sound
 
@@ -92,7 +92,7 @@ Both are free for any use, commercial included, and need no credit. The soundtra
 
 - **One camera, one world.** Sets, cards and type sit in a 3D world. One camera (`src/lib/camera.js`) orbits, pushes and pulls through it. It never cuts: it drifts as if hand-held, jolts on hits, and blurs what is off its focal plane.
 - **Eases** (`src/lib/time.js`): things arrive fast and land slowly (`clave`). UI settles with the slightest overshoot (`settle`). The camera glides between sets (`glide`). A wind-up pulls back before it goes (`windup`). Only the drift moves linearly.
-- **On the beat:** hits land on downbeats and on the snare (beat 3). Moves wind up on the quiet 4th beat. Fills carry the keys and the locks.
+- **On the beat:** hits land on downbeats and on the backbeat (beat 3). Moves wind up on the quiet 4th beat. Fills carry the keys and the locks.
 - **Type** (`src/lib/type.js`): Open Sans, the extension's typeface, variable in weight and width. Words rise from behind masks and open from condensed to normal width as they land. Letters fall into the name. Lines leave by lifting away out of focus. One accent word in teal.
 - **Color:** the extension's dark theme before the drop and its light theme after, with its teal as the accent throughout.
 - **Motion blur:** the final render captures 4 sub-frames per frame over a 180° shutter and averages them.
@@ -100,7 +100,7 @@ Both are free for any use, commercial included, and need no credit. The soundtra
 ## Making it again
 
 ```bash
-pnpm trailer                                 # from the repository: installs, then renders trailer.mp4 and thumbnail.png (about 15 minutes)
+pnpm trailer                                 # from the repository: installs, then renders trailer.mp4 and thumbnail.png (20 to 25 minutes)
 ```
 
 Or, in `branding/video` (`pnpm install` first: the trailer's tools have their own package, apart from the extension's):
