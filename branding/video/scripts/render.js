@@ -214,8 +214,9 @@ await mkdir(FRAMES, { recursive: true });
 // The soundtrack, with the sound effects the shots placed.
 const cues = await pages[0].evaluate(() => window.trailer.sounds());
 
-await mix(cues, join(WORK, "audio.wav"));
-log(`Soundtrack: ${cues.length} sound effects. ${loudness(join(WORK, "audio.wav"))}`);
+const { gains, master } = await mix(cues, join(WORK, "audio.wav"));
+
+log(`Soundtrack: ${cues.length} sound effects, set from ${Math.min(...gains).toFixed(1)} to ${Math.max(...gains).toFixed(1)} dB (${gains.filter(g => Math.abs(g) >= 24).length} at the limit); the whole ${master.toFixed(1)} dB. ${loudness(join(WORK, "audio.wav"))}`);
 
 if (!encodeOnly) {
   if (first === 0 && last === total) {

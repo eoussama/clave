@@ -55,7 +55,7 @@ export function build(tl) {
   tl.to(lines, { opacity: 0, scale: 1.08, duration: 0.25, ease: "power2.out" }, drop);
   jump(tl, ring, drop, { opacity: 0.9, scale: 0.7 }, { opacity: 0, scale: 7, duration: 1, ease: "power3.out" });
   punch(tl, drop, 10);
-  sfx("boom-hit-soft", drop, 3);
+  sfx("boom-hit-soft", drop, 0);
   sfx("shimmer-medium-soft", drop + 0.02, -3);
 
   // The camera rights itself, then settles down onto the lockup as the name lands.
