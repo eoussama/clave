@@ -1,6 +1,6 @@
 # Branding
 
-Store images for the Chrome Web Store, Microsoft Edge Add-ons and Firefox Add-ons (AMO). The text that goes with them is in [docs/store-listing.md](../docs/store-listing.md).
+Store images for the Chrome Web Store, Microsoft Edge Add-ons and Firefox Add-ons (AMO). The text that goes with them, store by store, is in [listings/](./listings/README.md).
 
 They're drawn from the logo (`src/assets/icon.png`) and the popup captures in [showcase/](../showcase/showcase.md), in Clave's colors (teal, cream and navy) and font (Open Sans). Every popup in them is a real capture of the built extension; the one drawn part is the browser's own right-click menu in screenshot 3, which no screenshot of the extension can show.
 
