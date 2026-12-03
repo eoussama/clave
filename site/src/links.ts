@@ -1,14 +1,38 @@
 export type TBrowser = "chrome" | "edge" | "firefox";
 
+/** A store set to this in `site/stores.json` shows as coming soon, with no button. */
+export const SOON = "soon";
+
+/**
+ * Reads a store's entry in `site/stores.json`.
+ *
+ * @param entry The entry.
+ * @returns The store page, or null while there's none to link to.
+ */
+function storePage(entry: string): string | null {
+  return entry === "" || entry === SOON ? null : entry;
+}
+
 /**
  * Store pages, from `site/stores.json`. A store left as `""` there sends its
- * buttons to the GitHub release instead.
+ * buttons to the GitHub release instead; one set to `"soon"` shows as coming
+ * soon (Chrome, until the Chrome Web Store takes Clave).
  */
 export const STORES: Record<TBrowser, string | null> = {
-  chrome: __STORES__.chrome || null,
-  edge: __STORES__.edge || null,
-  firefox: __STORES__.firefox || null,
+  chrome: storePage(__STORES__.chrome),
+  edge: storePage(__STORES__.edge),
+  firefox: storePage(__STORES__.firefox),
 };
+
+/**
+ * Whether a browser's store is coming soon.
+ *
+ * @param browser The browser.
+ * @returns Whether it is.
+ */
+export function isSoon(browser: TBrowser): boolean {
+  return __STORES__[browser] === SOON;
+}
 
 export const BROWSERS: ReadonlyArray<{ id: TBrowser; name: string; store: string; note: string }> = [
   { id: "chrome", name: "Chrome", store: "Chrome Web Store", note: "And Brave, Opera, Vivaldi" },

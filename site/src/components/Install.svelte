@@ -3,13 +3,15 @@
 
   import { onMount } from "svelte";
 
-  import { BROWSERS, detectBrowser, installUrl, STORES, TIP } from "../links";
+  import { BROWSERS, detectBrowser, installUrl, isSoon, STORES, TIP } from "../links";
   import Icon from "./Icon.svelte";
   import Logo from "./Logo.svelte";
 
 
 
   let detected = $state<TBrowser | null>(null);
+  // The visitor's browser, if Clave can be added to it already: its card is marked, the others' buttons quieter.
+  const yours = $derived(detected !== null && !isSoon(detected) ? detected : null);
 
   // The visitor's browser is marked once the page knows it.
   onMount(() => {
@@ -27,24 +29,31 @@
 
     <ul class="stores" role="list">
       {#each BROWSERS as browser (browser.id)}
-        <li class="card store" class:store--yours={detected === browser.id} data-reveal>
-          {#if detected === browser.id}
+        <li class="card store" class:store--yours={yours === browser.id} data-reveal>
+          {#if yours === browser.id}
             <span class="yours">Your browser</span>
           {/if}
           <h3>{browser.name}</h3>
-          <p class="where">{STORES[browser.id] === null ? "From the latest release" : browser.store}</p>
+          <p class="where">{STORES[browser.id] === null && !isSoon(browser.id) ? "From the latest release" : browser.store}</p>
           <p class="note">{browser.note}</p>
-          <a
-            class="button"
-            class:button--quiet={detected !== null && detected !== browser.id}
-            class:button--shine={detected === browser.id}
-            href={installUrl(browser.id)}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Icon name="extension" />
-            Add to {browser.name}
-          </a>
+          {#if isSoon(browser.id)}
+            <p class="soon">
+              <Icon name="schedule" />
+              Coming soon
+            </p>
+          {:else}
+            <a
+              class="button"
+              class:button--quiet={yours !== null && yours !== browser.id}
+              class:button--shine={yours === browser.id}
+              href={installUrl(browser.id)}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Icon name="extension" />
+              Add to {browser.name}
+            </a>
+          {/if}
         </li>
       {/each}
     </ul>
@@ -86,9 +95,32 @@
       letter-spacing: -0.015em;
     }
 
-    .button {
+    .button,
+    .soon {
       align-self: stretch;
       margin-top: 18px;
+    }
+  }
+
+  // Where the button will be: the same size, dashed and quiet, with nothing to press.
+  .soon {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 12px 22px;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--muted);
+    border: 1px dashed hsl(var(--teal-hsl), 70%);
+    border-radius: var(--radius-m);
+
+    :global(svg) {
+      flex: none;
+      width: 20px;
+      height: 20px;
+      fill: currentColor;
     }
   }
 

@@ -3,7 +3,7 @@
 
   import { onMount } from "svelte";
 
-  import { BROWSERS, detectBrowser, HAS_TRAILER, installUrl } from "../links";
+  import { BROWSERS, detectBrowser, HAS_TRAILER, installUrl, isSoon } from "../links";
   import { SHOTS } from "../shots";
   import Icon from "./Icon.svelte";
   import Logo from "./Logo.svelte";
@@ -14,9 +14,12 @@
   let browser = $state<TBrowser | null>(null);
   const name = $derived(BROWSERS.find(entry => entry.id === browser)?.name ?? null);
 
-  // The main button is named after the visitor's browser once the page knows it.
+  // The main button is named after the visitor's browser once the page knows it, unless its store is
+  // coming soon: then it leads to the install section, like the one for an unknown browser.
   onMount(() => {
-    browser = detectBrowser(navigator.userAgent);
+    const detected = detectBrowser(navigator.userAgent);
+
+    browser = detected !== null && isSoon(detected) ? null : detected;
   });
 </script>
 

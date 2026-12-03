@@ -49,7 +49,7 @@ The popup, the right-click menu entries and the extension's name and summary in 
 | Microsoft Edge Add-ons | https://to.ouss.es/clave/edge |
 | Firefox Add-ons | https://to.ouss.es/clave/firefox |
 
-Everything links to the short links, which the redirector counts; a store page that changes is updated there alone. The website's buttons and its structured data take them from [`site/stores.json`](../site/stores.json); a store left as `""` there sends its buttons to the GitHub release instead.
+Everything links to the short links, which the redirector counts; a store page that changes is updated there alone. The website's buttons and its structured data take them from [`site/stores.json`](../site/stores.json). A store left as `""` there sends its buttons to the GitHub release instead. One set to `"soon"` shows as coming soon, with no button, and is left out of the structured data. Chrome is set that way until the Chrome Web Store lets the account publish another extension; then put `https://to.ouss.es/clave/chrome` back.
 
 ## Website and trailer
 

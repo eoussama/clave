@@ -52,7 +52,7 @@ function installUrls(): Plugin {
   return {
     name: "clave:install-urls",
     transformIndexHtml(html) {
-      return html.replace("\"%INSTALL_URLS%\"", JSON.stringify(Object.values(stores).filter(url => url !== "")));
+      return html.replace("\"%INSTALL_URLS%\"", JSON.stringify(Object.values(stores).filter(url => url !== "" && url !== "soon")));
     },
   };
 }
