@@ -72,7 +72,8 @@ export function readField(): TFieldText | null {
 
   if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) {
     const { selectionStart: start, selectionEnd: end, value } = element;
-    const selected = start !== null && end !== null && end > start ? value.slice(start, end) : "";
+    // Nothing selected (or no selection at all, for some input types) slices nothing: the whole value goes.
+    const selected = value.slice(start ?? 0, end ?? 0);
     // A password field, or one the page marks for a password, a one-time code or a card's number or code.
     const secret = element instanceof HTMLInputElement
       && (element.type === "password" || /\b(?:current-password|new-password|one-time-code|cc-number|cc-csc)\b/.test(element.autocomplete));

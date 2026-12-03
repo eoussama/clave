@@ -188,6 +188,12 @@ describe("reading the field right-clicked", () => {
     expect(readField()).toEqual({ text: "s3cret", sensitive: true });
   });
 
+  it("reads nothing when nothing at all has focus", () => {
+    vi.spyOn(document, "activeElement", "get").mockReturnValue(null);
+    expect(readField()).toBeNull();
+    vi.restoreAllMocks();
+  });
+
   it("reads nothing when no field has focus", () => {
     const button = focusField(document.createElement("button"));
 

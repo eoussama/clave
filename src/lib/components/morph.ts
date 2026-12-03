@@ -239,6 +239,7 @@ export class DialogMorph {
   // Dialog texts kept out of sight while their stand-ins travel, with the color they had.
   private covered: Array<[HTMLElement, string]> = [];
   private closing = false;
+  // Stryker disable next-line MethodExpression: any text that differs between morphs will do.
   private readonly id = Math.random().toString(36).slice(2);
 
   /**
