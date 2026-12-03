@@ -49,6 +49,11 @@ export const CLIPS: ReadonlyArray<TClip> = [
   clip("phone", { title: "Phone", content: "+1 415 555 0132", tags: ["number"] }, 1440),
 ];
 
+/** The extension's version, from its package.json (set by scripts/vite.js). */
+declare const __CLAVE_VERSION__: string;
+
+export const VERSION = __CLAVE_VERSION__;
+
 /** What the popup shows when it's mounted. */
 export const scene: { clips: Array<TClip>; locked: boolean; sort: TSort } = {
   clips: [...CLIPS],

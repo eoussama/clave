@@ -1,7 +1,7 @@
 // Serves the capture page (capture/): the extension's real components, built with the extension's own
 // Vite, Svelte and i18n tooling (from the repository's dependencies), as Storybook does.
 
-import { readdir } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { basename, resolve } from "node:path";
 import { svelte, vitePreprocess } from "@sveltejs/vite-plugin-svelte";
 import { generateChromeMessages, parseMessagesFile } from "@wxt-dev/i18n/build";
@@ -42,12 +42,15 @@ function i18n() {
  * @returns {Promise<{ url: string, close: () => Promise<void> }>} Its address, and how to stop it.
  */
 export async function serveCapture() {
+  // The popup's foot shows the extension's version, as the manifest gives it.
+  const { version } = JSON.parse(await readFile(resolve(REPO, "package.json"), "utf8"));
   const server = await createServer({
     configFile: false,
     root: resolve(import.meta.dirname, "../capture"),
     publicDir: resolve(REPO, "public"),
     logLevel: "error",
     plugins: [i18n(), svelte({ configFile: false, preprocess: vitePreprocess() })],
+    define: { __CLAVE_VERSION__: JSON.stringify(version) },
     resolve: { alias: { "~": resolve(REPO, "src") } },
     server: { port: 0, strictPort: false, fs: { allow: [REPO] } },
   });

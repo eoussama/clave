@@ -11,7 +11,7 @@
   import Tip from "~/lib/components/layout/tip.svelte";
   import Home from "~/lib/components/views/home.svelte";
 
-  import { scene } from "./scene";
+  import { scene, VERSION } from "./scene";
 
 
 
@@ -98,7 +98,7 @@
     />
   </main>
 
-  <Foot version="1.0.0" />
+  <Foot version={VERSION} />
 </div>
 
 <style lang="scss">
