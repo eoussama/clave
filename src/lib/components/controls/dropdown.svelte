@@ -105,6 +105,85 @@
       }
 
       @include focus(--dropdown-border-color);
+
+      // Where the browser lets a select be styled whole (Chrome's customizable select), its list
+      // opens as one of the app's cards rather than the system's menu.
+      @supports (appearance: base-select) {
+        &,
+        &::picker(select) {
+          appearance: base-select;
+        }
+
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+
+        padding: 7px 8px 7px 10px;
+
+        &::picker-icon {
+          color: var(--dropdown-label-color);
+
+          transition-duration: 0.2s;
+          transition-property: rotate;
+        }
+
+        &:open::picker-icon {
+          rotate: 180deg;
+        }
+
+        &::picker(select) {
+          margin-top: 4px;
+          padding: 4px;
+
+          border-radius: var(--radius-m);
+          border: 1px solid var(--card-border);
+          background-color: var(--surface);
+          box-shadow: var(--card-shadow);
+
+          opacity: 0;
+          translate: 0 -4px;
+
+          transition-duration: 0.15s;
+          transition-behavior: allow-discrete;
+          transition-property: opacity, translate, overlay, display;
+        }
+
+        &:open::picker(select) {
+          opacity: 1;
+          translate: 0 0;
+
+          @starting-style {
+            opacity: 0;
+            translate: 0 -4px;
+          }
+        }
+
+        #{$root}__value,
+        #{$root}__label {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+
+          padding: 6px 10px;
+          border-radius: var(--radius-s);
+
+          cursor: pointer;
+
+          &:hover,
+          &:focus-visible {
+            outline: none;
+            background-color: hsl(var(--color-primary-hsl), var(--l95));
+          }
+
+          &:checked {
+            font-weight: var(--font-weight-bold);
+          }
+
+          &::checkmark {
+            color: var(--color-primary-strong);
+          }
+        }
+      }
     }
 
     &__error {
