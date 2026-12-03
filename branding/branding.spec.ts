@@ -154,7 +154,8 @@ function brand(size = 56): string {
 }
 
 /**
- * A 1280x800 screenshot: a headline on the left, two popups on the right.
+ * A 1280x800 screenshot: a headline on the left, two popups on the right,
+ * both whole inside the image.
  *
  * @param title The headline.
  * @param body One or two sentences.
@@ -164,17 +165,53 @@ function brand(size = 56): string {
  */
 function feature(title: string, body: string, back: string, front: string): string {
   return `
-    <div style="position:absolute;left:84px;top:0;bottom:0;width:500px;display:flex;flex-direction:column;justify-content:center;gap:28px">
+    <div style="position:absolute;left:84px;top:0;bottom:0;width:470px;display:flex;flex-direction:column;justify-content:center;gap:28px">
       ${brand()}
-      <h1 style="font-size:64px">${title}</h1>
-      <p style="font-size:25px">${body}</p>
+      <h1 style="font-size:60px">${title}</h1>
+      <p style="font-size:24px">${body}</p>
     </div>
-    ${popup(back, { x: 905, y: 92, h: 600, r: 3, z: 1 })}
-    ${popup(front, { x: 640, y: 120, h: 600, r: -2, z: 2 })}`;
+    ${popup(back, { x: 818, y: 86, h: 580, r: 3, z: 1 })}
+    ${popup(front, { x: 590, y: 130, h: 580, r: -2, z: 2 })}`;
 }
 
 /**
- * A web page with text selected and its right-click menu open on "Save as Clip".
+ * One entry of a right-click menu, as Chrome draws it.
+ *
+ * @param label What it says.
+ * @param options How it looks.
+ * @param options.icon Clave's logo before it.
+ * @param options.more An arrow after it, for a submenu.
+ * @param options.active Highlighted, as the entry the pointer is on.
+ * @returns The HTML.
+ */
+function entry(label: string, { icon = false, more = false, active = false } = {}): string {
+  const background = active ? "background:rgb(97 163 186 / 0.18);" : "";
+  const logo = icon ? `<img src="${ICON}" style="width:20px;height:20px" alt="">` : `<span style="width:20px"></span>`;
+  const arrow = more ? `<span style="margin-left:auto;color:#7a8394">›</span>` : "";
+
+  return `<div style="display:flex;align-items:center;gap:10px;padding:7px 12px;border-radius:6px;${background}${active ? "font-weight:700;" : "color:#3b4256;"}">${logo}${label}${arrow}</div>`;
+}
+
+/**
+ * A right-click menu.
+ *
+ * @param place Where it goes.
+ * @param place.x Its left edge.
+ * @param place.y Its top edge.
+ * @param place.w Its width.
+ * @param entries Its entries' HTML.
+ * @returns The HTML.
+ */
+function menu({ x, y, w }: { x: number; y: number; w: number }, entries: Array<string>): string {
+  return `<div style="position:absolute;left:${x}px;top:${y}px;width:${w}px;padding:6px;font-size:16px;color:var(--navy);background:white;border-radius:10px;box-shadow:0 18px 40px -12px rgb(45 50 80 / 0.45), 0 0 0 1px rgb(45 50 80 / 0.08);z-index:3">${entries.join("")}</div>`;
+}
+
+const DIVIDER = `<div style="height:1px;margin:6px 8px;background:#e3e8ee"></div>`;
+
+/**
+ * A web page with a field right-clicked: Chrome gathers an extension's
+ * entries under its name, so the menu leads to "Clave", then to "Save as
+ * Clip" and "Paste a Clip", whose list of clips is open.
  *
  * @param place Where the page goes and its width.
  * @param place.x Its left edge.
@@ -183,32 +220,29 @@ function feature(title: string, body: string, back: string, front: string): stri
  * @returns The HTML.
  */
 function pageWithMenu({ x, y, w }: { x: number; y: number; w: number }): string {
-  const line = (width: number): string => `<div style="height:12px;width:${width}%;margin-top:14px;border-radius:6px;background:#e3e8ee"></div>`;
+  const field = (label: string, value: string): string => `
+    <div style="display:flex;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid #e3e8ee;font-size:16px">
+      <span style="width:64px;color:#7a8394">${label}</span><span style="color:#3b4256">${value}</span>
+    </div>`;
 
   return `
-    <div style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:560px;background:white;border-radius:14px;box-shadow:0 36px 70px -24px rgb(45 50 80 / 0.45);overflow:hidden;z-index:1">
+    <div style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:500px;background:white;border-radius:14px;box-shadow:0 36px 70px -24px rgb(45 50 80 / 0.45);overflow:hidden;z-index:1">
       <div style="display:flex;align-items:center;gap:8px;height:44px;padding:0 16px;background:#eef2f5">
         <span style="width:12px;height:12px;border-radius:50%;background:#f17b6f"></span>
         <span style="width:12px;height:12px;border-radius:50%;background:#f6c454"></span>
         <span style="width:12px;height:12px;border-radius:50%;background:#62c98b"></span>
-        <span style="margin-left:16px;flex:1;height:26px;border-radius:13px;background:white;font-size:13px;line-height:26px;padding-left:14px;color:#7a8394">example.com/docs/getting-started</span>
+        <span style="margin-left:16px;flex:1;height:26px;border-radius:13px;background:white;font-size:13px;line-height:26px;padding-left:14px;color:#7a8394">mail.example.com/compose</span>
       </div>
-      <div style="padding:34px 40px">
-        <div style="height:22px;width:60%;border-radius:8px;background:#cfd8e0"></div>
-        ${line(92)}${line(86)}${line(90)}
-        <p style="margin-top:22px;font-size:19px;color:#3b4256">Your API key: <span style="padding:2px 4px;background:rgb(97 163 186 / 0.35);border-radius:3px">sk-live-7Hq2Rm4Wx9</span></p>
-        ${line(88)}${line(70)}${line(84)}${line(60)}
+      <div style="padding:22px 32px">
+        <div style="font-size:20px;font-weight:700;color:#3b4256">New message</div>
+        ${field("To", "team@example.com")}
+        ${field("Subject", "Launch update")}
+        <div style="height:250px;margin-top:16px;border:2px solid #61a3ba;border-radius:8px;box-shadow:0 0 0 4px rgb(97 163 186 / 0.2)"></div>
       </div>
     </div>
-    <div style="position:absolute;left:${x + 250}px;top:${y + 250}px;width:300px;padding:6px;background:white;border-radius:10px;box-shadow:0 18px 40px -12px rgb(45 50 80 / 0.45), 0 0 0 1px rgb(45 50 80 / 0.08);font-size:16px;z-index:3">
-      <div style="padding:8px 14px;color:#3b4256">Copy</div>
-      <div style="padding:8px 14px;color:#3b4256">Search the web for “sk-live…”</div>
-      <div style="height:1px;margin:6px 8px;background:#e3e8ee"></div>
-      <div style="display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:6px;background:rgb(97 163 186 / 0.16);font-weight:700">
-        <img src="${ICON}" style="width:22px;height:22px" alt="">Save as Clip
-      </div>
-      <div style="padding:8px 14px;color:#3b4256">Inspect</div>
-    </div>`;
+    ${menu({ x: x + 70, y: y + 176, w: 190 }, [entry("Undo"), DIVIDER, entry("Cut"), entry("Copy"), entry("Paste"), DIVIDER, entry("Clave", { icon: true, more: true, active: true })])}
+    ${menu({ x: x + 256, y: y + 320, w: 190 }, [entry("Save as Clip"), entry("Paste a Clip", { more: true, active: true })])}
+    ${menu({ x: x + 442, y: y + 360, w: 210 }, [entry("Status update", { active: true }), entry("Brand teal"), entry("Office address"), entry("Clave on GitHub")])}`;
 }
 
 const IMAGES: Array<IImage> = [
@@ -225,51 +259,51 @@ const IMAGES: Array<IImage> = [
     ),
   },
   {
-    file: "screenshots/2-search.png",
+    file: "screenshots/2-copy-as.png",
     width: 1280,
     height: 800,
     html: feature(
-      `Find any clip <span class="accent">in a keystroke</span>`,
-      `Search titles, tags and content as you type. Links, emails, numbers and passwords are tagged for you.`,
-      "create-light",
-      "search-light",
+      `Copy it <span class="accent">the way you need it</span>`,
+      `Trimmed, on one line, in UPPERCASE or as pretty JSON, or as a QR code for your phone. Pin, sort and drag clips into place.`,
+      "qr-light",
+      "menu-light",
     ),
   },
   {
-    file: "screenshots/3-sensitive.png",
+    file: "screenshots/3-pages-snippets.png",
+    width: 1280,
+    height: 800,
+    html: `
+      <div style="position:absolute;left:84px;top:50px;width:1112px;display:flex;align-items:flex-end;justify-content:space-between;gap:40px">
+        <div>
+          ${brand()}
+          <h1 style="margin-top:20px;font-size:54px">Save from any page,<br><span class="accent">paste into any field</span></h1>
+        </div>
+        <p style="width:400px;font-size:22px">Right-click to save what's selected, or to put a clip in a field. Snippets fill in the date and ask for the rest.</p>
+      </div>
+      ${pageWithMenu({ x: 84, y: 250, w: 720 })}
+      ${popup("snippet-light", { x: 872, y: 262, h: 510, r: 2, z: 2 })}`,
+  },
+  {
+    file: "screenshots/4-encrypted.png",
     width: 1280,
     height: 800,
     html: feature(
       `Secrets stay <span class="accent">secret</span>`,
-      `Sensitive clips stay hidden behind your PIN, and lock again after 15 minutes.`,
-      "home-dark",
+      `Sensitive clips are encrypted with your PIN, and lock again after 15 minutes. The PIN itself is never stored.`,
+      "settings-pin-dark",
       "pin-light",
     ),
   },
   {
-    file: "screenshots/4-save-from-pages.png",
-    width: 1280,
-    height: 800,
-    html: `
-      <div style="position:absolute;left:84px;top:56px;width:1112px;display:flex;align-items:flex-end;justify-content:space-between;gap:40px">
-        <div>
-          ${brand()}
-          <h1 style="margin-top:22px;font-size:60px">Save from <span class="accent">any page</span></h1>
-        </div>
-        <p style="width:440px;font-size:23px">Right-click selected text or a field and pick <b>Save as Clip</b>. A password field's clip is saved as sensitive.</p>
-      </div>
-      ${pageWithMenu({ x: 84, y: 250, w: 720 })}
-      ${popup("home-light", { x: 860, y: 230, h: 520, r: 2, z: 2 })}`,
-  },
-  {
-    file: "screenshots/5-sync-privacy.png",
+    file: "screenshots/5-everywhere.png",
     width: 1280,
     height: 800,
     html: feature(
-      `On every device, <span class="accent">nowhere else</span>`,
-      `Synced through your browser account. No sign-up, no servers, no tracking. Export a backup whenever you like.`,
-      "shortcuts-light",
-      "settings-light",
+      `On every device, <span class="accent">in your language</span>`,
+      `Synced through your browser account, with no sign-up and no tracking. In seven languages, from English to Arabic.`,
+      "home-ar",
+      "home-fr",
     ),
   },
 
@@ -297,8 +331,8 @@ const IMAGES: Array<IImage> = [
         <h1 style="font-size:60px">The only clipboard manager <span class="accent">that matters.</span></h1>
         <p style="font-size:24px;opacity:0.85">Save, search and copy back what you copy. Synced, private, free.</p>
       </div>
-      ${popup("home-dark", { x: 1080, y: 70, h: 580, r: 4, z: 1 })}
-      ${popup("home-light", { x: 820, y: 52, h: 580, r: -3, z: 2 })}`,
+      ${popup("home-dark", { x: 1010, y: 34, h: 476, r: 4, z: 1 })}
+      ${popup("home-light", { x: 800, y: 56, h: 476, r: -3, z: 2 })}`,
   },
 
   // The website's link preview (Open Graph).
@@ -307,16 +341,16 @@ const IMAGES: Array<IImage> = [
     width: 1280,
     height: 720,
     html: `
-      <div style="position:absolute;left:80px;top:0;bottom:0;width:640px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:30px">
+      <div style="position:absolute;left:80px;top:0;bottom:0;width:560px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:30px">
         ${brand(84)}
-        <h1 style="font-size:76px">The only clipboard manager <span class="accent">that matters.</span></h1>
-        <div style="display:flex;gap:14px">
-          <span class="pill" style="font-size:24px;color:var(--cream);background:linear-gradient(to right, #315e6d, #407e94)">Free for Chrome, Edge &amp; Firefox</span>
-          <span class="pill" style="font-size:24px;background:white;box-shadow:0 0 0 1px rgb(45 50 80 / 0.12)">clave.ouss.es</span>
+        <h1 style="font-size:72px">The only clipboard manager <span class="accent">that matters.</span></h1>
+        <div style="display:flex;flex-wrap:wrap;gap:14px">
+          <span class="pill" style="font-size:23px;color:var(--cream);background:linear-gradient(to right, #315e6d, #407e94)">Free for Chrome, Edge &amp; Firefox</span>
+          <span class="pill" style="font-size:23px;background:white;box-shadow:0 0 0 1px rgb(45 50 80 / 0.12)">clave.ouss.es</span>
         </div>
       </div>
-      ${popup("home-dark", { x: 1010, y: 70, h: 620, r: 4, z: 1 })}
-      ${popup("home-light", { x: 760, y: 50, h: 620, r: -3, z: 2 })}`,
+      ${popup("home-dark", { x: 820, y: 54, h: 580, r: 4, z: 1 })}
+      ${popup("home-light", { x: 660, y: 88, h: 580, r: -3, z: 2 })}`,
   },
 ];
 
