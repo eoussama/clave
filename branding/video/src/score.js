@@ -96,8 +96,8 @@ export const DURATION = 44;
 /** The frame the YouTube thumbnail is taken from: the logo and "Clave remembers.". */
 export const THUMBNAIL = 12.2;
 
-/** The frame the landing page's poster is taken from: the popup, a clip just copied. */
-export const POSTER = 13.95;
+/** The frame the landing page's poster is taken from: the popup, a clip just copied, all settled. */
+export const POSTER = 14.28;
 
 /** The beat in seconds, in each section. */
 export const BEAT = { intro: MUSIC.intro.period, main: MUSIC.main.period };

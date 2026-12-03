@@ -57,7 +57,6 @@ function browserWindow() {
         <div class="suggest">
           <div class="suggest__row suggest__row--default"><span class="suggest__icon"><img src="${LOGO}" alt=""></span><span class="suggest__text">road <span class="suggest__dim">– Search your clips, then press Enter to open Clave on them</span></span></div>
           <div class="suggest__row"><span class="suggest__icon"><img src="${LOGO}" alt=""></span><span class="suggest__text"><b>Road</b>map — https://figma.com/file/q3-<b>road</b>map</span></div>
-          <div class="suggest__row"><span class="suggest__icon"><img src="${LOGO}" alt=""></span><span class="suggest__text">Config — {"name":"clave","sync":true,"pin":"1234"}</span></div>
         </div>
         <div class="cmenu cmenu--main">
           <div class="cmenu__item cmenu__item--off">Undo</div><div class="cmenu__item cmenu__item--off">Redo</div><div class="cmenu__sep"></div>

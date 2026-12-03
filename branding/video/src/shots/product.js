@@ -285,7 +285,7 @@ export function build(tl) {
   jump(tl, note, bar(10, 3.5), { opacity: 1, dy: 16 }, { dy: 0, duration: 0.5, ease: "clave" });
   tl.to(note, { opacity: 0, duration: 0.3 }, bar(11) - 0.25);
 
-  // ——— Bar 11: dark, then the languages, on the eighths; Arabic turns it around, right to left. ———
+  // ——— Bar 11: dark, then the languages, faster and faster; Arabic turns it around, right to left, and rests. ———
   const b11 = bar(11);
 
   hero.show(tl, "list-after", b11 - 0.2);
@@ -299,8 +299,11 @@ export function build(tl) {
     label.x = CAPTION_X - label.el.offsetWidth / 2;
   }
 
+  // On beat 2, then the half beat, then sixteenths, landing Arabic on 3½ to rest through the quiet 4th.
+  const beats = [2, 2.5, 2.75, 3, 3.25, 3.5];
+
   languages.forEach(([state, name], i) => {
-    const at = bar(11, 2 + i * 0.5);
+    const at = bar(11, beats[i]);
     const last = i === languages.length - 1;
 
     if (last) {
@@ -313,12 +316,12 @@ export function build(tl) {
 
     hero.show(tl, state, at);
     jump(tl, labels[i], at, { opacity: 1, dy: 14 }, { dy: 0, duration: 0.25, ease: "clave" });
-    tl.set(labels[i], { opacity: 0 }, last ? bar(12) - 0.2 : bar(11, 2.5 + i * 0.5));
+    tl.set(labels[i], { opacity: 0 }, last ? bar(12) - 0.2 : bar(11, beats[i + 1]));
     sfx("click-tap-soft", at, -6);
     void name;
   });
 
-  move(tl, b11 - 0.25, 1.2, view(1500, { ry: -6, rx: 2 }), "clave");
+  move(tl, b11 - 0.25, 1.2, view(1560, { ty: HERO.y - 10, ry: -6, rx: 2 }), "clave");
   caption(tl, "Light or dark.\n*Seven languages.*", { x: CAPTION_X, y: HERO.y - 60, first: b11 + 0.05, second: bar(11, 2), out: bar(12) - 0.2, size: 96, fit: FIT });
   tl.to(h, { opacity: 0, duration: 0.4, ease: "power1.in" }, bar(12) + 0.1);
 
