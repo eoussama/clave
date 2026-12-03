@@ -341,7 +341,24 @@
         </Tip>
       </div>
 
-      <div class="modal__control modal__control--edit" transition:fly={{ x: -5, duration: 200, delay: 50 }}>
+      {#if clip !== null}
+        <div class="modal__control modal__control--sync" transition:fly={{ x: -5, duration: 200, delay: 50 }}>
+          <Tip message={i18n.t(clip.location === "sync" ? "detail.keepOnDevice" : "detail.syncIt")} position="top">
+            <Button
+              ripple
+              icon={clip.location === "sync" ? "smartphone" : "sync"}
+              ariaLabel={i18n.t(clip.location === "sync" ? "detail.keepOnDevice" : "detail.syncIt")}
+              size="small"
+              variant="fill"
+              color="primary"
+              loading={movingSync}
+              onclick={() => void onSynced(clip.location !== "sync")}
+            />
+          </Tip>
+        </div>
+      {/if}
+
+      <div class="modal__control modal__control--edit" transition:fly={{ x: -5, duration: 200, delay: 100 }}>
         <Tip message={i18n.t("detail.edit")} position="top">
           <Button ripple icon="edit" ariaLabel={i18n.t("detail.edit")} size="small" variant="fill" color="primary" onclick={() => void onEdit()} />
         </Tip>
@@ -402,24 +419,17 @@
       </div>
     {/if}
 
-    <div class="detail__input detail__input--tags">
-      <Tags label={i18n.t("detail.tags")} disabled={loading} {readonly} bind:newTagText bind:value={tags} />
-    </div>
+    <!-- Read only, a clip without tags has no tags to show, nor a heading for them. -->
+    {#if !readonly || tags.length > 0}
+      <div class="detail__input detail__input--tags">
+        <Tags label={i18n.t("detail.tags")} disabled={loading} {readonly} bind:newTagText bind:value={tags} />
+      </div>
+    {/if}
 
     {#if readonly && clip !== null}
-      <div class="detail__sync">
-        <span class="detail__sync-state">
-          {i18n.t(clip.location === "sync" ? "detail.synced" : clip.keepOnDevice ? "detail.kept" : "detail.waiting")}
-        </span>
-        <Button
-          size="small"
-          variant="text"
-          color="primary"
-          loading={movingSync}
-          label={i18n.t(clip.location === "sync" ? "detail.keepOnDevice" : "detail.syncIt")}
-          onclick={() => void onSynced(clip.location !== "sync")}
-        />
-      </div>
+      <p class="detail__sync">
+        {i18n.t(clip.location === "sync" ? "detail.synced" : clip.keepOnDevice ? "detail.kept" : "detail.waiting")}
+      </p>
 
       {#if syncProblem !== null}
         <p class="detail__problem" role="alert">{i18n.t(syncProblem === "sync-full" ? "detail.syncFull" : "detail.syncOff")}</p>
@@ -461,17 +471,10 @@
     }
 
     &__sync {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+      margin: 0 0 6px 0;
 
-      margin: -8px 0 6px 0;
-
-      &-state {
-        font-size: 11px;
-        color: var(--color-primary-text);
-      }
+      font-size: 11px;
+      color: var(--color-primary-text);
     }
 
     &__problem {
