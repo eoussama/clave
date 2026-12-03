@@ -343,7 +343,8 @@ export function chip(clip, state = "list-dark") {
   const copy = screen(state);
   const row = copy.querySelector(`[data-clip-id="${KIND_SAMPLES[clip.kind] ?? "tagline"}"]`).cloneNode(true);
   const title = row.querySelector(".clip__title");
-  const content = row.querySelector(".clip__content bdi");
+  // Its text, directly in the element or in a <bdi> inside it.
+  const content = row.querySelector(".clip__content bdi") ?? row.querySelector(".clip__content");
 
   content.textContent = clip.kind === "locked" || clip.kind === "password" ? "•".repeat(Math.min(18, clip.content.length + 6)) : clip.content;
 
@@ -353,7 +354,7 @@ export function chip(clip, state = "list-dark") {
 
   if (title !== null) {
     if (clip.title) {
-      title.firstElementChild.textContent = clip.title;
+      (title.querySelector("bdi") ?? title).textContent = clip.title;
     }
     else {
       title.remove();
