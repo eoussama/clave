@@ -337,6 +337,10 @@
       #{"&"} > p {
         margin: 0;
       }
+
+      #{"&"} > :not(p) {
+        flex-shrink: 0;
+      }
     }
 
     &__buttons {

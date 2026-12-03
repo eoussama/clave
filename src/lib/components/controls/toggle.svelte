@@ -57,7 +57,7 @@
 
     &__label {
       flex: 1;
-      margin-right: 5px;
+      margin-inline-end: 5px;
 
       color: var(--toggle-label-color);
       font-weight: var(--font-weight-light);
@@ -82,17 +82,17 @@
         height: 100%;
 
         top: 0;
-        left: -4px;
+        inset-inline-start: -4px;
         position: relative;
 
         border-radius: 50%;
         background-color: var(--toggle-lobe-color);
 
         transition-duration: 0.2s;
-        transition-property: left, width;
+        transition-property: left, right, width;
 
         &--on {
-          left: calc(100% - 18px + 4px);
+          inset-inline-start: calc(100% - 18px + 4px);
           --toggle-lobe-color: var(--color-primary);
         }
       }
@@ -106,7 +106,7 @@
             width: 22px;
 
             &--on {
-              left: calc(100% - 22px + 4px);
+              inset-inline-start: calc(100% - 22px + 4px);
             }
           }
         }

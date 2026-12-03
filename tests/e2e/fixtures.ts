@@ -16,7 +16,7 @@ declare const chrome: {
   storage: Record<"sync" | "local", {
     get: (keys: null) => Promise<TStorage>;
     set: (items: TStorage) => Promise<void>;
-  }> & { session: { remove: (key: string) => Promise<void> } };
+  }> & { session: { remove: (keys: string | Array<string>) => Promise<void> } };
 };
 
 type TFixtures = {
@@ -41,7 +41,8 @@ export const test = base.extend<TFixtures>({
       ...contextOptions,
       channel: "chromium",
       locale,
-      args: [`--disable-extensions-except=${EXTENSION_PATH}`, `--load-extension=${EXTENSION_PATH}`],
+      // The browser's own language too: the extension's messages follow it, not the page's locale.
+      args: [`--disable-extensions-except=${EXTENSION_PATH}`, `--load-extension=${EXTENSION_PATH}`, ...(locale === undefined ? [] : [`--lang=${locale}`])],
     });
 
     await use(context);
@@ -66,7 +67,8 @@ export const test = base.extend<TFixtures>({
       // The popup's real size (style/reset/_sizing.scss).
       await page.setViewportSize({ width: 380, height: 520 });
       await page.goto(`chrome-extension://${extensionId}/popup.html`);
-      await expect(page.getByRole("button", { name: /save a new clip/i })).toBeVisible();
+      // The new clip action, in whatever language the popup speaks.
+      await expect(page.locator(".add__box")).toBeVisible();
 
       return page;
     });

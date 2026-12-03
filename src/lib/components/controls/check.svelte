@@ -73,7 +73,7 @@
 
     &__label {
       flex: 1;
-      margin-right: 5px;
+      margin-inline-end: 5px;
 
       color: var(--check-label-color);
       font-weight: var(--font-weight-light);

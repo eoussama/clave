@@ -80,6 +80,8 @@
       cursor: pointer;
 
       max-height: 37px;
+      // On one line, however long the choice: what sits beside it wraps instead.
+      white-space: nowrap;
 
       border: none;
       padding: 7px 6px;
@@ -118,7 +120,8 @@
         align-items: center;
         gap: 6px;
 
-        padding: 7px 8px 7px 10px;
+        padding-block: 7px;
+        padding-inline: 10px 8px;
 
         &::picker-icon {
           color: var(--dropdown-label-color);

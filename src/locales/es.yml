@@ -1,0 +1,260 @@
+extName: Clave
+extDescription: El único gestor de portapapeles que importa.
+commandOpen: Abrir Clave
+menuSaveClip: Guardar como clip
+menuPasteClip: Pegar un clip
+omniboxDefault: Busca tus clips y presiona Enter para verlos en Clave
+
+# The language these messages are in, and the way it runs; not shown.
+meta:
+  lang: es
+  dir: ltr
+
+common:
+  cancel: Cancelar
+  clickMe: ¡Haz clic!
+  close: Cerrar
+  loading: Cargando...
+  logo: Logotipo de Clave
+  noContent: ¡Sin contenido!
+  check: Marcar
+  failed: Algo salió mal. Inténtalo de nuevo.
+  toggle: Alternar
+  undo: Deshacer
+
+foot:
+  version: v$1
+
+action:
+  newClip: Guardar un clip nuevo...
+
+search:
+  label: Buscar clips
+  placeholder: Buscar...
+  selectAll: Seleccionar todos los clips
+  deleteSelected: Eliminar los clips seleccionados
+
+list:
+  label: Clips
+  emptyAlt: Sin clips
+  emptyTitle: ¡No hay clips guardados!
+  emptyHint: Guarda tu portapapeles con
+  noMatch: Ningún clip coincide con tu búsqueda.
+  deleted: Clip eliminado
+  deletedMany: $1 clips eliminados
+  pinned: Fijado arriba
+  unpinned: Desfijado
+  picked: "Selección: $1"
+  pickedLabel: Clips seleccionados
+
+menu:
+  label: Clip
+  copyAs: Copiar como
+  pin: Fijar arriba
+  unpin: Desfijar
+  select: Seleccionar
+  copyPicked: Copiarlos
+  pinPicked: Fijarlos o desfijarlos
+  exportPicked: Exportarlos
+  deletePicked: Eliminarlos
+  donePicking: Listo
+
+snippet:
+  title: Completar
+  preview: Lo que se copiará
+
+qr:
+  title: Código QR
+  label: Código QR de $1
+  hint: Escanéalo con la cámara de tu teléfono para llevarte el clip.
+  tooLong: Demasiado largo para un código QR. Solo caben clips de hasta unos 2000 caracteres.
+  show: Mostrar código QR
+
+transform:
+  trim: Sin espacios extra
+  line: En una línea
+  upper: MAYÚSCULAS
+  lower: minúsculas
+  title: Tipo Título
+  json: JSON con formato
+
+sort:
+  label: Orden
+  newest: Más recientes primero
+  oldest: Más antiguos primero
+  used: Usados recientemente
+  frequent: Más usados
+  title: Por título
+  custom: Mi orden
+
+item:
+  copy: Copiar
+  copied: Copiado
+  open: Abrir
+  clickToCopy: Copia el clip
+  clickToSelect: Selecciona el clip
+  pinned: Fijado
+  visibility: Mostrar u ocultar
+  deviceOnly: Solo en este dispositivo
+  hiddenContent: Contenido oculto
+  justNow: ahora
+
+detail:
+  titleCreate: Crear clip
+  titleUpdate: Actualizar clip
+  titleView: Detalles del clip
+  actionCreate: Crear
+  actionUpdate: Actualizar
+  delete: Eliminar
+  edit: Editar
+  titleLabel: Título opcional...
+  contentLabel: Escribe el contenido que quieres guardar...
+  contentRequired: El contenido es obligatorio
+  sensitive: Sensible
+  detected: Etiquetado como $1
+  detectedSensitive: Etiquetado como $1 y marcado como sensible
+  tags: Etiquetas
+  reset: Restablecer
+  synced: Sincronizado en tus dispositivos.
+  kept: Se mantiene solo en este dispositivo.
+  waiting: En este dispositivo hasta que haya espacio en la sincronización.
+  keepOnDevice: Mantener en este dispositivo
+  syncIt: Sincronizarlo
+  syncFull: La sincronización está llena. Mantén otro clip en este dispositivo para liberar espacio.
+  syncOff: La sincronización está desactivada en este navegador.
+  saved: Guardado el $1
+  edited: Editado el $1
+
+announce:
+  copied: Copiado al portapapeles
+  copyFailed: No se pudo copiar al portapapeles
+  saved: Clip guardado
+  updated: Clip actualizado
+  deleted: Clip eliminado
+  exported:
+    0: No hay clips para exportar
+    1: 1 clip exportado
+    n: $1 clips exportados
+
+shortcuts:
+  title: Atajos de teclado
+  new: Guardar un clip nuevo
+  paste: Guardar lo que copiaste como un clip nuevo
+  search: Buscar clips
+  next: Clip siguiente
+  previous: Clip anterior, o volver a la búsqueda
+  copy: Copiar el clip enfocado (también con Enter o haciendo clic en él)
+  view: Abrir el clip enfocado
+  edit: Editar el clip enfocado
+  save: Guardar el clip que estás escribiendo
+  help: Mostrar estos atajos
+  open: Abrir Clave desde cualquier página
+
+pin:
+  title: Escribe tu PIN
+  hint: Este clip es sensible. Escribe tu PIN para verlo, copiarlo o editarlo.
+  label: PIN
+  unlock: Desbloquear
+  checking: Verificando...
+  wrong: PIN incorrecto
+
+settings:
+  title: Configuración
+  clips: Clips
+  keepHint: Los clips sin cambios desde hace un tiempo pueden eliminarse automáticamente. Los fijados se quedan siempre.
+  keep: Eliminar clips tras
+  keepSensitive: Eliminar clips sensibles tras
+  keepForever: Nunca
+  keepSame: Igual que los demás
+  keep1: 1 día
+  keep7: 1 semana
+  keep30: 30 días
+  keep90: 90 días
+  keep365: 1 año
+  backup: Copia de seguridad
+  backupHint: Guarda todos los clips en un archivo, para conservarlos o llevarlos a otro navegador.
+  export: Exportar
+  import: Importar
+  importLabel: Importar clips, en una pestaña nueva
+  sync: Sincronización
+  syncOn: Los clips se sincronizan con la cuenta de tu navegador, en tus dispositivos con el mismo navegador. Para llevarlos a otro navegador, expórtalos e impórtalos.
+  syncUsage: $1% del espacio de sincronización en uso
+  syncSpace: Espacio de sincronización
+  syncUsed: $1% usado
+  syncedCount: "Sincronizados: $1"
+  deviceCount: "Solo en este dispositivo: $1"
+  theme: Apariencia
+  themeHint: Claro, oscuro o como el sistema.
+  themeSystem: Sistema
+  themeLight: Claro
+  themeDark: Oscuro
+  pin: PIN
+  pinOn: Los clips sensibles se cifran con tu PIN y lo piden antes de mostrarse, copiarse o editarse.
+  pinOff: Define un PIN para bloquear los clips sensibles. Se cifrarán con él y lo pedirán antes de mostrarse, copiarse o editarse.
+  currentPin: PIN actual
+  newPin: PIN nuevo
+  confirmPin: Repite el PIN nuevo
+  setPin: Definir PIN
+  changePin: Cambiar PIN
+  removePin: Quitar PIN
+  pinSet: PIN definido. Los clips sensibles están bloqueados.
+  pinChanged: PIN cambiado.
+  pinRemoved: Se quitó el PIN.
+  pinLength: Usa de $1 a $2 caracteres.
+  pinMismatch: Los dos PIN no coinciden.
+  forgotPin: ¿Olvidaste tu PIN?
+  resetConfirm: Haz clic de nuevo para quitar el PIN y eliminar los clips sensibles en todos los dispositivos
+
+sync:
+  button: Sincronizar
+  now: Haz clic para sincronizar ahora.
+  done: Sincronizado.
+  pending:
+    1: 1 cambio pendiente de sincronizar.
+    n: $1 cambios pendientes de sincronizar.
+  off: La sincronización está desactivada en este navegador, así que los clips se quedan en este dispositivo.
+
+import:
+  title: Importar clips
+  hint: Desde una copia de seguridad de Clave o de Swift TODO (cada tarea se convierte en un clip, y sus hashtags, en sus etiquetas).
+  pick: Elige un archivo de copia de seguridad o arrástralo aquí
+  picked: $1, elige otro archivo o arrástralo aquí
+  invalid: Este archivo no es una copia de seguridad de Clave ni de Swift TODO.
+  foundClave:
+    0: No hay clips en esta copia de seguridad de Clave.
+    1: 1 clip en esta copia de seguridad de Clave.
+    n: $1 clips en esta copia de seguridad de Clave.
+  foundSwiftTodo:
+    0: No hay tareas en esta copia de seguridad de Swift TODO.
+    1: 1 tarea en esta copia de seguridad de Swift TODO.
+    n: $1 tareas en esta copia de seguridad de Swift TODO.
+  unreadable:
+    1: No se pudo leer 1 entrada.
+    n: No se pudieron leer $1 entradas.
+  how: Cómo importar
+  merge: Agrégalos
+  mergeHint: a los clips de aquí, omitiendo los que ya están.
+  replace: Reemplaza
+  replaceHint: los clips de aquí por estos. Los clips actuales se eliminan.
+  go:
+    0: Importar
+    1: Importar 1 clip
+    n: Importar $1 clips
+  replaceConfirm: Haz clic de nuevo para eliminar los clips actuales e importar
+  added:
+    0: No se importó nada.
+    1: 1 clip importado.
+    n: $1 clips importados.
+  skipped:
+    1: 1 ya estaba aquí.
+    n: $1 ya estaban aquí.
+  removed:
+    1: 1 clip eliminado.
+    n: $1 clips eliminados.
+  back: Ya están en Clave.
+
+tags:
+  placeholder: Etiqueta nueva...
+  add: Agregar una etiqueta nueva
+  exists: La etiqueta ya existe
+  remove: Quitar la etiqueta $1

@@ -5,6 +5,11 @@ menuSaveClip: Save as Clip
 menuPasteClip: Paste a Clip
 omniboxDefault: Search your clips, then press Enter to open Clave on them
 
+# The language these messages are in, and the way it runs; not shown.
+meta:
+  lang: en
+  dir: ltr
+
 common:
   cancel: Cancel
   clickMe: Click Me!

@@ -32,6 +32,7 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
 
+  import { isRtl } from "../../direction";
   import Icon from "../icons/icon.svelte";
   import { fade } from "../transitions";
   import Self from "./menu.svelte";
@@ -40,7 +41,10 @@
 
   type TProps = {
     items: Array<TMenuItem>;
-    /** Where it opens: the pointer, or the corner of what opened it. */
+    /**
+     * Where it opens: the pointer, or the corner of what opened it. Its left edge goes
+     * there, or its right edge where text runs right to left, so it opens the way text runs.
+     */
     x: number;
     y: number;
     /** What the menu is for, for screen readers. */
@@ -56,6 +60,8 @@
   const { items, x, y, label, onselect, onclose, nested = false }: TProps = $props();
 
   const MARGIN = 6;
+  // About how wide a submenu is, to tell whether it fits beside its menu.
+  const SUBMENU_WIDTH = 180;
 
   let element = $state<HTMLElement>();
   let left = $state(0);
@@ -89,8 +95,9 @@
   // Placed where asked, but kept inside the window; focus goes to its first entry.
   onMount(() => {
     const box = element!.getBoundingClientRect();
+    const start = isRtl(element!) ? x - box.width : x;
 
-    left = Math.max(MARGIN, Math.min(x, innerWidth - box.width - MARGIN));
+    left = Math.max(MARGIN, Math.min(start, innerWidth - box.width - MARGIN));
     top = Math.max(MARGIN, Math.min(y, innerHeight - box.height - MARGIN));
     void tick().then(() => move("first"));
 
@@ -122,9 +129,13 @@
    */
   function openSubmenu(index: number, target: HTMLElement, focus: boolean): void {
     const box = target.getBoundingClientRect();
-    const right = box.right + 2;
+    // Beside it, on the side text runs to, unless there's no room there. As for any menu,
+    // where it opens is its left edge, or its right edge right to left.
+    const x = isRtl(target)
+      ? (box.left - SUBMENU_WIDTH < 0 ? box.right + SUBMENU_WIDTH + 2 : box.left - 2)
+      : (box.right + SUBMENU_WIDTH > innerWidth ? box.left - SUBMENU_WIDTH - 2 : box.right + 2);
 
-    openAt = { x: right + 180 > innerWidth ? box.left - 182 : right, y: box.top - 4 };
+    openAt = { x, y: box.top - 4 };
     open = index;
 
     if (!focus) {
@@ -166,7 +177,7 @@
       Home: () => move("first"),
       End: () => move("last"),
       Escape: () => onclose("escape"),
-      ArrowLeft: () => nested && onclose("back"),
+      [element !== undefined && isRtl(element) ? "ArrowRight" : "ArrowLeft"]: () => nested && onclose("back"),
       Tab: () => onclose("tab"),
     };
 
@@ -225,7 +236,7 @@
           }
         }}
         onkeydown={(event) => {
-          if (event.key === "Enter" || event.key === " " || (event.key === "ArrowRight" && item.items !== undefined)) {
+          if (event.key === "Enter" || event.key === " " || (event.key === (isRtl(event.currentTarget) ? "ArrowLeft" : "ArrowRight") && item.items !== undefined)) {
             event.preventDefault();
             event.stopPropagation();
             activate(item, index, event.currentTarget);
@@ -338,8 +349,13 @@
     }
 
     &__more {
-      margin-left: auto;
+      margin-inline-start: auto;
       color: var(--color-primary-text);
+
+      // It points the way the submenu opens.
+      :global([dir="rtl"]) & {
+        transform: scaleX(-1);
+      }
     }
 
     &__label {

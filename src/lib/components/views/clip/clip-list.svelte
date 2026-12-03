@@ -10,6 +10,7 @@
   import { matchesSearch, searchClips } from "../../../clips/search";
   import { SORTS } from "../../../clips/settings";
   import { canReorder, placeBetween, sortClips } from "../../../clips/sort";
+  import { isRtl } from "../../../direction";
   import Button from "../../controls/button.svelte";
   import Menu from "../../controls/menu.svelte";
   import Tip from "../../layout/tip.svelte";
@@ -352,7 +353,8 @@
                   onclick={(event) => {
                     const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
 
-                    sortMenu = { x: box.right - 180, y: box.bottom + 4 };
+                    // Lined up with the button's far side: its right, or its left right to left.
+                    sortMenu = { x: isRtl(event.currentTarget as HTMLElement) ? box.left + 180 : box.right - 180, y: box.bottom + 4 };
                   }}
                 />
               </Tip>
@@ -496,7 +498,7 @@
 
     &-sort {
       flex-shrink: 0;
-      margin-right: 8px;
+      margin-inline-end: 8px;
     }
 
     &-items {

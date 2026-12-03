@@ -54,6 +54,7 @@
     </div>
     <input
       class="search__input"
+      dir="auto"
       type="search"
       aria-label={i18n.t("search.label")}
       placeholder={i18n.t("search.placeholder")}
@@ -104,7 +105,8 @@
         appearance: textfield;
 
         flex: 1;
-        padding: 8px 8px 8px 6px;
+        padding-block: 8px;
+        padding-inline: 6px 8px;
 
         border: none;
         outline: none;
@@ -134,11 +136,11 @@
       align-items: stretch;
 
       &--right {
-        margin-right: 6px;
+        margin-inline-end: 6px;
       }
 
       #{$root}__control {
-        margin-left: 6px;
+        margin-inline-start: 6px;
 
         display: flex;
         align-items: center;
@@ -150,7 +152,7 @@
 
       width: 18px;
       height: 18px;
-      margin-left: 10px;
+      margin-inline-start: 10px;
 
       color: var(--color-primary-text);
     }

@@ -1,0 +1,260 @@
+extName: Clave
+extDescription: Le seul gestionnaire de presse-papiers qui compte.
+commandOpen: Ouvrir Clave
+menuSaveClip: Enregistrer comme extrait
+menuPasteClip: Coller un extrait
+omniboxDefault: Recherchez vos extraits, puis appuyez sur Enter pour les ouvrir dans Clave
+
+# The language these messages are in, and the way it runs; not shown.
+meta:
+  lang: fr
+  dir: ltr
+
+common:
+  cancel: Annuler
+  clickMe: "Cliquez ici\u202F!"
+  close: Fermer
+  loading: Chargement...
+  logo: Logo de Clave
+  noContent: "Aucun contenu\u202F!"
+  check: Cocher
+  failed: Une erreur s’est produite. Réessayez.
+  toggle: Activer/désactiver
+  undo: Annuler
+
+foot:
+  version: v$1
+
+action:
+  newClip: Enregistrer un nouvel extrait...
+
+search:
+  label: Rechercher des extraits
+  placeholder: Rechercher...
+  selectAll: Sélectionner tous les extraits
+  deleteSelected: Supprimer les extraits sélectionnés
+
+list:
+  label: Extraits
+  emptyAlt: Aucun extrait
+  emptyTitle: "Aucun extrait enregistré\u202F!"
+  emptyHint: Enregistrez votre presse-papiers avec
+  noMatch: Aucun extrait ne correspond à votre recherche.
+  deleted: Extrait supprimé
+  deletedMany: $1 extraits supprimés
+  pinned: Épinglé en haut
+  unpinned: Désépinglé
+  picked: "Sélection\u202F: $1"
+  pickedLabel: Extraits sélectionnés
+
+menu:
+  label: Extrait
+  copyAs: Copier en
+  pin: Épingler en haut
+  unpin: Désépingler
+  select: Sélectionner
+  copyPicked: Les copier
+  pinPicked: Les épingler ou désépingler
+  exportPicked: Les exporter
+  deletePicked: Les supprimer
+  donePicking: Terminé
+
+snippet:
+  title: Remplir
+  preview: Ce qui sera copié
+
+qr:
+  title: Code QR
+  label: Code QR de $1
+  hint: Scannez-le avec l’appareil photo de votre téléphone pour y récupérer l’extrait.
+  tooLong: "Trop long pour un code QR. Seuls les extraits d’environ 2\u202F000 caractères au maximum y tiennent."
+  show: Afficher le code QR
+
+transform:
+  trim: Sans espaces superflus
+  line: Sur une ligne
+  upper: MAJUSCULES
+  lower: minuscules
+  title: Initiales En Majuscules
+  json: JSON formaté
+
+sort:
+  label: Tri
+  newest: Plus récents d’abord
+  oldest: Plus anciens d’abord
+  used: Utilisés récemment
+  frequent: Plus utilisés
+  title: Par titre
+  custom: Mon ordre
+
+item:
+  copy: Copier
+  copied: Copié
+  open: Ouvrir
+  clickToCopy: Un clic le copie
+  clickToSelect: Un clic le sélectionne
+  pinned: Épinglé
+  visibility: Afficher/masquer
+  deviceOnly: Sur cet appareil uniquement
+  hiddenContent: Contenu masqué
+  justNow: à l’instant
+
+detail:
+  titleCreate: Créer un extrait
+  titleUpdate: Modifier l’extrait
+  titleView: Détails de l’extrait
+  actionCreate: Créer
+  actionUpdate: Mettre à jour
+  delete: Supprimer
+  edit: Modifier
+  titleLabel: Titre facultatif...
+  contentLabel: Saisissez le contenu à enregistrer...
+  contentRequired: Le contenu est obligatoire
+  sensitive: Sensible
+  detected: "Étiqueté «\u202F$1\u202F»"
+  detectedSensitive: "Étiqueté «\u202F$1\u202F» et marqué comme sensible"
+  tags: Étiquettes
+  reset: Réinitialiser
+  synced: Synchronisé sur vos appareils.
+  kept: Conservé sur cet appareil uniquement.
+  waiting: Sur cet appareil jusqu’à ce que la synchronisation ait de la place.
+  keepOnDevice: Garder sur cet appareil
+  syncIt: Synchroniser
+  syncFull: L’espace de synchronisation est plein. Gardez un autre extrait sur cet appareil pour libérer de la place.
+  syncOff: La synchronisation est désactivée dans ce navigateur.
+  saved: Enregistré le $1
+  edited: Modifié le $1
+
+announce:
+  copied: Copié dans le presse-papiers
+  copyFailed: Impossible de copier dans le presse-papiers
+  saved: Extrait enregistré
+  updated: Extrait mis à jour
+  deleted: Extrait supprimé
+  exported:
+    0: Aucun extrait à exporter
+    1: 1 extrait exporté
+    n: $1 extraits exportés
+
+shortcuts:
+  title: Raccourcis clavier
+  new: Enregistrer un nouvel extrait
+  paste: Enregistrer ce que vous avez copié comme nouvel extrait
+  search: Rechercher des extraits
+  next: Extrait suivant
+  previous: Extrait précédent, ou retour à la recherche
+  copy: Copier l’extrait actif (Enter, ou un clic dessus, fait de même)
+  view: Ouvrir l’extrait actif
+  edit: Modifier l’extrait actif
+  save: Enregistrer l’extrait en cours de saisie
+  help: Afficher ces raccourcis
+  open: Ouvrir Clave depuis n’importe quelle page
+
+pin:
+  title: Saisissez votre code PIN
+  hint: Cet extrait est sensible. Saisissez votre code PIN pour l’afficher, le copier ou le modifier.
+  label: Code PIN
+  unlock: Déverrouiller
+  checking: Vérification...
+  wrong: Code PIN incorrect
+
+settings:
+  title: Paramètres
+  clips: Extraits
+  keepHint: Les extraits que vous n’avez pas modifiés depuis un moment peuvent être supprimés automatiquement. Les extraits épinglés sont toujours conservés.
+  keep: Supprimer les extraits après
+  keepSensitive: Supprimer les extraits sensibles après
+  keepForever: Jamais
+  keepSame: Comme les autres
+  keep1: 1 jour
+  keep7: 1 semaine
+  keep30: 30 jours
+  keep90: 90 jours
+  keep365: 1 an
+  backup: Sauvegarde
+  backupHint: Enregistrez tous vos extraits dans un fichier, pour les conserver ou les transférer vers un autre navigateur.
+  export: Exporter
+  import: Importer
+  importLabel: Importer des extraits, dans un nouvel onglet
+  sync: Synchronisation
+  syncOn: Les extraits sont synchronisés via le compte de votre navigateur, sur vos appareils dotés du même navigateur. Pour les transférer vers un autre navigateur, exportez-les puis importez-les.
+  syncUsage: "$1\u202F% de l’espace de synchronisation utilisé"
+  syncSpace: Espace de synchronisation
+  syncUsed: "$1\u202F% utilisés"
+  syncedCount: "Synchronisés\u202F: $1"
+  deviceCount: "Sur cet appareil uniquement\u202F: $1"
+  theme: Apparence
+  themeHint: Clair, sombre, ou selon le système.
+  themeSystem: Système
+  themeLight: Clair
+  themeDark: Sombre
+  pin: Code PIN
+  pinOn: Les extraits sensibles sont chiffrés avec votre code PIN, qui est demandé avant de les afficher, de les copier ou de les modifier.
+  pinOff: Définissez un code PIN pour verrouiller les extraits sensibles. Ils seront chiffrés avec ce code, qui sera demandé avant de les afficher, de les copier ou de les modifier.
+  currentPin: Code PIN actuel
+  newPin: Nouveau code PIN
+  confirmPin: Confirmer le nouveau code PIN
+  setPin: Définir le PIN
+  changePin: Modifier le PIN
+  removePin: Supprimer le PIN
+  pinSet: Code PIN défini. Les extraits sensibles sont verrouillés.
+  pinChanged: Code PIN modifié.
+  pinRemoved: Code PIN supprimé.
+  pinLength: Utilisez entre $1 et $2 caractères.
+  pinMismatch: Les deux codes PIN ne correspondent pas.
+  forgotPin: "Code PIN oublié\u202F?"
+  resetConfirm: Cliquez à nouveau pour supprimer le code PIN et les extraits sensibles, sur tous les appareils
+
+sync:
+  button: Synchronisation
+  now: Cliquez pour synchroniser maintenant.
+  done: Synchronisé.
+  pending:
+    1: 1 modification en attente de synchronisation.
+    n: $1 modifications en attente de synchronisation.
+  off: La synchronisation est désactivée dans ce navigateur, les extraits restent donc sur cet appareil.
+
+import:
+  title: Importer des extraits
+  hint: Depuis une sauvegarde Clave, ou Swift TODO (chaque tâche devient un extrait, ses hashtags ses étiquettes).
+  pick: Choisissez un fichier de sauvegarde, ou déposez-le ici
+  picked: $1, choisissez un autre fichier, ou déposez-le ici
+  invalid: Ce fichier n’est pas une sauvegarde Clave ou Swift TODO.
+  foundClave:
+    0: Aucun extrait dans cette sauvegarde Clave.
+    1: 1 extrait dans cette sauvegarde Clave.
+    n: $1 extraits dans cette sauvegarde Clave.
+  foundSwiftTodo:
+    0: Aucune tâche dans cette sauvegarde Swift TODO.
+    1: 1 tâche dans cette sauvegarde Swift TODO.
+    n: $1 tâches dans cette sauvegarde Swift TODO.
+  unreadable:
+    1: 1 entrée n’a pas pu être lue.
+    n: $1 entrées n’ont pas pu être lues.
+  how: Comment importer
+  merge: Les ajouter
+  mergeHint: aux extraits existants, en ignorant ceux déjà présents.
+  replace: Remplacer
+  replaceHint: les extraits existants par ceux-ci. Les extraits actuels seront supprimés.
+  go:
+    0: Importer
+    1: Importer 1 extrait
+    n: Importer $1 extraits
+  replaceConfirm: Cliquez à nouveau pour supprimer les extraits actuels et importer
+  added:
+    0: Rien n’a été importé.
+    1: 1 extrait importé.
+    n: $1 extraits importés.
+  skipped:
+    1: 1 y était déjà.
+    n: $1 y étaient déjà.
+  removed:
+    1: 1 extrait supprimé.
+    n: $1 extraits supprimés.
+  back: Ils sont maintenant dans Clave.
+
+tags:
+  placeholder: Nouvelle étiquette...
+  add: Ajouter une étiquette
+  exists: L’étiquette existe déjà
+  remove: "Retirer l’étiquette «\u202F$1\u202F»"

@@ -850,7 +850,8 @@
       align-items: center;
       gap: 2px;
 
-      padding: 4px 4px 4px 12px;
+      padding-block: 4px;
+      padding-inline: 12px 4px;
 
       border-radius: var(--radius-m);
       border: 1px solid var(--card-border);
@@ -858,7 +859,7 @@
       box-shadow: var(--card-shadow), 0 8px 24px 0 var(--shadow-color);
 
       &__count {
-        margin-right: 6px;
+        margin-inline-end: 6px;
         white-space: nowrap;
 
         font-size: 12px;

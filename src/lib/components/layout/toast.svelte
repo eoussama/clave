@@ -66,7 +66,8 @@
     gap: 4px;
 
     max-width: calc(100% - 32px);
-    padding: 6px 6px 6px 14px;
+    padding-block: 6px;
+    padding-inline: 14px 6px;
 
     border-radius: var(--radius-m);
     border: 1px solid var(--card-border);

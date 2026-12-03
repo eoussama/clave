@@ -39,7 +39,7 @@
     onclick={onClick}
   >
     <span class="tag__text">
-      {tag}
+      <bdi>{tag}</bdi>
     </span>
 
     {#if !readonly && !disabled}
@@ -94,7 +94,7 @@
 
       display: flex;
 
-      margin-left: 4px;
+      margin-inline-start: 4px;
     }
 
     &--disabled {

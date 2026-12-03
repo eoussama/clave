@@ -116,7 +116,7 @@
         height: 24px;
 
         position: absolute;
-        right: 6px;
+        inset-inline-end: 6px;
         top: 50%;
 
         transform: translateY(-50%);

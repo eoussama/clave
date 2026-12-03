@@ -8,6 +8,7 @@
   import { ripple } from "../../../actions/ripple";
   import { detectKind } from "../../../clips/detect";
   import { maskContent } from "../../../clips/model";
+  import { isRtl } from "../../../direction";
   import { scrollBehavior } from "../../../motion";
   import { formatAge } from "../../../time";
   import Button from "../../controls/button.svelte";
@@ -85,7 +86,9 @@
     const box = element!.getBoundingClientRect();
     const fromKeyboard = event.clientX === 0 && event.clientY === 0;
 
-    oncontext(clip, fromKeyboard ? box.left + 40 : event.clientX, fromKeyboard ? box.bottom - 8 : event.clientY);
+    const inset = isRtl(element!) ? box.right - 40 : box.left + 40;
+
+    oncontext(clip, fromKeyboard ? inset : event.clientX, fromKeyboard ? box.bottom - 8 : event.clientY);
   }
 
 
@@ -208,11 +211,11 @@
           {/if}
 
           {#if clip.title.length > 0}
-            <span class="clip__title">{clip.title}</span>
+            <span class="clip__title"><bdi>{clip.title}</bdi></span>
           {/if}
 
           {#each clip.tags.slice(0, SHOWN_TAGS) as tag (tag)}
-            <span class="clip__tag">{tag}</span>
+            <span class="clip__tag"><bdi>{tag}</bdi></span>
           {/each}
 
           {#if clip.tags.length > SHOWN_TAGS}
@@ -221,7 +224,7 @@
         </span>
       {/if}
 
-      <span class="clip__content" class:clip__content--hidden={clip.sensitive && !visible} class:clip__content--code={kind === "code"} aria-hidden={clip.sensitive && !visible}>{content}</span>
+      <span class="clip__content" class:clip__content--hidden={clip.sensitive && !visible} class:clip__content--code={kind === "code"} aria-hidden={clip.sensitive && !visible}><bdi>{content}</bdi></span>
 
       {#if clip.sensitive && !visible}
         <span class="sr-only">{i18n.t("item.hiddenContent")}</span>
@@ -476,7 +479,7 @@
     &__age {
       position: absolute;
       top: 50%;
-      right: var(--spacing-padding);
+      inset-inline-end: var(--spacing-padding);
 
       pointer-events: none;
       transform: translateY(-50%);
@@ -493,7 +496,7 @@
       align-items: center;
       gap: var(--spacing-padding);
 
-      padding-right: var(--spacing-padding);
+      padding-inline-end: var(--spacing-padding);
 
       opacity: 0;
 
