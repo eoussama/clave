@@ -2,9 +2,9 @@
   import type { Snippet } from "svelte";
 
   import { quadOut } from "svelte/easing";
-  import { fly } from "svelte/transition";
 
-  import { OVERLAY_LAYER_MS, OVERLAY_STEP_MS } from "../../motion";
+  import { DIALOG_OUT_MS, OVERLAY_LAYER_MS, OVERLAY_STEP_MS } from "../../motion";
+  import { fly } from "../transitions";
 
 
 
@@ -20,14 +20,14 @@
   /**
    * The slide of one background layer.
    *
-   * @param delay How long the layer waits, when blocking.
+   * @param delay How long the layer waits, when blocking. On the way out, it first waits for the dialog to go.
    * @param entering Whether the layer comes in or goes out.
    * @returns The transition parameters.
    */
   function layer(delay: number, entering: boolean): { easing: (t: number) => number; delay: number; duration: number; y: string } {
     return {
       easing: quadOut,
-      delay: block ? delay : 0,
+      delay: block ? delay + (entering ? 0 : DIALOG_OUT_MS) : 0,
       duration: OVERLAY_LAYER_MS,
       y: entering ? "100%" : "-100%",
     };
@@ -41,7 +41,7 @@
     <div class="overlay__background overlay__background--3" in:fly={layer(OVERLAY_STEP_MS * 2, true)} out:fly={layer(0, false)}></div>
   </div>
 
-  <!-- No fade of its own: what shows on top animates itself, once the layers are in (the dialog morphs from what opened it). -->
+  <!-- No fade of its own: what shows on top animates itself, once the layers are in, and is gone before they leave. -->
   <div class="overlay__content">
     {@render children?.()}
   </div>

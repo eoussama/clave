@@ -7,7 +7,6 @@
 
   import { tryCatch } from "@eoussama/core";
   import { untrack } from "svelte";
-  import { fly } from "svelte/transition";
   import { i18n } from "#i18n";
 
   import { detectKind, retag } from "../../../clips/detect";
@@ -19,8 +18,9 @@
   import Input from "../../controls/input.svelte";
   import Tags from "../../controls/tags.svelte";
   import Toggle from "../../controls/toggle.svelte";
-  import { NEW_CLIP_KEY, NO_FLIP } from "../../flip";
+  import { NEW_CLIP_KEY } from "../../flip";
   import Tip from "../../layout/tip.svelte";
+  import { fly } from "../../transitions";
   import Modal from "../modal.svelte";
 
 
@@ -32,7 +32,7 @@
     clip?: TClip | null;
     /** What a new clip starts out holding, such as text just pasted. */
     draft?: string;
-    /** The outgoing half of the crossfade with the clip's row, or the "new clip" action. */
+    /** The outgoing half of the crossfade with the clip's row, or the "new clip" action; without one, the detail fades. */
     send?: TFlip;
     /** The incoming half of the crossfade with the clip's row, or the "new clip" action. */
     receive?: TFlip;
@@ -50,8 +50,8 @@
     mode = $bindable("view"),
     clip = null,
     draft = "",
-    send = NO_FLIP,
-    receive = NO_FLIP,
+    send,
+    receive,
     onsave,
     onclose,
     ondelete,

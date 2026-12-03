@@ -5,17 +5,19 @@
 
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import type { TransitionConfig } from "svelte/transition";
   import type { TFlip } from "../flip";
 
   import { onMount, tick } from "svelte";
-  import { fade } from "svelte/transition";
+  import { cubicIn, cubicOut } from "svelte/easing";
   import { i18n } from "#i18n";
 
+  import { scrollFade } from "../../actions/scroll-fade";
   import { firstField, trapTab } from "../../focus";
-  import { overlayDelay } from "../../motion";
+  import { DIALOG_OUT_MS, OVERLAY_IN_MS } from "../../motion";
   import Button from "../controls/button.svelte";
-  import { FADE_IN, NO_FLIP } from "../flip";
   import Tip from "../layout/tip.svelte";
+  import { fade, fly } from "../transitions";
 
 
 
@@ -30,15 +32,19 @@
     children?: Snippet;
     /** Buttons along the bottom. */
     foot?: Snippet;
-    /** The outgoing half of a crossfade with what opened the modal. */
+    /** The outgoing half of a crossfade with what opened the modal; without one, it fades. */
     send?: TFlip;
-    /** The incoming half of a crossfade with what opened the modal; without one, it fades in. */
+    /** The incoming half of a crossfade with what opened the modal; without one, it fades. */
     receive?: TFlip;
     /** Pairs the modal with what opened it in the crossfade. */
     flipKey?: string;
   };
 
-  const { title, onclose, controls, children, foot, send = NO_FLIP, receive = FADE_IN, flipKey = "" }: TProps = $props();
+  const { title, onclose, controls, children, foot, send, receive, flipKey = "" }: TProps = $props();
+
+  // Without anything to morph from, the dialog fades in rising into place, and out sinking a little.
+  const SHIFT_PX = 12;
+  const IN_MS = 220;
 
   const uid = $props.id();
   const titleId = `modal-title-${uid}`;
@@ -47,22 +53,51 @@
   // It waits for the overlay to slide in, unseen; clicks pass it by until it's there.
   let entering = $state(true);
 
-  // Focus moves into the dialog, on its first field when there is one, and
-  // back to where it was once the dialog closes (if that is still on the page).
+  // Focus moves into the dialog, on its first field when there is one, and back to where it was once
+  // the dialog closes: if that is still on the page, and nothing else took focus meanwhile (the page
+  // may move it on, to a clip just saved).
   onMount(() => {
     const previous = document.activeElement;
+    const element = dialog;
 
     stack.push(uid);
-    void tick().then(() => (dialog === undefined ? undefined : (firstField(dialog) ?? dialog).focus()));
+    void tick().then(() => (element === undefined ? undefined : (firstField(element) ?? element).focus()));
 
     return () => {
+      const current = document.activeElement;
+      const free = current === null || current === document.body || (element?.contains(current) ?? false);
+
       leave();
 
-      if (previous instanceof HTMLElement && previous.isConnected) {
+      if (free && previous instanceof HTMLElement && previous.isConnected) {
         previous.focus();
       }
     };
   });
+
+  /**
+   * Brings the dialog in once its overlay is in: morphing from what opened it, or fading in rising.
+   *
+   * @param node The dialog.
+   * @returns The transition.
+   */
+  function appear(node: Element): TransitionConfig | (() => TransitionConfig) {
+    return receive === undefined
+      ? fly(node, { y: SHIFT_PX, duration: IN_MS, delay: OVERLAY_IN_MS, easing: cubicOut })
+      : receive(node, { key: flipKey, delay: OVERLAY_IN_MS });
+  }
+
+  /**
+   * Takes the dialog away before its overlay: morphing back into what opened it, or fading out sinking.
+   *
+   * @param node The dialog.
+   * @returns The transition.
+   */
+  function disappear(node: Element): TransitionConfig | (() => TransitionConfig) {
+    return send === undefined
+      ? fly(node, { y: SHIFT_PX, duration: DIALOG_OUT_MS, easing: cubicIn })
+      : send(node, { key: flipKey });
+  }
 
   /** Steps off the stack: once the dialog starts closing, keys go to the one beneath. */
   function leave(): void {
@@ -101,6 +136,9 @@
 <svelte:window onkeydown={onKeyDown} />
 
 <div class="modal">
+  <!-- Clicking around the dialog closes it, once it's there; the keyboard has Escape. -->
+  <div class="modal__backdrop" aria-hidden="true" onclick={() => entering || onclose?.()}></div>
+
   <div
     bind:this={dialog}
     class="modal__element"
@@ -111,8 +149,8 @@
     tabindex="-1"
     onoutrostart={leave}
     onintroend={() => (entering = false)}
-    out:send|global={{ key: flipKey }}
-    in:receive|global={{ key: flipKey, delay: overlayDelay() }}
+    in:appear|global
+    out:disappear|global
   >
     <div class="modal__head">
       <h2 class="modal__title" id={titleId}>{title}</h2>
@@ -128,7 +166,7 @@
       </div>
     </div>
 
-    <div class="modal__body">
+    <div class="modal__body" use:scrollFade>
       {@render children?.()}
     </div>
 
@@ -153,23 +191,28 @@
     align-items: center;
     justify-content: center;
 
-    width: 85%;
+    width: 100%;
     height: 100%;
 
-    margin: auto;
-    max-width: 350px;
+    &__backdrop {
+      position: absolute;
+      inset: 0;
+    }
 
     &__element {
       $spacing: 16px;
 
       @include card;
 
+      position: relative;
+
       box-shadow: var(--card-shadow), 0 0 24px 0 var(--shadow-color);
 
       display: flex;
       flex-direction: column;
 
-      width: 100%;
+      width: 85%;
+      max-width: 350px;
       height: auto;
       max-height: calc(100% - 2 * var(--spacing-padding));
 
@@ -214,6 +257,12 @@
         flex-direction: column;
 
         padding: $spacing $spacing 0 $spacing;
+
+        // Where there is more to scroll to, the content fades out at the edge rather than being cut off.
+        --fade-top: 0px;
+        --fade-bottom: 0px;
+
+        mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent);
       }
 
       #{$root}__foot {

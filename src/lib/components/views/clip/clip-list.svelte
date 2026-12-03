@@ -3,10 +3,10 @@
   import type { TFlip } from "../../flip";
 
   import { untrack } from "svelte";
-  import { slide } from "svelte/transition";
   import { i18n } from "#i18n";
 
   import { matchesSearch, searchClips } from "../../../clips/search";
+  import { slide } from "../../transitions";
   import Empty from "../empty.svelte";
   import ClipItem from "./clip-item.svelte";
   import ClipSearch from "./clip-search.svelte";

@@ -8,7 +8,7 @@
   import { i18n } from "#i18n";
 
   import { normalizeContent } from "../../clips/model";
-  import { overlayDelay } from "../../motion";
+  import { OVERLAY_IN_MS } from "../../motion";
   import { isTyping, shortcutFor } from "../../shortcuts";
   import Action from "../controls/action.svelte";
   import { createFlip, NEW_CLIP_KEY } from "../flip";
@@ -96,8 +96,9 @@
   let draft = $state("");
   let highlightId = $state<string | null>(null);
   let highlightTimer: ReturnType<typeof setTimeout> | undefined;
-  // Where focus goes once the detail closes: a clip's row, or the new clip action.
+  // Where focus goes once the detail closes: a clip's row, else what had it before (if still there), else the new clip action.
   let focusTarget: string | null = null;
+  let returnFocus: HTMLElement | null = null;
   let root = $state<HTMLElement>();
   // The answer to an open PIN prompt.
   let pinResolver = $state<((unlocked: boolean) => void) | null>(null);
@@ -135,6 +136,7 @@
   function onView(clip: TClip): void {
     selectedClip = clip;
     focusTarget = clip.id;
+    returnFocus = null;
     modalMode = "view";
     modalVisible = true;
   }
@@ -289,18 +291,22 @@
     draft = content;
     selectedClip = null;
     focusTarget = null;
+    returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     modalMode = "creation";
     modalVisible = true;
   }
 
-  /** Closes the open clip, and puts focus back on its row (or on the new clip action). */
+  /** Closes the open clip, and puts focus back on its row, on what had it before, or on the new clip action. */
   function onClose(): void {
+    const target = focusTarget;
+    const previous = returnFocus;
+
     modalVisible = false;
 
     void tick().then(() => {
-      const row = focusTarget === null ? null : root?.querySelector<HTMLElement>(`[data-clip-id="${focusTarget}"] .clip__open`);
+      const row = target === null ? null : root?.querySelector<HTMLElement>(`[data-clip-id="${target}"] .clip__open`);
 
-      (row ?? root?.querySelector<HTMLElement>(".add__box"))?.focus();
+      (row ?? (previous?.isConnected === true ? previous : null) ?? root?.querySelector<HTMLElement>(".add__box"))?.focus();
     });
   }
 
@@ -346,7 +352,7 @@
 <div class="home" bind:this={root}>
   <div class="home__head">
     {#if !modalVisible}
-      <div class="add-wrapper" out:send={{ key: NEW_CLIP_KEY, delay: overlayDelay() }} in:receive={{ key: NEW_CLIP_KEY }}>
+      <div class="add-wrapper" out:send={{ key: NEW_CLIP_KEY, delay: OVERLAY_IN_MS }} in:receive={{ key: NEW_CLIP_KEY }}>
         <Action icon="add" shine ripple label={i18n.t("action.newClip")} onclick={() => onCreate()} />
       </div>
     {/if}

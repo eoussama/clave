@@ -4,18 +4,18 @@
   import type { TFlip } from "../../flip";
   import type { TIconName } from "../../icons/icons";
 
-  import { fly } from "svelte/transition";
   import { i18n } from "#i18n";
 
   import { ripple } from "../../../actions/ripple";
   import { detectKind } from "../../../clips/detect";
   import { maskContent } from "../../../clips/model";
-  import { overlayDelay, scrollBehavior } from "../../../motion";
+  import { OVERLAY_IN_MS, scrollBehavior } from "../../../motion";
   import { formatAge } from "../../../time";
   import Button from "../../controls/button.svelte";
   import { NO_FLIP } from "../../flip";
   import Icon from "../../icons/icon.svelte";
   import Tip from "../../layout/tip.svelte";
+  import { fly } from "../../transitions";
 
 
 
@@ -117,7 +117,7 @@
   class="clip"
   class:clip--sensitive={clip.sensitive}
   class:clip--highlighted={highlighted}
-  out:send|global={{ key: clip.id, delay: overlayDelay() }}
+  out:send|global={{ key: clip.id, delay: OVERLAY_IN_MS }}
   in:receive|global={{ key: clip.id }}
 >
   <button

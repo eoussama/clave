@@ -51,6 +51,31 @@ test("shows clips saved on another device, and opens one", async ({ seed, openPo
   await expect(popup.getByPlaceholder("Enter the content to save...")).toHaveValue("From another device");
 });
 
+test("closes a dialog on a click around it, but not on one made while it is still coming in", async ({ seed, openPopup }) => {
+  await seed({ sync: { "c:aaaaaaaaaa": record("First", 1) } });
+
+  const popup = await openPopup();
+  const settings = popup.getByRole("dialog", { name: "Settings" });
+
+  // Coming in, unseen yet: a click where it will be leaves it be.
+  await popup.getByRole("button", { name: "Settings" }).click();
+  await popup.mouse.click(190, 260);
+  await expect(settings).toBeVisible();
+  await expect(settings).not.toHaveClass(/entering/);
+
+  // There: a click on the overlay above it closes it, and focus goes back to the button.
+  await popup.mouse.click(190, 8);
+  await expect(settings).toBeHidden();
+  await expect(popup.getByRole("button", { name: "Settings" })).toBeFocused();
+
+  // The clip's detail too, and focus goes back to its row.
+  await clipRows(popup).first().locator(".clip__open").click();
+  await expect(popup.getByRole("dialog", { name: "Clip Detail" })).not.toHaveClass(/entering/);
+  await popup.mouse.click(190, 8);
+  await expect(popup.getByRole("dialog")).toHaveCount(0);
+  await expect(clipRows(popup).first().locator(".clip__open")).toBeFocused();
+});
+
 test("keeps clips once the popup closes", async ({ popup, openPopup }) => {
   await popup.getByRole("button", { name: /save a new clip/i }).click();
   await popup.getByPlaceholder("Enter the content to save...").fill("Kept");

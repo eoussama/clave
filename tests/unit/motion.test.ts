@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { OVERLAY_LAYER_MS, OVERLAY_STEP_MS, overlayDelay, prefersReducedMotion, scrollBehavior } from "~/lib/motion";
+import { OVERLAY_IN_MS, OVERLAY_LAYER_MS, OVERLAY_STEP_MS, prefersReducedMotion, scrollBehavior } from "~/lib/motion";
 
 
 
@@ -26,11 +26,9 @@ describe("reduced motion", () => {
   });
 
   it("holds dialogs back until their overlay has slid in, layer after layer", () => {
-    stubMotion(false);
-
     expect(OVERLAY_LAYER_MS).toBe(280);
     expect(OVERLAY_STEP_MS).toBe(50);
-    expect(overlayDelay()).toBe(380);
+    expect(OVERLAY_IN_MS).toBe(380);
   });
 
   it("jumps when reduced motion is asked for", () => {
@@ -38,7 +36,6 @@ describe("reduced motion", () => {
 
     expect(prefersReducedMotion()).toBe(true);
     expect(scrollBehavior()).toBe("auto");
-    expect(overlayDelay()).toBe(0);
   });
 
   it("scrolls smoothly where media queries can't be asked", () => {

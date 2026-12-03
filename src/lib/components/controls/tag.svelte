@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { fly } from "svelte/transition";
   import { i18n } from "#i18n";
 
   import { ripple } from "../../actions/ripple";
   import Icon from "../icons/icon.svelte";
   import Tip from "../layout/tip.svelte";
+  import { fly } from "../transitions";
 
 
 

@@ -2,7 +2,7 @@
   import type { Snippet } from "svelte";
   import type { TTipPosition } from "../types";
 
-  import { fly } from "svelte/transition";
+  import { fly } from "../transitions";
 
 
 

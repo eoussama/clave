@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from "vitest";
 
-import { createFlip, FADE_IN, FLIP_MS, NEW_CLIP_KEY, NO_FLIP } from "~/lib/components/flip";
+import { createFlip, FLIP_MS, NEW_CLIP_KEY, NO_FLIP } from "~/lib/components/flip";
 
 
 
@@ -26,14 +26,6 @@ describe("flip", () => {
 
     expect(receive(document.createElement("div"), { key: "in", delay: 380 })().delay).toBe(380);
     expect(send(document.createElement("div"), { key: "out", delay: 380 })().delay).toBe(0);
-  });
-
-  it("fades a dialog in after its delay when nothing opened it to morph from", () => {
-    const config = FADE_IN(document.createElement("div"), { key: "", delay: 380 })();
-
-    expect(config.delay).toBe(380);
-    expect(config.duration).toBe(150);
-    expect(config.css?.(0.25, 0.75)).toBe("opacity: 0.25");
   });
 
   it("morphs between a sent element and the one that receives it, quickly", () => {

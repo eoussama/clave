@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { TInputType } from "../types";
 
-  import { fly } from "svelte/transition";
+  import { fly } from "../transitions";
 
 
 

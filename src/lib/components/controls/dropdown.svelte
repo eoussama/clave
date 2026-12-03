@@ -1,8 +1,8 @@
 <script lang="ts">
   import type { TOption } from "../types";
 
-  import { fly } from "svelte/transition";
 
+  import { fly } from "../transitions";
   import Input from "./input.svelte";
 
 

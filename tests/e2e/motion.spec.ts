@@ -21,7 +21,24 @@ test("still opens and closes a clip, and hands focus back, with reduced motion",
 
   const row = clipRows(popup).filter({ hasText: "First" }).locator(".clip__open");
 
+  // What opening the popup started, before reduced motion was asked for, is left out.
+  await popup.evaluate(() => {
+    (window as unknown as { started: Set<Animation> }).started = new Set(document.getAnimations());
+  });
   await row.click();
+
+  // Nothing the click starts waits or runs for more than an instant, Svelte's transitions (Web Animations) included.
+  const longest = await popup.evaluate(() => {
+    const { started } = window as unknown as { started: Set<Animation> };
+
+    return Math.max(0, ...document.getAnimations().filter(animation => !started.has(animation)).map((animation) => {
+      const timing = animation.effect?.getTiming();
+
+      return Number(timing?.duration ?? 0) + Number(timing?.delay ?? 0);
+    }));
+  });
+
+  expect(longest).toBeLessThan(1);
   await expect(popup.getByRole("dialog", { name: "Clip Detail" })).toBeVisible();
   await popup.keyboard.press("Escape");
   await expect(popup.getByRole("dialog")).toHaveCount(0);

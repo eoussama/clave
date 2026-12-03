@@ -1,8 +1,9 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
 
-  import { fade, fly } from "svelte/transition";
   import { i18n } from "#i18n";
+
+  import { fade, fly } from "../transitions";
 
 
 

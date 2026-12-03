@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { fly } from "svelte/transition";
   import { i18n } from "#i18n";
 
   import { CLIP_LIMITS } from "../../clips/limits";
   import { normalizeTag } from "../../clips/model";
   import Tip from "../layout/tip.svelte";
+  import { fly } from "../transitions";
   import Button from "./button.svelte";
   import Input from "./input.svelte";
   import Tag from "./tag.svelte";
