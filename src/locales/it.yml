@@ -42,6 +42,8 @@ list:
   noMatch: Nessuna clip corrisponde alla tua ricerca.
   deleted: Clip eliminata
   deletedMany: $1 clip eliminate
+  saved: Clip salvata
+  savedSensitive: Salvata come clip sensibile
   pinned: Fissata in alto
   unpinned: Non più fissata
   picked: "Selezionate: $1"
@@ -140,6 +142,7 @@ shortcuts:
   title: Scorciatoie da tastiera
   new: Salva una nuova clip
   paste: Salva ciò che hai copiato come nuova clip
+  pasteNow: Salva subito ciò che hai copiato, senza la finestra
   search: Cerca tra le clip
   next: Clip successiva
   previous: Clip precedente o torna alla ricerca

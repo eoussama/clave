@@ -1,3 +1,5 @@
+import type { TClipFields } from "./model";
+
 import { isSnippet } from "../snippets";
 
 
@@ -122,4 +124,18 @@ export function retag(tags: ReadonlyArray<string>, previous: TClipKind | null, n
   const kept = tags.filter(tag => tag !== previous);
 
   return next === null || kept.includes(next) ? kept : [...kept, next];
+}
+
+/**
+ * What a new clip holding some text starts out with, as the new clip dialog
+ * fills it in: no title, the tag of what it holds, and sensitive when that's
+ * a password.
+ *
+ * @param content The text.
+ * @returns The clip's fields.
+ */
+export function newClipFields(content: string): TClipFields {
+  const kind = detectKind(content);
+
+  return { title: "", content, tags: kind === null ? [] : [kind], sensitive: kind === "password" };
 }

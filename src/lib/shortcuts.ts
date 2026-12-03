@@ -1,6 +1,6 @@
 /** What a shortcut does in the popup. */
 /** `move` and `menu` are only listed in the help: the list and the browser handle those keys themselves. */
-export type TShortcut = "new" | "paste" | "search" | "next" | "previous" | "copy" | "view" | "edit" | "move" | "menu" | "save" | "help";
+export type TShortcut = "new" | "paste" | "pasteNow" | "search" | "next" | "previous" | "copy" | "view" | "edit" | "move" | "menu" | "save" | "help";
 
 /** Where the key was pressed. */
 export type TShortcutContext = {
@@ -17,6 +17,8 @@ export const SHORTCUTS: ReadonlyArray<{ keys: ReadonlyArray<string>; action: TSh
   { keys: ["N"], action: "new" },
   // Taken from the paste itself rather than the key press, so the clipboard is read without a permission.
   { keys: ["Ctrl", "V"], action: "paste" },
+  // The same, saved right away as the new clip dialog would fill it in, with no dialog.
+  { keys: ["Ctrl", "Shift", "V"], action: "pasteNow" },
   { keys: ["/"], action: "search" },
   { keys: ["↓"], action: "next" },
   { keys: ["↑"], action: "previous" },
@@ -83,6 +85,18 @@ export function shortcutFor(event: TKey, context: TShortcutContext): TShortcut |
     default:
       return null;
   }
+}
+
+/**
+ * Tells whether a key press is Ctrl+Shift+V (⌘+Shift+V on a Mac), whose
+ * paste saves a clip right away. The paste itself can't tell, so the key
+ * press before it does.
+ *
+ * @param event The key press.
+ * @returns Whether it is.
+ */
+export function isPasteNow(event: TKey): boolean {
+  return (event.ctrlKey || event.metaKey) && event.shiftKey && !event.altKey && event.key.toLowerCase() === "v";
 }
 
 /**

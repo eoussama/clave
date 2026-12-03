@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from "vitest";
 
-import { isTyping, shortcutFor, SHORTCUTS } from "~/lib/shortcuts";
+import { isPasteNow, isTyping, shortcutFor, SHORTCUTS } from "~/lib/shortcuts";
 
 
 
@@ -53,10 +53,20 @@ describe("shortcuts", () => {
     expect(shortcutFor(key("Enter"), DIALOG)).toBeNull();
   });
 
+  it("tells Ctrl+Shift+V, which saves its paste right away, from other pastes", () => {
+    expect(isPasteNow(key("V", { ctrlKey: true, shiftKey: true }))).toBe(true);
+    expect(isPasteNow(key("v", { metaKey: true, shiftKey: true }))).toBe(true);
+    expect(isPasteNow(key("v", { ctrlKey: true }))).toBe(false);
+    expect(isPasteNow(key("V", { shiftKey: true }))).toBe(false);
+    expect(isPasteNow(key("V", { ctrlKey: true, shiftKey: true, altKey: true }))).toBe(false);
+    expect(isPasteNow(key("C", { ctrlKey: true, shiftKey: true }))).toBe(false);
+  });
+
   it("lists every shortcut for the help", () => {
     expect(SHORTCUTS).toEqual([
       { keys: ["N"], action: "new" },
       { keys: ["Ctrl", "V"], action: "paste" },
+      { keys: ["Ctrl", "Shift", "V"], action: "pasteNow" },
       { keys: ["/"], action: "search" },
       { keys: ["↓"], action: "next" },
       { keys: ["↑"], action: "previous" },

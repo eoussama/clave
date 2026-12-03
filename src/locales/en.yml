@@ -42,6 +42,8 @@ list:
   noMatch: No clips match your search.
   deleted: Clip deleted
   deletedMany: $1 clips deleted
+  saved: Clip saved
+  savedSensitive: Saved as a sensitive clip
   pinned: Pinned to the top
   unpinned: Unpinned
   picked: $1 picked
@@ -140,6 +142,7 @@ shortcuts:
   title: Keyboard shortcuts
   new: Save a new clip
   paste: Save what you copied as a new clip
+  pasteNow: Save what you copied right away, without the dialog
   search: Search clips
   next: Next clip
   previous: Previous clip, or back to the search

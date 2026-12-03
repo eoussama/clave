@@ -2,7 +2,7 @@ import type { TClipFields } from "./clips/model";
 
 import { tryCatch } from "@eoussama/core";
 
-import { detectKind } from "./clips/detect";
+import { newClipFields } from "./clips/detect";
 import { normalizeContent } from "./clips/model";
 
 
@@ -113,9 +113,7 @@ export function menuClip(text: string | undefined, sensitive = false): TClipFiel
     return null;
   }
 
-  const kind = detectKind(content);
-
-  return { title: "", content, tags: kind === null ? [] : [kind], sensitive };
+  return { ...newClipFields(content), sensitive };
 }
 
 /**

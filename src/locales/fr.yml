@@ -42,6 +42,8 @@ list:
   noMatch: Aucun extrait ne correspond à votre recherche.
   deleted: Extrait supprimé
   deletedMany: $1 extraits supprimés
+  saved: Extrait enregistré
+  savedSensitive: Enregistré comme extrait sensible
   pinned: Épinglé en haut
   unpinned: Désépinglé
   picked: "Sélection\u202F: $1"
@@ -140,6 +142,7 @@ shortcuts:
   title: Raccourcis clavier
   new: Enregistrer un nouvel extrait
   paste: Enregistrer ce que vous avez copié comme nouvel extrait
+  pasteNow: Enregistrer aussitôt ce que vous avez copié, sans passer par la fenêtre
   search: Rechercher des extraits
   next: Extrait suivant
   previous: Extrait précédent, ou retour à la recherche

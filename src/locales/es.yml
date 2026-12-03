@@ -42,6 +42,8 @@ list:
   noMatch: Ningún clip coincide con tu búsqueda.
   deleted: Clip eliminado
   deletedMany: $1 clips eliminados
+  saved: Clip guardado
+  savedSensitive: Guardado como clip sensible
   pinned: Fijado arriba
   unpinned: Desfijado
   picked: "Selección: $1"
@@ -140,6 +142,7 @@ shortcuts:
   title: Atajos de teclado
   new: Guardar un clip nuevo
   paste: Guardar lo que copiaste como un clip nuevo
+  pasteNow: Guardar al instante lo que copiaste, sin el diálogo
   search: Buscar clips
   next: Clip siguiente
   previous: Clip anterior, o volver a la búsqueda

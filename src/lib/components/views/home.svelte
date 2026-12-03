@@ -8,12 +8,14 @@
   import type { TMorphFrom } from "../morph";
   import type { TInteraction } from "../types";
 
+  import { tryCatch } from "@eoussama/core";
   import { tick } from "svelte";
   import { i18n } from "#i18n";
 
+  import { newClipFields } from "../../clips/detect";
   import { normalizeContent } from "../../clips/model";
   import { transform, TRANSFORMS, transformsFor } from "../../clips/transforms";
-  import { isTyping, shortcutFor } from "../../shortcuts";
+  import { isPasteNow, isTyping, shortcutFor } from "../../shortcuts";
   import { fillSnippet, isSnippet, snippetFields } from "../../snippets";
   import Action from "../controls/action.svelte";
   import Button from "../controls/button.svelte";
@@ -145,6 +147,8 @@
   let selected = $state<Set<string>>(new Set());
   // What the list is searched for.
   let search = $state("");
+  // Ctrl+Shift+V was pressed: its paste saves a clip right away, with no dialog.
+  let pasteNow = false;
   // The request from the address bar, once acted on.
   let answered: TOmniboxRequest | null = null;
 
@@ -531,6 +535,9 @@
    * @param event The key press.
    */
   function onKeyDown(event: KeyboardEvent): void {
+    // The paste, if any, comes before the key is let go.
+    pasteNow = isPasteNow(event);
+
     // Picking clips: Escape stops.
     if (selecting && event.key === "Escape" && !dialogOpen) {
       event.preventDefault();
@@ -624,12 +631,17 @@
 
   /**
    * Saves what was pasted as a new clip, when pasted outside a text field
-   * with no dialog open. The text comes from the paste itself, so the
-   * clipboard is never read otherwise.
+   * with no dialog open: in a new clip to fill in, or, with Ctrl+Shift+V, at
+   * once. The text comes from the paste itself, so the clipboard is never read
+   * otherwise.
    *
    * @param event The paste.
    */
   function onPaste(event: ClipboardEvent): void {
+    const now = pasteNow;
+
+    pasteNow = false;
+
     if (dialogOpen || menuIsOpen() || isTyping(document.activeElement)) {
       return;
     }
@@ -641,7 +653,48 @@
     }
 
     event.preventDefault();
-    onCreate(content);
+
+    if (now) {
+      void savePasted(content);
+    }
+    else {
+      onCreate(content);
+    }
+  }
+
+  /**
+   * Saves pasted text as a new clip at once, filled in as the new clip dialog
+   * would, and offers to take it back.
+   *
+   * @param content The text.
+   * @returns Once saved.
+   */
+  async function savePasted(content: string): Promise<void> {
+    const fields = newClipFields(content);
+    const [failure, clip] = await tryCatch(async () => oncreate(fields));
+
+    if (failure !== null) {
+      say(i18n.t("common.failed"));
+
+      return;
+    }
+
+    flash(clip.id);
+    say(i18n.t(fields.sensitive ? "list.savedSensitive" : "list.saved"), () => {
+      toast = null;
+      void ondelete([clip.id]);
+    });
+  }
+
+  /**
+   * Brings a clip just saved into view, and flashes it.
+   *
+   * @param id The clip ID.
+   */
+  function flash(id: string): void {
+    clearTimeout(highlightTimer);
+    highlightId = id;
+    highlightTimer = setTimeout(() => (highlightId = null), HIGHLIGHT_MS);
   }
 
   /**
@@ -705,14 +758,12 @@
 
     const clip = await oncreate(fields);
 
-    clearTimeout(highlightTimer);
-    highlightId = clip.id;
     focusTarget = clip.id;
-    highlightTimer = setTimeout(() => (highlightId = null), HIGHLIGHT_MS);
+    flash(clip.id);
   }
 </script>
 
-<svelte:window onkeydown={onKeyDown} onpaste={onPaste} />
+<svelte:window onkeydown={onKeyDown} onkeyup={() => (pasteNow = false)} onpaste={onPaste} />
 
 <div class="home" bind:this={root}>
   <div class="home__head">

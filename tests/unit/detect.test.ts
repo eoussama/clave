@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { detectKind, retag } from "~/lib/clips/detect";
+import { detectKind, newClipFields, retag } from "~/lib/clips/detect";
 
 
 
@@ -95,5 +95,16 @@ describe("retagging", () => {
 
   it("leaves tags written by hand alone", () => {
     expect(retag(["work"], null, null)).toEqual(["work"]);
+  });
+});
+
+describe("a new clip's fields", () => {
+  it("start with no title and the tag of what the text holds", () => {
+    expect(newClipFields("someone@example.com")).toEqual({ title: "", content: "someone@example.com", tags: ["email"], sensitive: false });
+    expect(newClipFields("Groceries: milk, eggs")).toEqual({ title: "", content: "Groceries: milk, eggs", tags: [], sensitive: false });
+  });
+
+  it("are sensitive when the text is a password, as the new clip dialog makes them", () => {
+    expect(newClipFields("Tr0ub4dor&3")).toEqual({ title: "", content: "Tr0ub4dor&3", tags: ["password"], sensitive: true });
   });
 });

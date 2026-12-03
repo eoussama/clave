@@ -319,6 +319,34 @@ test("saves what's pasted in the popup as a new clip, tagged with what it holds"
   await expect(clipRows(popup).first()).toContainText("someone@example.com");
 });
 
+test("saves what's pasted with Ctrl+Shift+V right away, as the dialog would, and takes it back on Undo", async ({ context, popup }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await popup.evaluate(async () => navigator.clipboard.writeText("someone@example.com"));
+  await popup.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await popup.keyboard.press("ControlOrMeta+Shift+V");
+
+  await expect(clipRows(popup)).toHaveCount(1);
+  await expect(clipRows(popup).first()).toContainText("someone@example.com");
+  await expect(clipRows(popup).first()).toContainText("email");
+  await expect(popup.getByRole("dialog")).toHaveCount(0);
+  await expect(popup.locator(".toast")).toContainText("Clip saved");
+
+  await popup.locator(".toast").getByRole("button", { name: "Undo" }).click();
+  await expect(clipRows(popup)).toHaveCount(0);
+
+  // A password is saved sensitive, as the dialog would have it, and says so.
+  await popup.evaluate(async () => navigator.clipboard.writeText("Tr0ub4dor&3"));
+  await popup.keyboard.press("ControlOrMeta+Shift+V");
+  await expect(popup.locator(".toast")).toContainText("Saved as a sensitive clip");
+  await expect(clipRows(popup).first()).not.toContainText("Tr0ub4dor&3");
+
+  // A plain Ctrl+V after it still opens the dialog.
+  await popup.evaluate(async () => navigator.clipboard.writeText("Hello"));
+  await popup.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await popup.keyboard.press("ControlOrMeta+V");
+  await expect(popup.getByRole("dialog", { name: "Create Clip" })).toBeVisible();
+});
+
 test("leaves a paste into the search alone", async ({ context, seed, openPopup }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await seed({ sync: { "c:aaaaaaaaaa": record("Groceries: milk, eggs", 1) } });
