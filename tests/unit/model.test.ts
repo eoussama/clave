@@ -61,9 +61,23 @@ describe("records", () => {
       location: "device",
       keepOnDevice: true,
       pending: false,
+      pinned: false,
+      order: null,
+      usedAt: null,
+      uses: 0,
       extra: { z: true },
     });
-    expect(decodeClip("id", { b: "Body", t: "T", g: ["A"], s: 1, c: 1, u: 2, k: 1 }, "sync", true)).toMatchObject({ title: "T", tags: ["a"], sensitive: true, keepOnDevice: false, pending: true });
+    expect(decodeClip("id", { b: "Body", t: "T", g: ["A"], s: 1, c: 1, u: 2, k: 1, p: 1, o: -3.5 }, "sync", true, { at: 7, count: 2 })).toMatchObject({
+      title: "T",
+      tags: ["a"],
+      sensitive: true,
+      keepOnDevice: false,
+      pending: true,
+      pinned: true,
+      order: -3.5,
+      usedAt: 7,
+      uses: 2,
+    });
   });
 
   it("tells records from anything else", () => {

@@ -22,6 +22,10 @@ export function makeClip(overrides: Partial<TClip> = {}): TClip {
     location: "sync",
     keepOnDevice: false,
     pending: false,
+    pinned: false,
+    order: null,
+    usedAt: null,
+    uses: 0,
     extra: {},
     ...overrides,
   };

@@ -20,12 +20,12 @@ const clave = (clips: Array<unknown>): string => JSON.stringify({ app: "clave", 
 
 describe("reading backups", () => {
   it("reads back a Clave backup as it was written", () => {
-    const original = { ...fields("Body", { title: "Title", tags: ["work"], sensitive: true }), id: "abc", createdAt: 5, updatedAt: 9, location: "sync" as const, keepOnDevice: true, pending: false, extra: {} };
+    const original = { ...fields("Body", { title: "Title", tags: ["work"], sensitive: true }), id: "abc", createdAt: 5, updatedAt: 9, location: "sync" as const, keepOnDevice: true, pending: false, pinned: false, order: null, usedAt: null, uses: 0, extra: {} };
     const preview = parseBackup(JSON.stringify(toBackup([original], { theme: "dark" }, new Date())));
 
     expect(preview).toEqual({
       source: "clave",
-      clips: [{ id: "abc", title: "Title", content: "Body", tags: ["work"], sensitive: true, createdAt: 5, updatedAt: 9, keepOnDevice: true }],
+      clips: [{ id: "abc", title: "Title", content: "Body", tags: ["work"], sensitive: true, createdAt: 5, updatedAt: 9, keepOnDevice: true, pinned: false, order: null }],
       skipped: 0,
     });
   });
@@ -36,7 +36,7 @@ describe("reading backups", () => {
       version: 1,
       todos: [
         { id: "todo1", text: "Call Sam #work #urgent", hidden: false, createdAt: 3, updatedAt: 4 },
-        { id: "todo2", text: "PIN is 1234", hidden: true, createdAt: 1, updatedAt: 1, keepOnDevice: true },
+        { id: "todo2", text: "PIN is 1234", hidden: true, createdAt: 1, updatedAt: 1, keepOnDevice: true, pinned: false, order: null },
         { id: "todo3", text: "  " },
       ],
     }), 99);
@@ -44,8 +44,8 @@ describe("reading backups", () => {
     expect(preview.source).toBe("swift-todo");
     expect(preview.skipped).toBe(1);
     expect(preview.clips).toEqual([
-      { id: "todo1", title: "", content: "Call Sam #work #urgent", tags: ["work", "urgent"], sensitive: false, createdAt: 3, updatedAt: 4, keepOnDevice: false },
-      { id: "todo2", title: "", content: "PIN is 1234", tags: [], sensitive: true, createdAt: 1, updatedAt: 1, keepOnDevice: true },
+      { id: "todo1", title: "", content: "Call Sam #work #urgent", tags: ["work", "urgent"], sensitive: false, createdAt: 3, updatedAt: 4, keepOnDevice: false, pinned: false, order: null },
+      { id: "todo2", title: "", content: "PIN is 1234", tags: [], sensitive: true, createdAt: 1, updatedAt: 1, keepOnDevice: true, pinned: false, order: null },
     ]);
   });
 
@@ -61,20 +61,30 @@ describe("reading backups", () => {
 
     expect(preview.skipped).toBe(4);
     expect(preview.clips).toEqual([
-      { id: "ok", title: "A\\n title", content: "Fine", tags: ["b"], sensitive: false, createdAt: 10, updatedAt: 10, keepOnDevice: false },
-      { id: "", title: "", content: "Gets a new ID later", tags: [], sensitive: false, createdAt: 77, updatedAt: 77, keepOnDevice: false },
+      { id: "ok", title: "A\\n title", content: "Fine", tags: ["b"], sensitive: false, createdAt: 10, updatedAt: 10, keepOnDevice: false, pinned: false, order: null },
+      { id: "", title: "", content: "Gets a new ID later", tags: [], sensitive: false, createdAt: 77, updatedAt: 77, keepOnDevice: false, pinned: false, order: null },
     ]);
   });
 
   it("fills in what an entry leaves out, in both formats", () => {
     const fromClave = parseBackup(clave([{ id: "lean", content: "Only content" }]), 5);
 
-    expect(fromClave.clips).toEqual([{ id: "lean", title: "", content: "Only content", tags: [], sensitive: false, createdAt: 5, updatedAt: 5, keepOnDevice: false }]);
+    expect(fromClave.clips).toEqual([{ id: "lean", title: "", content: "Only content", tags: [], sensitive: false, createdAt: 5, updatedAt: 5, keepOnDevice: false, pinned: false, order: null }]);
 
     const fromSwiftTodo = parseBackup(JSON.stringify({ app: "swift-todo", version: 1, todos: [{ id: "Not valid", text: "Kept" }, null, { text: 3 }] }), 5);
 
-    expect(fromSwiftTodo.clips).toEqual([{ id: "", title: "", content: "Kept", tags: [], sensitive: false, createdAt: 5, updatedAt: 5, keepOnDevice: false }]);
+    expect(fromSwiftTodo.clips).toEqual([{ id: "", title: "", content: "Kept", tags: [], sensitive: false, createdAt: 5, updatedAt: 5, keepOnDevice: false, pinned: false, order: null }]);
     expect(fromSwiftTodo.skipped).toBe(2);
+  });
+
+  it("reads whether a clip was pinned and where it was moved, and nothing malformed", () => {
+    const { clips } = parseBackup(clave([
+      { id: "kept", content: "Pinned", pinned: true, order: -2.5 },
+      { id: "odd", content: "Odd", pinned: "yes", order: Number.NaN },
+      { id: "text", content: "Text order", order: "3" },
+    ]));
+
+    expect(clips.map(({ pinned, order }) => ({ pinned, order }))).toEqual([{ pinned: true, order: -2.5 }, { pinned: false, order: null }, { pinned: false, order: null }]);
   });
 
   it("never lets an edit time come before the save time", () => {
@@ -106,9 +116,9 @@ describe("importing", () => {
     const device = createDevice();
     const kept = await device.repository.add(fields("Here"));
     const result = await device.repository.importClips([
-      { ...fields("Same ID"), id: kept.id, createdAt: 1, updatedAt: 1, keepOnDevice: false },
-      { ...fields("New"), id: "newone", createdAt: 2, updatedAt: 2, keepOnDevice: false },
-      { ...fields("No ID"), id: "", createdAt: 3, updatedAt: 3, keepOnDevice: false },
+      { ...fields("Same ID"), id: kept.id, createdAt: 1, updatedAt: 1, keepOnDevice: false, pinned: false, order: null },
+      { ...fields("New"), id: "newone", createdAt: 2, updatedAt: 2, keepOnDevice: false, pinned: false, order: null },
+      { ...fields("No ID"), id: "", createdAt: 3, updatedAt: 3, keepOnDevice: false, pinned: false, order: null },
     ], "merge");
 
     expect(result).toEqual({ added: 2, skipped: 1, removed: 0 });
@@ -122,9 +132,9 @@ describe("importing", () => {
     await device.repository.flush();
 
     const result = await device.repository.importClips([
-      { ...fields("Takes the old ID"), id: old.id, createdAt: 1, updatedAt: 1, keepOnDevice: false },
-      { ...fields("Twice"), id: "twice", createdAt: 2, updatedAt: 2, keepOnDevice: false },
-      { ...fields("Twice again"), id: "twice", createdAt: 3, updatedAt: 3, keepOnDevice: false },
+      { ...fields("Takes the old ID"), id: old.id, createdAt: 1, updatedAt: 1, keepOnDevice: false, pinned: false, order: null },
+      { ...fields("Twice"), id: "twice", createdAt: 2, updatedAt: 2, keepOnDevice: false, pinned: false, order: null },
+      { ...fields("Twice again"), id: "twice", createdAt: 3, updatedAt: 3, keepOnDevice: false, pinned: false, order: null },
     ], "replace");
 
     expect(result).toEqual({ added: 3, skipped: 0, removed: 1 });
@@ -143,9 +153,9 @@ describe("importing", () => {
     const device = createDevice();
 
     await device.repository.importClips([
-      { ...fields("Kept"), id: "kept", createdAt: 1, updatedAt: 1, keepOnDevice: true },
-      { ...fields("x".repeat(9_000)), id: "large", createdAt: 2, updatedAt: 2, keepOnDevice: false },
-      { ...fields("Small"), id: "small", createdAt: 3, updatedAt: 3, keepOnDevice: false },
+      { ...fields("Kept"), id: "kept", createdAt: 1, updatedAt: 1, keepOnDevice: true, pinned: false, order: null },
+      { ...fields("x".repeat(9_000)), id: "large", createdAt: 2, updatedAt: 2, keepOnDevice: false, pinned: false, order: null },
+      { ...fields("Small"), id: "small", createdAt: 3, updatedAt: 3, keepOnDevice: false, pinned: false, order: null },
     ], "merge");
 
     const { clips } = await device.repository.load();
@@ -154,7 +164,7 @@ describe("importing", () => {
 
     const local = createDevice({ noSync: true });
 
-    await local.repository.importClips([{ ...fields("Local"), id: "a", createdAt: 1, updatedAt: 1, keepOnDevice: false }], "merge");
+    await local.repository.importClips([{ ...fields("Local"), id: "a", createdAt: 1, updatedAt: 1, keepOnDevice: false, pinned: false, order: null }], "merge");
     expect((await local.repository.load()).clips[0]!.location).toBe("device");
   });
 
@@ -163,7 +173,7 @@ describe("importing", () => {
     const store = new ClipStore(device.repository);
 
     await store.start();
-    expect(await device.repository.importClips([{ ...fields("Imported"), id: "a", createdAt: 1, updatedAt: 1, keepOnDevice: false }], "merge")).toEqual({ added: 1, skipped: 0, removed: 0 });
+    expect(await device.repository.importClips([{ ...fields("Imported"), id: "a", createdAt: 1, updatedAt: 1, keepOnDevice: false, pinned: false, order: null }], "merge")).toEqual({ added: 1, skipped: 0, removed: 0 });
     await vi.runAllTimersAsync();
     expect(store.clips.map(item => item.content)).toEqual(["Imported"]);
   });

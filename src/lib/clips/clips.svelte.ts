@@ -1,7 +1,7 @@
 import type { TSessionArea } from "../unlock";
 import type { TClip, TClipFields } from "./model";
 import type { TClipPatch, TClipRepository, TStorageStatus } from "./repository";
-import type { TSettings, TTheme } from "./settings";
+import type { TSettings, TSort, TTheme } from "./settings";
 
 import { toError, tryCatch } from "@eoussama/core";
 
@@ -165,6 +165,76 @@ export class ClipStore {
     await this.refresh();
 
     return removed;
+  }
+
+  /**
+   * Deletes several clips at once.
+   *
+   * @param ids The clip IDs.
+   * @returns The clips removed, to put back with {@link restore}.
+   */
+  async removeMany(ids: ReadonlyArray<string>): Promise<Array<TClip>> {
+    const removed = await this.repository.removeMany(ids);
+
+    await this.refresh();
+
+    return removed;
+  }
+
+  /**
+   * Puts deleted clips back as they were: an undo.
+   *
+   * @param clips The clips removed.
+   * @returns Once back.
+   */
+  async restore(clips: ReadonlyArray<TClip>): Promise<void> {
+    await this.repository.restore(clips);
+    await this.refresh();
+  }
+
+  /**
+   * Moves clips in the user's own order.
+   *
+   * @param orders The new place of each, by ID.
+   * @returns Once saved.
+   */
+  async reorder(orders: ReadonlyMap<string, number>): Promise<void> {
+    await this.repository.reorder(orders);
+    await this.refresh();
+  }
+
+  /**
+   * Notes that a clip was copied or pasted, for the orders by use.
+   *
+   * @param id The clip ID.
+   * @returns Once noted.
+   */
+  async markUsed(id: string): Promise<void> {
+    await this.repository.markUsed(id);
+    await this.refresh();
+  }
+
+  /**
+   * Picks how the list is ordered, on every device.
+   *
+   * @param sort The order.
+   * @returns Once saved.
+   */
+  async setSort(sort: TSort): Promise<void> {
+    await this.repository.saveSettings({ sort });
+    await this.refresh();
+  }
+
+  /**
+   * Picks how long clips are kept, on every device; pinned clips always are.
+   *
+   * @param days Days for clips, or `null` to keep them.
+   * @param sensitiveDays Days for sensitive clips, or `null` to keep them as long as the others.
+   * @returns Once saved.
+   */
+  async setExpiry(days: number | null, sensitiveDays: number | null): Promise<void> {
+    await this.repository.saveSettings({ expireDays: days, expireSensitiveDays: sensitiveDays });
+    await this.refresh();
   }
 
   /**

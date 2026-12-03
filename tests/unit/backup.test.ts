@@ -20,6 +20,10 @@ const clip = {
   location: "device" as const,
   keepOnDevice: true,
   pending: false,
+  pinned: true,
+  order: 4.5,
+  usedAt: null,
+  uses: 0,
   extra: { z: 1 },
 };
 
@@ -31,10 +35,11 @@ describe("backup", () => {
       app: BACKUP_APP,
       version: 1,
       exportedAt: "2026-12-02T00:00:00.000Z",
-      clips: [{ id: "abc", title: "Title", content: "Body", tags: ["work"], sensitive: true, createdAt: 1, updatedAt: 2, keepOnDevice: true }],
+      clips: [{ id: "abc", title: "Title", content: "Body", tags: ["work"], sensitive: true, createdAt: 1, updatedAt: 2, keepOnDevice: true, pinned: true, order: 4.5 }],
       settings: { theme: "dark" },
     });
-    expect(JSON.stringify(backup)).not.toContain("pin");
+    // No PIN, nor any of its hash: "pinned" is a clip's own field.
+    expect(JSON.stringify(backup)).not.toMatch(/"pin"|salt|hash/u);
   });
 
   it("names the file after the local day", () => {

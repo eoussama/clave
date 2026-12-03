@@ -32,6 +32,14 @@ export type TClip = TClipFields & {
   keepOnDevice: boolean;
   /** True while the change is waiting to be written to sync. */
   pending: boolean;
+  /** Kept at the top of the list, whatever the order. */
+  pinned: boolean;
+  /** Where the clip sits in the user's own order; `null` until moved (it then sits by when it was saved). */
+  order: number | null;
+  /** When it was last copied or pasted on this device, if ever. */
+  usedAt: number | null;
+  /** How many times it was copied or pasted on this device. */
+  uses: number;
   /**
    * Stored fields this version doesn't know, kept as they are so an older
    * version on another device never wipes what a newer one wrote.
@@ -61,10 +69,17 @@ export type TClipRecord = {
   k?: 1;
   /** On a sensitive clip, the PIN resets made before it was saved. Only written when there were any. */
   r?: number;
+  /** Pinned to the top: 1 */
+  p?: 1;
+  /** Its place in the user's own order, once moved there. */
+  o?: number;
 };
 
+/** How a clip was used on this device: when last, and how many times. Never synced. */
+export type TClipUsage = { at: number; count: number };
+
 /** Record fields this version understands; anything else is kept in `extra`. */
-const KNOWN_FIELDS = new Set(["b", "t", "g", "s", "c", "u", "k", "r"]);
+const KNOWN_FIELDS = new Set(["b", "t", "g", "s", "c", "u", "k", "r", "p", "o"]);
 
 const CLIP_KEY_PREFIX = "c:";
 
@@ -172,7 +187,9 @@ export function isClipRecord(value: unknown): value is TClipRecord {
     && (value.g === undefined || Array.isArray(value.g))
     && (value.s === undefined || value.s === 1)
     && (value.k === undefined || value.k === 1)
-    && (value.r === undefined || Number.isSafeInteger(value.r));
+    && (value.r === undefined || Number.isSafeInteger(value.r))
+    && (value.p === undefined || value.p === 1)
+    && (value.o === undefined || Number.isFinite(value.o));
 }
 
 /**
@@ -207,7 +224,7 @@ function readExtra(record: TClipRecord): Record<string, unknown> {
  * @param pinResets For a sensitive clip, the PIN resets made before it was saved.
  * @returns The record.
  */
-export function encodeClip(clip: TClipFields & Pick<TClip, "createdAt" | "updatedAt"> & Partial<Pick<TClip, "keepOnDevice" | "extra">>, pinResets = 0): TClipRecord {
+export function encodeClip(clip: TClipFields & Pick<TClip, "createdAt" | "updatedAt"> & Partial<Pick<TClip, "keepOnDevice" | "extra" | "pinned" | "order">>, pinResets = 0): TClipRecord {
   const record: TClipRecord = { ...clip.extra, b: clip.content, c: clip.createdAt, u: clip.updatedAt };
 
   if (clip.title.length > 0) {
@@ -230,6 +247,14 @@ export function encodeClip(clip: TClipFields & Pick<TClip, "createdAt" | "update
     record.k = 1;
   }
 
+  if (clip.pinned === true) {
+    record.p = 1;
+  }
+
+  if (typeof clip.order === "number") {
+    record.o = clip.order;
+  }
+
   return record;
 }
 
@@ -240,9 +265,10 @@ export function encodeClip(clip: TClipFields & Pick<TClip, "createdAt" | "update
  * @param record The stored record.
  * @param location Where the record is stored.
  * @param pending Whether the record is still waiting to be written to sync.
+ * @param usage How it was used on this device, if it was.
  * @returns The clip.
  */
-export function decodeClip(id: string, record: TClipRecord, location: TClipLocation, pending = false): TClip {
+export function decodeClip(id: string, record: TClipRecord, location: TClipLocation, pending = false, usage?: TClipUsage): TClip {
   return {
     id,
     title: typeof record.t === "string" ? record.t : "",
@@ -254,6 +280,10 @@ export function decodeClip(id: string, record: TClipRecord, location: TClipLocat
     location,
     keepOnDevice: location === "device" && record.k === 1,
     pending,
+    pinned: record.p === 1,
+    order: record.o ?? null,
+    usedAt: usage?.at ?? null,
+    uses: usage?.count ?? 0,
     extra: readExtra(record),
   };
 }
