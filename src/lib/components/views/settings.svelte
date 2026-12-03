@@ -9,6 +9,7 @@
   import Button from "../controls/button.svelte";
   import Dropdown from "../controls/dropdown.svelte";
   import Input from "../controls/input.svelte";
+  import Icon from "../icons/icon.svelte";
   import Modal from "./modal.svelte";
 
 
@@ -167,14 +168,19 @@
       {:else}
         <p class="settings__hint">{i18n.t("settings.syncOn")}</p>
 
-        <div class="settings__meter">
-          <progress max="100" value={usedPercent} aria-label={i18n.t("settings.syncUsage", [usedPercent])}></progress>
-          <span>{i18n.t("settings.syncUsage", [usedPercent])}</span>
-        </div>
+        <div class="settings__usage">
+          <p class="settings__usage-head">
+            <span>{i18n.t("settings.syncSpace")}</span>
+            <span>{i18n.t("settings.syncUsed", [usedPercent])}</span>
+          </p>
 
-        <p class="settings__hint">
-          {i18n.t("settings.syncCounts", [status.synced, status.deviceOnly])}
-        </p>
+          <progress max="100" value={usedPercent} aria-label={i18n.t("settings.syncUsage", [usedPercent])}></progress>
+
+          <ul class="settings__stats">
+            <li><Icon name="cloudDone" />{i18n.t("settings.syncedCount", [status.synced])}</li>
+            <li><Icon name="smartphone" />{i18n.t("settings.deviceCount", [status.deviceOnly])}</li>
+          </ul>
+        </div>
       {/if}
     </section>
   {/if}
@@ -288,7 +294,85 @@
       margin-bottom: 8px;
 
       font-size: 12px;
+      line-height: 1.45;
       color: var(--color-text);
+    }
+
+    // How much of the sync space is in use, and where the clips are: a small panel of its own.
+    &__usage {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+
+      margin-top: 10px;
+      padding: 10px 12px;
+
+      border-radius: var(--radius-m);
+      background-color: hsl(var(--color-primary-hsl), var(--l97));
+
+      &-head {
+        display: flex;
+        justify-content: space-between;
+
+        font-size: 11px;
+        color: var(--color-primary-text);
+
+        span:first-child {
+          font-weight: var(--font-weight-bold);
+          color: var(--color-primary-strong);
+        }
+      }
+
+      progress {
+        width: 100%;
+        height: 8px;
+
+        appearance: none;
+        border: none;
+        border-radius: 4px;
+        overflow: hidden;
+
+        background-color: hsl(var(--color-primary-hsl), var(--l90));
+
+        &::-webkit-progress-bar {
+          background-color: hsl(var(--color-primary-hsl), var(--l90));
+        }
+
+        &::-webkit-progress-value {
+          border-radius: 4px;
+          background-color: var(--color-primary);
+        }
+
+        &::-moz-progress-bar {
+          border-radius: 4px;
+          background-color: var(--color-primary);
+        }
+      }
+    }
+
+    &__stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+
+      margin: 0;
+      padding: 0;
+      list-style: none;
+
+      li {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+
+        font-size: 11px;
+        color: var(--color-text);
+
+        :global(svg) {
+          width: 14px;
+          height: 14px;
+          color: var(--color-primary-strong);
+        }
+      }
     }
 
     &__fields {
@@ -298,43 +382,6 @@
 
       :global(.input) {
         display: block;
-      }
-    }
-
-    &__meter {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-
-      margin-bottom: 4px;
-
-      progress {
-        flex: 1;
-        height: 6px;
-
-        appearance: none;
-        border: none;
-        border-radius: 3px;
-        overflow: hidden;
-
-        background-color: hsl(var(--color-primary-hsl), var(--l92));
-
-        &::-webkit-progress-bar {
-          background-color: hsl(var(--color-primary-hsl), var(--l92));
-        }
-
-        &::-webkit-progress-value {
-          background-color: var(--color-primary);
-        }
-
-        &::-moz-progress-bar {
-          background-color: var(--color-primary);
-        }
-      }
-
-      span {
-        font-size: 11px;
-        color: var(--color-primary-text);
       }
     }
 

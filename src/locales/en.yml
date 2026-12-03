@@ -113,7 +113,10 @@ settings:
   sync: Sync
   syncOn: Clips sync through your browser account, to your devices with the same browser. To move them to another browser, export and import them.
   syncUsage: $1% of the sync space used
-  syncCounts: $1 synced, $2 on this device only.
+  syncSpace: Sync space
+  syncUsed: $1% used
+  syncedCount: $1 synced
+  deviceCount: $1 on this device only
   theme: Appearance
   themeHint: Light, dark, or as the system is.
   themeSystem: System

@@ -236,7 +236,9 @@ test("shows how much of the sync space is used", async ({ seed, openPopup }) => 
   const settings = popup.getByRole("dialog", { name: "Settings" });
 
   await expect(settings.getByRole("progressbar")).toHaveAttribute("value", "5");
-  await expect(settings.getByText("1 synced, 0 on this device only.")).toBeVisible();
+  await expect(settings.getByText("5% used")).toBeVisible();
+  await expect(settings.getByText("1 synced")).toBeVisible();
+  await expect(settings.getByText("0 on this device only")).toBeVisible();
 });
 
 test("tags a new clip with what it holds, and makes a password sensitive", async ({ popup }) => {
