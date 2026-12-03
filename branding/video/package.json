@@ -3,6 +3,7 @@
   "type": "module",
   "version": "1.0.0",
   "private": true,
+  "packageManager": "pnpm@12.25.1",
   "description": "The Clave trailer: an HTML composition on a seekable timeline, rendered frame by frame.",
   "license": "Apache-2.0",
   "engines": {
