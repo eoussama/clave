@@ -80,7 +80,7 @@ export function isMessages(value: unknown): value is TMessages {
 export function translate(messages: TMessages, fallback: TMessages, key: string, args: ReadonlyArray<TArgument>): string {
   const name = key.replaceAll(".", "_");
   const count = args.find(arg => typeof arg === "number");
-  const subs = args.find(arg => Array.isArray(arg)) as ReadonlyArray<string | number> | undefined ?? (count === undefined ? [] : [count]);
+  const subs = args.find(arg => Array.isArray(arg)) as ReadonlyArray<string | number | undefined> | undefined ?? [count];
   const message = (messages[name] ?? fallback[name])?.message ?? key;
   // One not given comes out empty, as the browser's does.
   const filled = message.replace(/\$(\d)/g, (_, index: string) => String(subs[Number(index) - 1] ?? ""));
@@ -117,13 +117,10 @@ export function cachedLocale(cache?: TLocaleCache): TLocale | null {
  * when page storage is off, so a page can't reload over and over for it.
  */
 export function cacheLocale(cache: TLocaleCache | undefined, locale: TLocale | null): boolean {
-  if (cache === undefined) {
-    return false;
-  }
-
   const before = cachedLocale(cache);
 
-  tryCatchSync(() => cache.setItem(CACHE_KEY, locale ?? ""));
+  // Stryker disable next-line OptionalChaining: with no cache, the throw is caught the same way.
+  tryCatchSync(() => cache?.setItem(CACHE_KEY, locale ?? ""));
 
   // Read back: storage that takes the value but can't give it back counts as off.
   return before !== locale && cachedLocale(cache) === locale;
