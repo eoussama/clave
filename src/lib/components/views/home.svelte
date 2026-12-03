@@ -3,6 +3,7 @@
   import type { TClipPatch, TStorageStatus } from "../../clips/repository";
   import type { TSort, TTheme } from "../../clips/settings";
   import type { TTransform } from "../../clips/transforms";
+  import type { TOmniboxRequest } from "../../omnibox";
   import type { TMenuItem } from "../controls/menu.svelte";
   import type { TMorphFrom } from "../morph";
   import type { TInteraction } from "../types";
@@ -53,6 +54,8 @@
     expireSensitiveDays?: number | null;
     /** Picks how long clips are kept. */
     onexpiry?: (days: number | null, sensitiveDays: number | null) => void;
+    /** What the address bar asked to show: a search, or a clip picked there, focused to copy with Enter. */
+    request?: TOmniboxRequest | null;
     /** Shows the keyboard shortcuts. */
     helpOpen?: boolean;
     /** Shows the settings. */
@@ -96,6 +99,7 @@
     expireDays = null,
     expireSensitiveDays = null,
     onexpiry,
+    request = null,
     helpOpen = $bindable(false),
     settingsOpen = $bindable(false),
     locked = false,
@@ -135,6 +139,25 @@
   // Picking clips, to act on them together.
   let selecting = $state(false);
   let selected = $state<Set<string>>(new Set());
+  // What the list is searched for.
+  let search = $state("");
+  // The request from the address bar, once acted on.
+  let answered: TOmniboxRequest | null = null;
+
+  // Opened from the address bar: the search typed there, or the clip picked, focused so Enter copies it.
+  $effect(() => {
+    const asked = request;
+
+    if (asked === null || asked === answered || clips.length === 0) {
+      return;
+    }
+
+    answered = asked;
+    search = asked.query;
+    // The first row the search keeps (those it leaves out are inert while they slide away).
+    void tick().then(() => (asked.clipId === null ? root?.querySelector<HTMLElement>(".clips-item:not([inert]) .clip__main") : rowButton(asked.clipId))?.focus());
+  });
+
   // The clip shown as a QR code.
   let qrClip = $state<TClip | null>(null);
   // A snippet being filled in, to be copied.
@@ -681,6 +704,7 @@
 
   <div class="home__content">
     <ClipList
+      bind:search
       {clips}
       onview={onView}
       oncopy={copyClip}

@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { TClip, TClipFields } from "~/lib/clips/model";
   import type { TClipPatch } from "~/lib/clips/repository";
+  import type { TOmniboxRequest, TRequestArea } from "~/lib/omnibox";
 
   import { onMount } from "svelte";
   import { browser } from "wxt/browser";
@@ -18,6 +19,7 @@
   import Tip from "~/lib/components/layout/tip.svelte";
   import Home from "~/lib/components/views/home.svelte";
   import { downloadText } from "~/lib/download";
+  import { takeOmniboxRequest } from "~/lib/omnibox";
   import { applyTheme } from "~/lib/theme";
 
 
@@ -29,6 +31,8 @@
   let announcement = $state("");
   let helpOpen = $state(false);
   let settingsOpen = $state(false);
+  // What the address bar asked to show, if the popup was opened from it.
+  let request = $state<TOmniboxRequest | null>(null);
 
   // The picked scheme, on this page and remembered for the next opening (only when it changes, not on every reload).
   const theme = $derived(store.settings.theme);
@@ -43,6 +47,7 @@
     let stop: (() => void) | undefined;
 
     void store.start().then(unsubscribe => (stop = unsubscribe));
+    void takeOmniboxRequest(browser.storage.session as unknown as TRequestArea, Date.now()).then(taken => (request = taken));
 
     return () => stop?.();
   });
@@ -177,6 +182,7 @@
         onsynced={async (id, synced) => store.setSynced(id, synced)}
         {theme}
         ontheme={theme => void store.setTheme(theme)}
+        {request}
       />
     </main>
   </Loader>

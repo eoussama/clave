@@ -2,6 +2,8 @@ extName: Clave
 extDescription: The only clipboard manager that matters.
 commandOpen: Open Clave
 menuSaveClip: Save as Clip
+menuPasteClip: Paste a Clip
+omniboxDefault: Search your clips, then press Enter to open Clave on them
 
 common:
   cancel: Cancel

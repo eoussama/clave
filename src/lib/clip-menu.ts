@@ -10,6 +10,9 @@ import { normalizeContent } from "./clips/model";
 /** The ID of the context menu item that saves selected text, or what a field holds, as a clip. */
 export const SAVE_CLIP_MENU = "clave:save-clip";
 
+// The paste submenu's ID (`PASTE_MENU` in paste-menu.ts, which reads its entries back).
+const PASTE_MENU_ID = "clave:paste";
+
 /** How long the toolbar badge says a clip was saved, or couldn't be. */
 export const BADGE_MS = 1_500;
 
@@ -26,9 +29,12 @@ export type TMenuClick = {
   frameId?: number;
 };
 
+/** Where Clave's menu items show: on selected text, in fields. */
+type TMenuContext = "selection" | "editable";
+
 /** The part of the context menus API used here. */
 export type TMenus = {
-  create: (properties: { id: string; title: string; contexts: ["selection", "editable"] }) => unknown;
+  create: (properties: { id: string; title: string; contexts: [TMenuContext, ...Array<TMenuContext>]; parentId?: string }) => unknown;
   removeAll: () => Promise<void>;
 };
 
@@ -113,16 +119,28 @@ export function menuClip(text: string | undefined, sensitive = false): TClipFiel
 }
 
 /**
- * Adds the "Save as Clip" item to the menus shown on selected text and in
- * fields, once: anything left from before is removed first, so it is never there twice.
+ * Adds Clave's items to the context menus, once: anything left from before is
+ * removed first, so they are never there twice. "Save as Clip" shows on selected
+ * text and in fields; in fields, a submenu also offers clips to paste, when there are any.
  *
  * @param menus The context menus API.
- * @param title The item's label.
+ * @param titles The labels: "Save as Clip", and the paste submenu's.
+ * @param titles.save The label of "Save as Clip".
+ * @param titles.paste The label of the paste submenu.
+ * @param choices The clips to paste, each with its entry's ID and label.
  * @returns Once added.
  */
-export async function createClipMenu(menus: TMenus, title: string): Promise<void> {
+export async function createClipMenus(menus: TMenus, titles: { save: string; paste: string }, choices: ReadonlyArray<{ id: string; title: string }> = []): Promise<void> {
   await menus.removeAll();
-  menus.create({ id: SAVE_CLIP_MENU, title, contexts: ["selection", "editable"] });
+  menus.create({ id: SAVE_CLIP_MENU, title: titles.save, contexts: ["selection", "editable"] });
+
+  if (choices.length > 0) {
+    menus.create({ id: PASTE_MENU_ID, title: titles.paste, contexts: ["editable"] });
+
+    for (const choice of choices) {
+      menus.create({ ...choice, contexts: ["editable"], parentId: PASTE_MENU_ID });
+    }
+  }
 }
 
 /**
@@ -132,7 +150,7 @@ export async function createClipMenu(menus: TMenus, title: string): Promise<void
  * @param text The text.
  * @returns Once shown.
  */
-async function flash(badge: TBadge, text: string): Promise<void> {
+export async function flash(badge: TBadge, text: string): Promise<void> {
   await badge.setBadgeBackgroundColor({ color: BADGE_COLOR });
   await badge.setBadgeText({ text });
 

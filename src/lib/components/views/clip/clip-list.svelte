@@ -47,9 +47,11 @@
     onselectall?: (ids: Array<string>, all: boolean) => void;
     /** Called to open a clip's menu. */
     oncontext?: (clip: TClip, x: number, y: number) => void;
+    /** What the list is searched for. */
+    search?: string;
   };
 
-  const {
+  let {
     clips,
     onview,
     oncopy,
@@ -63,6 +65,7 @@
     ontoggle,
     onselectall,
     oncontext,
+    search: searchTerm = $bindable(""),
   }: TProps = $props();
 
   // How far a press on a row's tile moves before it is a drag, in pixels.
@@ -71,7 +74,6 @@
   const EDGE = 32;
   const EDGE_STEP = 8;
 
-  let searchTerm = $state("");
   let list = $state<HTMLElement>();
   let sortMenu = $state<{ x: number; y: number } | null>(null);
   // Places just given by a drag, shown at once while they are saved.
