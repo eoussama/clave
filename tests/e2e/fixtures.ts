@@ -109,6 +109,16 @@ export function clipRows(page: Page): Locator {
 }
 
 /**
+ * Opens a clip's detail from the open button of its row (a click on the row copies it).
+ *
+ * @param row The clip's row.
+ * @returns Once clicked.
+ */
+export async function openClip(row: Locator): Promise<void> {
+  await row.getByRole("button", { name: "Open", exact: true }).click();
+}
+
+/**
  * Lists the clip contents shown in the popup, in order.
  *
  * @param page The popup.

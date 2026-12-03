@@ -1,5 +1,5 @@
 /** What a shortcut does in the popup. */
-export type TShortcut = "new" | "paste" | "search" | "next" | "previous" | "copy" | "edit" | "save" | "help";
+export type TShortcut = "new" | "paste" | "search" | "next" | "previous" | "copy" | "view" | "edit" | "save" | "help";
 
 /** Where the key was pressed. */
 export type TShortcutContext = {
@@ -20,6 +20,7 @@ export const SHORTCUTS: ReadonlyArray<{ keys: ReadonlyArray<string>; action: TSh
   { keys: ["↓"], action: "next" },
   { keys: ["↑"], action: "previous" },
   { keys: ["C"], action: "copy" },
+  { keys: ["O"], action: "view" },
   { keys: ["E"], action: "edit" },
   { keys: ["Ctrl", "Enter"], action: "save" },
   { keys: ["?"], action: "help" },
@@ -64,6 +65,9 @@ export function shortcutFor(event: TKey, context: TShortcutContext): TShortcut |
 
     case "c":
       return "copy";
+
+    case "o":
+      return "view";
 
     case "e":
       return "edit";

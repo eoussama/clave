@@ -180,7 +180,7 @@
    * @returns The buttons.
    */
   function rowButtons(): Array<HTMLElement> {
-    return [...root?.querySelectorAll<HTMLElement>(".clip__open") ?? []];
+    return [...root?.querySelectorAll<HTMLElement>(".clip__main") ?? []];
   }
 
   /**
@@ -245,6 +245,17 @@
         // Through the copy button of the row, so its feedback (and any check before copying) runs.
         (document.activeElement as HTMLElement | null)?.closest(".clip")?.querySelector<HTMLElement>(".clip__control--copy button")?.click();
         break;
+
+      case "view": {
+        const clip = focusedClip();
+
+        if (clip !== undefined) {
+          event.preventDefault();
+          onView(clip);
+        }
+
+        break;
+      }
 
       case "edit": {
         const clip = focusedClip();
@@ -338,7 +349,7 @@
     modalVisible = false;
 
     void tick().then(() => {
-      const row = target === null ? null : root?.querySelector<HTMLElement>(`[data-clip-id="${target}"] .clip__open`);
+      const row = target === null ? null : root?.querySelector<HTMLElement>(`[data-clip-id="${target}"] .clip__main`);
 
       (row ?? (previous?.isConnected === true ? previous : null) ?? root?.querySelector<HTMLElement>(".add__box"))?.focus();
     });

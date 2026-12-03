@@ -27,6 +27,7 @@ describe("shortcuts", () => {
     expect(shortcutFor(key("/"), LIST)).toBe("search");
     expect(shortcutFor(key("c"), LIST)).toBe("copy");
     expect(shortcutFor(key("e"), LIST)).toBe("edit");
+    expect(shortcutFor(key("o"), LIST)).toBe("view");
     expect(shortcutFor(key("?", { shiftKey: true }), LIST)).toBe("help");
     expect(shortcutFor(key("x"), LIST)).toBeNull();
   });
@@ -60,6 +61,7 @@ describe("shortcuts", () => {
       { keys: ["↓"], action: "next" },
       { keys: ["↑"], action: "previous" },
       { keys: ["C"], action: "copy" },
+      { keys: ["O"], action: "view" },
       { keys: ["E"], action: "edit" },
       { keys: ["Ctrl", "Enter"], action: "save" },
       { keys: ["?"], action: "help" },

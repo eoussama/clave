@@ -115,9 +115,10 @@
 >
   <button
     type="button"
-    class="clip__open"
+    class="clip__main"
+    aria-describedby="clip-hint-{clip.id}"
     use:ripple={{ color: "rgba(var(--color-primary-rgb), 0.1)" }}
-    onclick={() => onview?.(clip)}
+    onclick={() => void onCopy()}
   >
     <span class="clip__badge clip__badge--{kind}" aria-hidden="true">
       <Icon name={KIND_ICONS[kind]} />
@@ -155,6 +156,9 @@
     </span>
   </button>
 
+  <!-- What a click on the row does, told to screen readers along with the row. -->
+  <span id="clip-hint-{clip.id}" class="sr-only">{i18n.t("item.clickToCopy")}</span>
+
   <time class="clip__age" datetime={new Date(clip.createdAt).toISOString()} aria-hidden="true">{age}</time>
 
   <div class="clip__controls">
@@ -175,6 +179,14 @@
         </div>
       </Tip>
     {/if}
+
+    <Tip message={i18n.t("item.open")} position="left">
+      <div class="clip__control clip__control--open">
+        <span class="clip__control-element">
+          <Button ripple icon="openInFull" ariaLabel={i18n.t("item.open")} size="small" variant="text" color="primary" onclick={() => onview?.(clip)} />
+        </span>
+      </div>
+    </Tip>
 
     <Tip message={i18n.t("item.copy")} position="left">
       <div class="clip__control clip__control--copy">
@@ -206,7 +218,7 @@
     transition-duration: 0.2s;
     transition-property: background-color;
 
-    &__open {
+    &__main {
       all: unset;
 
       flex: 1;
@@ -216,6 +228,8 @@
       align-items: center;
       position: relative;
       cursor: pointer;
+      // Keeps the ripple of a click inside the row.
+      overflow: hidden;
 
       gap: 10px;
       height: var(--clip-row-height, 52px);
@@ -228,7 +242,7 @@
       }
     }
 
-    &:has(#{$root}__open:focus-visible) {
+    &:has(#{$root}__main:focus-visible) {
       outline-offset: -2px;
       outline: 1px solid hsl(var(--color-primary-hsl), var(--l70));
     }

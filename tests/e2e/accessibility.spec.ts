@@ -1,6 +1,6 @@
 import { Buffer } from "node:buffer";
 
-import { clipRows, expect, record, test, violations } from "./fixtures";
+import { clipRows, expect, openClip, record, test, violations } from "./fixtures";
 
 
 
@@ -22,7 +22,7 @@ test("has no accessibility violations with a clip open, or a new one being writt
 
   const popup = await openPopup();
 
-  await clipRows(popup).first().locator(".clip__open").click();
+  await openClip(clipRows(popup).first());
   await expect(popup.getByRole("dialog", { name: "Clip Detail" })).toBeVisible();
   expect(await violations(popup)).toEqual([]);
 
@@ -32,14 +32,14 @@ test("has no accessibility violations with a clip open, or a new one being writt
   expect(await violations(popup)).toEqual([]);
 });
 
-test("works from the keyboard: open with Enter, focus stays in the dialog, Escape returns to the row", async ({ seed, openPopup }) => {
+test("works from the keyboard: open with O, focus stays in the dialog, Escape returns to the row", async ({ seed, openPopup }) => {
   await seed({ sync: { "c:aaaaaaaaaa": record("Hello", 1, { t: "Greeting" }) } });
 
   const popup = await openPopup();
-  const open = clipRows(popup).first().locator(".clip__open");
+  const open = clipRows(popup).first().locator(".clip__main");
 
   await open.focus();
-  await popup.keyboard.press("Enter");
+  await popup.keyboard.press("o");
 
   const dialog = popup.getByRole("dialog", { name: "Clip Detail" });
 
@@ -54,7 +54,7 @@ test("works from the keyboard: open with Enter, focus stays in the dialog, Escap
 
   await popup.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
-  await expect(clipRows(popup).first().locator(".clip__open")).toBeFocused();
+  await expect(clipRows(popup).first().locator(".clip__main")).toBeFocused();
 });
 
 test("starts a new clip on its first field, and returns to the new clip action", async ({ popup }) => {
@@ -148,7 +148,7 @@ test("has no accessibility violations on a phone, in either scheme", async ({ co
   await page.emulateMedia({ colorScheme: "dark" });
   expect(await violations(page)).toEqual([]);
 
-  await clipRows(page).first().locator(".clip__open").click();
+  await openClip(clipRows(page).first());
   await expect(page.getByRole("dialog", { name: "Clip Detail" })).toBeVisible();
   expect(await violations(page)).toEqual([]);
 });

@@ -10,7 +10,7 @@ test("moves through the rows with the arrows, and back up to the search", async 
 
   const popup = await openPopup();
   const search = popup.getByPlaceholder("Search...");
-  const rows = popup.locator(".clip__open");
+  const rows = popup.locator(".clip__main");
 
   await popup.keyboard.press("/");
   await expect(search).toBeFocused();
@@ -28,16 +28,27 @@ test("moves through the rows with the arrows, and back up to the search", async 
   await expect(search).toBeFocused();
 });
 
-test("copies and edits the focused clip with C and E", async ({ context, seed, openPopup }) => {
+test("copies the focused clip with C or Enter, opens it with O, and edits it with E", async ({ context, seed, openPopup }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await seed({ sync: { "c:aaaaaaaaaa": record("Keyboard text", 1) } });
 
   const popup = await openPopup();
+  const clipboard = async (): Promise<string> => popup.evaluate(async () => navigator.clipboard.readText());
 
   await popup.keyboard.press("ArrowDown");
   await popup.keyboard.press("c");
-  await expect.poll(async () => popup.evaluate(async () => navigator.clipboard.readText())).toBe("Keyboard text");
+  await expect.poll(clipboard).toBe("Keyboard text");
   await expect(popup.getByRole("status")).toHaveText("Copied to the clipboard");
+
+  await popup.evaluate(async () => navigator.clipboard.writeText(""));
+  await popup.keyboard.press("Enter");
+  await expect.poll(clipboard).toBe("Keyboard text");
+  await expect(popup.getByRole("dialog")).toHaveCount(0);
+
+  await popup.keyboard.press("o");
+  await expect(popup.getByRole("dialog", { name: "Clip Detail" })).toBeVisible();
+  await popup.keyboard.press("Escape");
+  await expect(popup.getByRole("dialog")).toHaveCount(0);
 
   await popup.keyboard.press("e");
   await expect(popup.getByRole("dialog", { name: "Update Clip" })).toBeVisible();

@@ -1,4 +1,4 @@
-import { clipRows, expect, record, shownContents, test } from "./fixtures";
+import { clipRows, expect, openClip, record, shownContents, test } from "./fixtures";
 
 
 
@@ -46,7 +46,7 @@ test("shows clips saved on another device, and opens one", async ({ seed, openPo
 
   expect(await shownContents(popup)).toEqual(["From another device"]);
 
-  await clipRows(popup).first().getByRole("button").first().click();
+  await openClip(clipRows(popup).first());
   await expect(popup.getByRole("heading", { name: "Clip Detail" })).toBeVisible();
   await expect(popup.getByPlaceholder("Enter the content to save...")).toHaveValue("From another device");
 });
@@ -69,11 +69,11 @@ test("closes a dialog on a click around it, but not on one made while it is stil
   await expect(popup.getByRole("button", { name: "Settings" })).toBeFocused();
 
   // The clip's detail too, and focus goes back to its row.
-  await clipRows(popup).first().locator(".clip__open").click();
+  await openClip(clipRows(popup).first());
   await expect(popup.getByRole("dialog", { name: "Clip Detail" })).not.toHaveClass(/entering/);
   await popup.mouse.click(190, 8);
   await expect(popup.getByRole("dialog")).toHaveCount(0);
-  await expect(clipRows(popup).first().locator(".clip__open")).toBeFocused();
+  await expect(clipRows(popup).first().locator(".clip__main")).toBeFocused();
 });
 
 test("keeps clips once the popup closes", async ({ popup, openPopup }) => {
@@ -148,7 +148,7 @@ test("fills a phone's screen, with nothing scrolling sideways", async ({ context
 
   expect(await size()).toEqual([360, 360, 740]);
 
-  await clipRows(page).first().locator(".clip__open").click();
+  await openClip(clipRows(page).first());
   await expect(page.getByRole("dialog", { name: "Clip Detail" })).toBeVisible();
   expect(await size()).toEqual([360, 360, 740]);
 });

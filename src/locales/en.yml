@@ -36,6 +36,8 @@ list:
 item:
   copy: Copy
   copied: Copied
+  open: Open
+  clickToCopy: Copies it
   visibility: Toggle visibility
   deviceOnly: On this device only
   hiddenContent: Content hidden
@@ -86,7 +88,8 @@ shortcuts:
   search: Search clips
   next: Next clip
   previous: Previous clip, or back to the search
-  copy: Copy the focused clip
+  copy: Copy the focused clip (Enter, or a click on it, does too)
+  view: Open the focused clip
   edit: Edit the focused clip
   save: Save the clip being written
   help: Show these shortcuts

@@ -1,4 +1,4 @@
-import { clipRows, expect, record, setPin, shownContents, test } from "./fixtures";
+import { clipRows, expect, openClip, record, setPin, shownContents, test } from "./fixtures";
 
 
 
@@ -17,6 +17,19 @@ test("copies a clip's content to the clipboard", async ({ context, seed, openPop
 });
 
 
+
+test("copies a clip with a click on its row, without opening it", async ({ context, seed, openPopup }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await seed({ sync: { "c:aaaaaaaaaa": record("Clicked", 1, { t: "A title" }) } });
+
+  const popup = await openPopup();
+
+  await clipRows(popup).first().locator(".clip__main").click();
+
+  await expect.poll(async () => popup.evaluate(async () => navigator.clipboard.readText())).toBe("Clicked");
+  await expect(popup.getByRole("dialog")).toHaveCount(0);
+  await expect(clipRows(popup).first().getByRole("button", { name: "Copied" })).toBeAttached();
+});
 test("copies a clip from its detail, asking for the PIN first when it's sensitive", async ({ context, seed, openPopup, relock }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await seed({ sync: { "c:aaaaaaaaaa": record("Plain text", 1), "c:bbbbbbbbbb": record("hunter2", 2, { s: 1 }) } });
@@ -24,7 +37,7 @@ test("copies a clip from its detail, asking for the PIN first when it's sensitiv
   const popup = await openPopup();
   const clipboard = async (): Promise<string> => popup.evaluate(async () => navigator.clipboard.readText());
 
-  await clipRows(popup).filter({ hasText: "Plain text" }).locator(".clip__open").click();
+  await openClip(clipRows(popup).filter({ hasText: "Plain text" }));
 
   const detail = popup.getByRole("dialog", { name: "Clip Detail" });
 
@@ -36,7 +49,7 @@ test("copies a clip from its detail, asking for the PIN first when it's sensitiv
   await setPin(popup, "4821");
   await relock();
   await popup.reload();
-  await clipRows(popup).nth(0).locator(".clip__open").click();
+  await openClip(clipRows(popup).nth(0));
   await detail.getByRole("button", { name: "Copy" }).click();
 
   const prompt = popup.getByRole("dialog", { name: "Enter your PIN" });
@@ -79,7 +92,7 @@ test("deletes a clip once the delete is confirmed", async ({ seed, openPopup, st
 
   const popup = await openPopup();
 
-  await clipRows(popup).filter({ hasText: "Delete me" }).locator(".clip__open").click();
+  await openClip(clipRows(popup).filter({ hasText: "Delete me" }));
   await expect(popup.getByRole("heading", { name: "Clip Detail" })).toBeVisible();
 
   const remove = popup.locator(".modal__control--delete button");
@@ -100,7 +113,7 @@ test("updates a clip once something in it changed", async ({ seed, openPopup, st
 
   const popup = await openPopup();
 
-  await clipRows(popup).first().locator(".clip__open").click();
+  await openClip(clipRows(popup).first());
   await popup.locator(".modal__control--edit button").click();
   await expect(popup.getByRole("heading", { name: "Update Clip" })).toBeVisible();
 
@@ -176,7 +189,7 @@ test("keeps the list's search and scroll while a clip is open", async ({ seed, o
 
   expect(scrolled).toBeGreaterThan(0);
 
-  await clipRows(popup).filter({ hasText: "Clip 0" }).locator(".clip__open").click();
+  await openClip(clipRows(popup).filter({ hasText: "Clip 0" }));
   await expect(popup.getByRole("heading", { name: "Clip Detail" })).toBeVisible();
   await popup.getByRole("button", { name: "Close" }).click();
   await expect(popup.getByRole("heading", { name: "Clip Detail" })).toBeHidden();
@@ -185,7 +198,7 @@ test("keeps the list's search and scroll while a clip is open", async ({ seed, o
   expect(Math.abs(await list.evaluate(node => node.scrollTop) - scrolled)).toBeLessThan(60);
 
   await popup.getByPlaceholder("Search...").fill("Clip 1");
-  await clipRows(popup).first().locator(".clip__open").click();
+  await openClip(clipRows(popup).first());
   await popup.getByRole("button", { name: "Close" }).click();
   await expect(popup.getByPlaceholder("Search...")).toHaveValue("Clip 1");
 });
@@ -195,7 +208,7 @@ test("keeps a clip on this device, marks it, and syncs it again", async ({ seed,
 
   const popup = await openPopup();
 
-  await clipRows(popup).first().locator(".clip__open").click();
+  await openClip(clipRows(popup).first());
 
   const detail = popup.getByRole("dialog", { name: "Clip Detail" });
 
@@ -207,7 +220,7 @@ test("keeps a clip on this device, marks it, and syncs it again", async ({ seed,
   await popup.keyboard.press("Escape");
   await expect(clipRows(popup).first().getByText("On this device only")).toBeAttached();
 
-  await clipRows(popup).first().locator(".clip__open").click();
+  await openClip(clipRows(popup).first());
   await detail.getByRole("button", { name: "Sync it" }).click();
   await expect(detail.getByText("Synced across your devices.")).toBeVisible();
   await expect.poll(async () => Object.keys(await storage("sync")).includes("c:aaaaaaaaaa")).toBe(true);
@@ -361,7 +374,7 @@ test("keeps a change made on another device to the fields an edit didn't touch",
 
   const popup = await openPopup();
 
-  await clipRows(popup).first().locator(".clip__open").click();
+  await openClip(clipRows(popup).first());
   await popup.getByRole("dialog", { name: "Clip Detail" }).getByRole("button", { name: "Edit" }).click();
 
   const detail = popup.getByRole("dialog", { name: "Update Clip" });

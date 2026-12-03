@@ -1,4 +1,4 @@
-import { clipRows, expect, record, setPin, test } from "./fixtures";
+import { clipRows, expect, openClip, record, setPin, test } from "./fixtures";
 
 
 
@@ -53,7 +53,7 @@ test("keeps a sensitive clip's content hidden in its detail until revealed with 
   await relock();
   await popup.reload();
 
-  await clipRows(popup).first().locator(".clip__open").click();
+  await openClip(clipRows(popup).first());
 
   const detail = popup.getByRole("dialog", { name: "Clip Detail" });
 

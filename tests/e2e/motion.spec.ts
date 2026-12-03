@@ -1,4 +1,4 @@
-import { clipRows, expect, record, setPin, test } from "./fixtures";
+import { clipRows, expect, openClip, record, setPin, test } from "./fixtures";
 
 
 
@@ -19,13 +19,13 @@ test("still opens and closes a clip, and hands focus back, with reduced motion",
 
   await popup.emulateMedia({ reducedMotion: "reduce" });
 
-  const row = clipRows(popup).filter({ hasText: "First" }).locator(".clip__open");
+  const row = clipRows(popup).filter({ hasText: "First" }).locator(".clip__main");
 
   // What opening the popup started, before reduced motion was asked for, is left out.
   await popup.evaluate(() => {
     (window as unknown as { started: Set<Animation> }).started = new Set(document.getAnimations());
   });
-  await row.click();
+  await openClip(clipRows(popup).filter({ hasText: "First" }));
 
   // Nothing the click starts waits or runs for more than an instant, Svelte's transitions (Web Animations) included.
   const longest = await popup.evaluate(() => {
@@ -62,7 +62,7 @@ test("closes the PIN prompt over a clip on its own, with reduced motion", async 
   await popup.reload();
   await popup.emulateMedia({ reducedMotion: "reduce" });
 
-  await clipRows(popup).first().locator(".clip__open").click();
+  await openClip(clipRows(popup).first());
 
   const detail = popup.getByRole("dialog", { name: "Clip Detail" });
   const prompt = popup.getByRole("dialog", { name: "Enter your PIN" });
@@ -91,7 +91,7 @@ test("grows a clip's detail out of its row at once, and back into it", async ({ 
   // A tenth of the speed, to look at it on the way.
   await cdp.send("Animation.enable");
   await cdp.send("Animation.setPlaybackRate", { playbackRate: 0.1 });
-  await row.locator(".clip__open").click();
+  await openClip(row);
 
   // On its way: a surface between the row's box and the dialog's, and the title and content travelling, each twice.
   await expect(standIns).toHaveCount(5);
@@ -125,7 +125,7 @@ test("turns back from wherever the morph got to when closed at once", async ({ s
   await expect(clipRows(popup)).toHaveCount(1);
   await cdp.send("Animation.enable");
   await cdp.send("Animation.setPlaybackRate", { playbackRate: 0.1 });
-  await row.locator(".clip__open").click();
+  await openClip(row);
   await expect(popup.locator("[data-morph]")).not.toHaveCount(0);
   await popup.keyboard.press("Escape");
   await cdp.send("Animation.setPlaybackRate", { playbackRate: 1 });

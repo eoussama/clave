@@ -1,4 +1,4 @@
-import { clipRows, expect, record, test, violations } from "./fixtures";
+import { clipRows, expect, openClip, record, test, violations } from "./fixtures";
 
 
 
@@ -13,7 +13,7 @@ test("follows a dark system, readable everywhere", async ({ seed, openPopup }) =
   await clipRows(popup).first().hover();
   expect(await violations(popup)).toEqual([]);
 
-  await clipRows(popup).first().locator(".clip__open").click();
+  await openClip(clipRows(popup).first());
   await expect(popup.getByRole("dialog", { name: "Clip Detail" })).toBeVisible();
   expect(await violations(popup)).toEqual([]);
   await popup.keyboard.press("Escape");
